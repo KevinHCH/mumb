@@ -10,6 +10,10 @@
   ],
   "scripts": {
     "daemon": "bun run apps/daemon/src/index.ts",
+    "api:dev": "cd apps/api && cf dev",
+    "api:build": "cd apps/api && cf build",
+    "api:deploy": "cd apps/api && cf deploy --prebuilt",
+    "api:db:generate": "cd apps/api && bun run db:generate",
     "relay:dev": "cd apps/relay && cf dev",
     "relay:build": "cd apps/relay && cf build",
     "relay:deploy": "cd apps/relay && cf deploy",

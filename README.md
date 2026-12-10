@@ -87,7 +87,8 @@ Mumb separates **listening** from **whispering**:
 Each app deploys only when its own files change:
 
 - **Web** (`mumb-web`, `mumb.sh`): `apps/web/**`, `apps/mobile/**`, `packages/protocol/**`, `package.json`, `bun.lock`.
-- **Relay** (`mumb-relay`, `relay.mumb.sh`): `apps/relay/**`, `packages/protocol/**`, `package.json`, `bun.lock`.
+- **Relay** (`mumb-relay`, `relay.mumb.sh`): `apps/relay/**`, `packages/protocol/**`, `package.json`, `bun.lock` (pure zero-knowledge E2EE WebSocket relay).
+- **API** (`mumb-api`, `api.mumb.sh`): `apps/api/**`, `package.json`, `bun.lock` (Cloudflare D1 + Drizzle, Better Auth, Polar.sh billing, Turnstile-protected Cloud STT).
 
 Changes to the workflow file trigger both. A relay deploy restarts its Durable Objects, so phones connected through the relay reconnect once.
 
@@ -117,8 +118,39 @@ bun install
 # Web: builds the site and regenerates apps/mobile/index.html (the daemon's phone page)
 cd apps/web && bun run build && bunx cf deploy ./dist
 
-# Relay
+# Relay (zero-knowledge E2EE WebSocket relay)
 cd apps/relay && bunx cf build && bunx cf deploy --prebuilt
+
+# API (D1 + Drizzle + Better Auth + Polar + Turnstile + Workers AI)
+cd apps/api && bunx cf build && bunx cf deploy --prebuilt
 ```
+
+### Setting up `mumb-api` (D1, Better Auth, Polar.sh, Turnstile)
+
+1. **Create and migrate D1:**
+   ```bash
+   bunx cf d1 create mumb-db
+   # Copy the database UUID and run the initial Drizzle SQL migration:
+   bunx cf d1 query <database-id> --file apps/api/drizzle/0000_common_deathstrike.sql
+   ```
+2. **Set Worker secrets on `mumb-api`:**
+   ```bash
+   # Required for Better Auth sessions & salted IP hashing:
+   openssl rand -base64 32 | bunx cf workers secrets put BETTER_AUTH_SECRET --worker mumb-api
+   # Optional Turnstile (protects anonymous demo on /api/transcribe):
+   bunx cf workers secrets put TURNSTILE_SECRET_KEY --worker mumb-api
+   # Optional Polar.sh Pro billing:
+   bunx cf workers secrets put POLAR_ACCESS_TOKEN --worker mumb-api
+   bunx cf workers secrets put POLAR_WEBHOOK_SECRET --worker mumb-api
+   bunx cf workers secrets put POLAR_PRO_PRODUCT_ID --worker mumb-api
+   # Optional OAuth providers:
+   bunx cf workers secrets put GITHUB_CLIENT_ID --worker mumb-api
+   bunx cf workers secrets put GITHUB_CLIENT_SECRET --worker mumb-api
+   bunx cf workers secrets put GOOGLE_CLIENT_ID --worker mumb-api
+   bunx cf workers secrets put GOOGLE_CLIENT_SECRET --worker mumb-api
+   ```
+3. **Set public web variable for Turnstile** (in GitHub Repository Variables or local `.env` before `bun run web:build`):
+   - `PUBLIC_TURNSTILE_SITE_KEY`: Turnstile widget site key for `mumb.sh`.
+   - Polar webhook endpoint to register in Polar dashboard: `https://api.mumb.sh/api/auth/polar/webhooks`.
 
 Locally, `cf` uses your login from `cf auth login`; in CI it uses the two secrets above.

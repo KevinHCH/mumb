@@ -1,8 +1,8 @@
-# Subvox
+# Mumb
 
 **Whisper into your phone. Text lands at your cursor.**
 
-Subvox is a local-first whisper dictation bridge that turns your phone into a private, near-field microphone for your Mac, PC, or remote server—without interrupting your music on Bluetooth earbuds and without cluttering your Dock or `Cmd+Tab`.
+Mumb is a local-first whisper dictation bridge that turns your phone into a private, near-field microphone for your Mac, PC, or remote server—without interrupting your music on Bluetooth earbuds and without cluttering your Dock or `Cmd+Tab`.
 
 ---
 
@@ -12,9 +12,9 @@ Subvox is a local-first whisper dictation bridge that turns your phone into a pr
 2. **Working in public is awkward:** Speaking aloud to coding agents (Gemini CLI, Claude Code, Codex Desktop) or apps in a café or shared office isn't comfortable or private.
 3. **Desktop dictation apps clutter your workflow:** Running full desktop apps keeps icons in `Cmd+Tab` and still relies on noisy laptop or Bluetooth mics.
 
-## How Subvox Works
+## How Mumb Works
 
-Subvox separates **listening** from **whispering**:
+Mumb separates **listening** from **whispering**:
 
 - Your earbuds (AirPods, Nothing Ear, Sony, etc.) stay on clean A2DP stereo for music.
 - Your phone—which already has studio-grade digital MEMS microphones—becomes a discreet **Push-to-Whisper** mic held 2–5 cm from your mouth (the same natural gesture as sending a voice note).
@@ -29,7 +29,7 @@ Subvox separates **listening** from **whispering**:
    ├── Direct LAN / Hotspot / Tailscale (<20 ms)
    └── Blind E2EE WebSocket Relay (works on isolated café Wi-Fi / 4G, zero open ports)
    ▼
-[Subvox Daemon (invisible background service, zero Dock / Cmd+Tab)]
+[Mumb Daemon (invisible background service, zero Dock / Cmd+Tab)]
    1. Decrypt audio locally
    2. Whisper DSP: 180 Hz high-pass + 1.2–5.5 kHz presence lift + soft compression
    3. Local STT: whisper.cpp (Metal, warm whisper-large-v3-turbo in RAM, ~0.3 s)
@@ -44,7 +44,7 @@ Subvox separates **listening** from **whispering**:
 ## Core User Flow
 
 1. **Install & start the daemon** on your Mac/Linux/Windows machine (runs silently in the background).
-2. **Pair once via QR (`subvox pair`):** scan the terminal QR code from your phone to exchange E2EE keys and bind the device. Pair multiple hosts (laptop, home PC, remote server).
+2. **Pair once via QR (`mumb pair`):** scan the terminal QR code from your phone to exchange E2EE keys and bind the device. Pair multiple hosts (laptop, home PC, remote server).
 3. **Whisper anywhere:**
    - **🎙️ Hold to Dictate:** transcribes and pastes at your active cursor so you can review.
    - **🚀 Hold to Dictate + Send:** transcribes, pastes, and hits `Enter` automatically—ideal for driving CLI agents without touching the keyboard.

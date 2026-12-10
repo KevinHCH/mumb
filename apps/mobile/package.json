@@ -1,9 +1,9 @@
 {
-  "name": "@subvox/mobile",
+  "name": "@mumb/mobile",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@subvox/protocol": "workspace:*"
+    "@mumb/protocol": "workspace:*"
   }
 }

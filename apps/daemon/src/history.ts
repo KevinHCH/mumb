@@ -1,6 +1,6 @@
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
-import { ensureSubvoxDir, SUBVOX_DIR } from "./state";
+import { ensureMumbDir, MUMB_DIR } from "./state";
 
 export interface HistoryEntry {
   ts: string;
@@ -18,9 +18,9 @@ export interface HistoryEntry {
   autoEnter: boolean;
 }
 
-export const HISTORY_PATH = join(SUBVOX_DIR, "history.jsonl");
+export const HISTORY_PATH = join(MUMB_DIR, "history.jsonl");
 
 export function appendHistory(entry: HistoryEntry): void {
-  ensureSubvoxDir();
+  ensureMumbDir();
   appendFileSync(HISTORY_PATH, `${JSON.stringify(entry)}\n`, { mode: 0o600 });
 }

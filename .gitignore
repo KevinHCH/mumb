@@ -1,5 +1,10 @@
 .venv/
 .tmp_test/
+.cloudflare/
+.wrangler/
+.astro/
+.dev.vars*
+.env*
 node_modules/
 dist/
 .DS_Store

@@ -1,14 +1,14 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Subprocess } from "bun";
-import { SUBVOX_DIR } from "./state";
+import { MUMB_DIR } from "./state";
 
 export const DEFAULT_CLEANUP_MODEL_PATH = join(
-  SUBVOX_DIR,
+  MUMB_DIR,
   "models",
   "qwen2.5-1.5b-instruct-q4_k_m.gguf",
 );
-const CLEANUP_PORT = Number(process.env.SUBVOX_CLEANUP_PORT ?? 8767);
+const CLEANUP_PORT = Number(process.env.MUMB_CLEANUP_PORT ?? 8767);
 
 const SYSTEM_PROMPT = `Eres un corrector de transcripción de dictado por voz.
 Tu ÚNICA tarea es limpiar errores de dictado, muletillas, puntuación y nombres técnicos.
@@ -103,7 +103,7 @@ export class CleanupEngine {
   private port: number;
 
   constructor(opts?: { modelPath?: string; port?: number }) {
-    this.modelPath = opts?.modelPath ?? process.env.SUBVOX_CLEANUP_MODEL ?? DEFAULT_CLEANUP_MODEL_PATH;
+    this.modelPath = opts?.modelPath ?? process.env.MUMB_CLEANUP_MODEL ?? DEFAULT_CLEANUP_MODEL_PATH;
     this.port = opts?.port ?? CLEANUP_PORT;
   }
 
@@ -113,7 +113,7 @@ export class CleanupEngine {
 
   private findBinary(): string | null {
     const candidates = [
-      process.env.SUBVOX_LLAMA_BIN,
+      process.env.MUMB_LLAMA_BIN,
       "llama-server",
       "/opt/homebrew/bin/llama-server",
       "/usr/local/bin/llama-server",

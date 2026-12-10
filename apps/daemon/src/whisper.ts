@@ -1,10 +1,10 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Subprocess } from "bun";
-import { SUBVOX_DIR } from "./state";
+import { MUMB_DIR } from "./state";
 
-export const DEFAULT_MODEL_PATH = join(SUBVOX_DIR, "models", "ggml-large-v3-turbo-q5_0.bin");
-const WHISPER_PORT = Number(process.env.SUBVOX_WHISPER_PORT ?? 8766);
+export const DEFAULT_MODEL_PATH = join(MUMB_DIR, "models", "ggml-large-v3-turbo-q5_0.bin");
+const WHISPER_PORT = Number(process.env.MUMB_WHISPER_PORT ?? 8766);
 
 export interface WhisperResult {
   text: string;
@@ -60,11 +60,11 @@ export class WhisperEngine {
   private prompt: string;
 
   constructor(opts?: { modelPath?: string; port?: number; prompt?: string }) {
-    this.modelPath = opts?.modelPath ?? process.env.SUBVOX_MODEL ?? DEFAULT_MODEL_PATH;
+    this.modelPath = opts?.modelPath ?? process.env.MUMB_MODEL ?? DEFAULT_MODEL_PATH;
     this.port = opts?.port ?? WHISPER_PORT;
     this.prompt =
       opts?.prompt ??
-      "Subvox, Gemini CLI, Claude Code, Codex, TypeScript, Rust, Bun, Git, GitHub, API, WebSocket, Docker, Kubernetes.";
+      "Mumb, Gemini CLI, Claude Code, Codex, TypeScript, Rust, Bun, Git, GitHub, API, WebSocket, Docker, Kubernetes.";
   }
 
   get isReady(): boolean {
@@ -73,7 +73,7 @@ export class WhisperEngine {
 
   private findBinary(): string | null {
     const candidates = [
-      process.env.SUBVOX_WHISPER_BIN,
+      process.env.MUMB_WHISPER_BIN,
       "whisper-server",
       "/opt/homebrew/bin/whisper-server",
       "/usr/local/bin/whisper-server",

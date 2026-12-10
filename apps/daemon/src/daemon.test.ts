@@ -8,14 +8,14 @@ import {
   type ClientToHostMessage,
   type HostToClientMessage,
   type WireMessage,
-} from "@subvox/protocol";
+} from "@mumb/protocol";
 import { applyCleanupGuardrail } from "./cleanup";
 import { encodeWav16, enhanceWhisperPcm16 } from "./dsp";
-import { SubvoxDaemon } from "./server";
+import { MumbDaemon } from "./server";
 import type { DaemonConfig } from "./state";
 import { sanitizeWhisperTranscript } from "./whisper";
 
-describe("Subvox Sanitizer & Cleanup Guardrail", () => {
+describe("Mumb Sanitizer & Cleanup Guardrail", () => {
   test("strips hallucinated CJK, breath consonant mashes, and subtitle noise", () => {
     expect(sanitizeWhisperTranscript("buenos días ありがとうございます hrhrhr")).toBe("buenos días");
     expect(sanitizeWhisperTranscript("hrhrhr [BLANK_AUDIO] ¡Suscríbete!")).toBe("");
@@ -41,7 +41,7 @@ describe("Subvox Sanitizer & Cleanup Guardrail", () => {
   });
 });
 
-describe("Subvox Whisper DSP", () => {
+describe("Mumb Whisper DSP", () => {
   test("attenuates 50 Hz mains hum and boosts 2.5 kHz whisper band", () => {
     const sr = 16000;
     const n = sr; // 1s
@@ -60,7 +60,7 @@ describe("Subvox Whisper DSP", () => {
   });
 });
 
-describe("Subvox E2EE protocol & daemon pairing", () => {
+describe("Mumb E2EE protocol & daemon pairing", () => {
   test("ECDH P-256 + AES-256-GCM roundtrip & tamper/wrong-key rejection", async () => {
     const host = await generateIdentityKeyPair();
     const phone = await generateIdentityKeyPair();
@@ -70,11 +70,11 @@ describe("Subvox E2EE protocol & daemon pairing", () => {
     const phoneKey = await deriveSharedAesKey(phone.privateKeyJwk, host.publicKeyJwk);
     const attackerKey = await deriveSharedAesKey(attacker.privateKeyJwk, host.publicKeyJwk);
 
-    const enc = await encryptJson(phoneKey, { kind: "text", text: "hola subvox" });
+    const enc = await encryptJson(phoneKey, { kind: "text", text: "hola mumb" });
     expect(enc.ct).not.toContain("hola");
 
     const dec = await decryptJson<{ kind: string; text: string }>(hostKey, enc);
-    expect(dec.text).toBe("hola subvox");
+    expect(dec.text).toBe("hola mumb");
 
     await expect(decryptJson(attackerKey, enc)).rejects.toThrow();
   });
@@ -87,7 +87,7 @@ describe("Subvox E2EE protocol & daemon pairing", () => {
       pairedDevices: {},
     };
 
-    const daemon = new SubvoxDaemon(hostConfig, {
+    const daemon = new MumbDaemon(hostConfig, {
       port: 18765,
       enablePaste: false,
       persistConfig: false,

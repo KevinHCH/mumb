@@ -1,13 +1,21 @@
 {
-  "name": "subvox",
+  "name": "mumb",
   "private": true,
+  "bin": {
+    "mumb": "./apps/daemon/src/index.ts"
+  },
   "workspaces": [
     "packages/*",
     "apps/*"
   ],
   "scripts": {
     "daemon": "bun run apps/daemon/src/index.ts",
-    "relay": "bun run apps/relay/src/index.ts",
+    "relay:dev": "cd apps/relay && cf dev",
+    "relay:build": "cd apps/relay && cf build",
+    "relay:deploy": "cd apps/relay && cf deploy",
+    "web:dev": "cd apps/web && bun run dev",
+    "web:build": "cd apps/web && bun run build",
+    "web:deploy": "cd apps/web && bun run deploy",
     "test:e2ee": "bun test"
   }
 }

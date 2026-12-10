@@ -11,7 +11,7 @@ import {
   type QrPairingData,
   type SerializedKeyPair,
   type WireMessage,
-} from "@subvox/protocol";
+} from "@mumb/protocol";
 
 interface StoredIdentity {
   deviceId: string;
@@ -28,9 +28,9 @@ interface StoredHost {
   paired: boolean;
 }
 
-const IDENTITY_KEY = "subvox_identity_v1";
-const HOST_KEY = "subvox_host_v1";
-const PREFS_KEY = "subvox_prefs_v1";
+const IDENTITY_KEY = "mumb_identity_v1";
+const HOST_KEY = "mumb_host_v1";
+const PREFS_KEY = "mumb_prefs_v1";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const statusPill = $<HTMLDivElement>("status-pill");
@@ -195,8 +195,22 @@ function updateHostCard() {
 
 function connectSocket(useRelay = false) {
   if (!currentHost) return;
-  const url = useRelay && currentHost.relayUrl ? currentHost.relayUrl : currentHost.lanUrl;
-  const modeLabel = useRelay ? "Relay E2EE" : "LAN E2EE";
+  // When opened from a hosted HTTPS origin (e.g. Cloudflare Pages), prefer the HTTPS Relay
+  // directly if available so self-signed LAN certs don't block the WebSocket handshake.
+  const isHostedOrigin =
+    location.hostname !== "localhost" &&
+    !/^\d+\.\d+\.\d+\.\d+$/.test(location.hostname);
+  const shouldUseRelay = Boolean(currentHost.relayUrl && (useRelay || isHostedOrigin));
+
+  let url = shouldUseRelay ? currentHost.relayUrl! : currentHost.lanUrl;
+  if (shouldUseRelay) {
+    const u = new URL(url);
+    u.searchParams.set("hostId", currentHost.hostId);
+    u.searchParams.set("role", "client");
+    u.searchParams.set("deviceId", identity.deviceId);
+    url = u.toString();
+  }
+  const modeLabel = shouldUseRelay ? "Relay E2EE" : "LAN E2EE";
   setStatus("warn", `Conectando (${modeLabel})...`);
   setControlsEnabled(false);
 
@@ -205,7 +219,7 @@ function connectSocket(useRelay = false) {
 
   let opened = false;
   const fallbackTimer =
-    !useRelay && currentHost.relayUrl
+    !shouldUseRelay && currentHost.relayUrl
       ? setTimeout(() => {
           if (!opened) {
             socket.close();

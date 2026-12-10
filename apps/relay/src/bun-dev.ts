@@ -1,5 +1,5 @@
 import type { ServerWebSocket } from "bun";
-import type { WireMessage } from "@subvox/protocol";
+import type { WireMessage } from "@mumb/protocol";
 
 interface SocketMeta {
   role?: "host" | "client";
@@ -7,7 +7,7 @@ interface SocketMeta {
   deviceId?: string;
 }
 
-const PORT = Number(process.env.SUBVOX_RELAY_PORT ?? 8787);
+const PORT = Number(process.env.MUMB_RELAY_PORT ?? 8787);
 const hosts = new Map<string, ServerWebSocket<SocketMeta>>();
 const clients = new Map<string, Map<string, ServerWebSocket<SocketMeta>>>();
 
@@ -31,7 +31,7 @@ const server = Bun.serve<SocketMeta>({
       if (srv.upgrade(req, { data: {} })) return;
       return new Response("WebSocket upgrade failed", { status: 400 });
     }
-    return new Response("Subvox E2EE Blind Relay\n", { status: 200 });
+    return new Response("Mumb E2EE Blind Relay\n", { status: 200 });
   },
   websocket: {
     maxPayloadLength: 10 * 1024 * 1024, // 10 MB for longer whisper audio clips
@@ -116,4 +116,4 @@ const server = Bun.serve<SocketMeta>({
   },
 });
 
-console.log(`🔒 Subvox E2EE Blind Relay listening on ws://0.0.0.0:${server.port}/ws`);
+console.log(`🔒 Mumb E2EE Blind Relay listening on ws://0.0.0.0:${server.port}/ws`);

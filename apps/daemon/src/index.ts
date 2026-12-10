@@ -2,17 +2,18 @@
 import QRCode from "qrcode";
 import { CleanupEngine } from "./cleanup";
 import { HISTORY_PATH } from "./history";
-import { SubvoxDaemon } from "./server";
+import { MumbDaemon } from "./server";
 import { loadOrCreateConfig } from "./state";
 import { WhisperEngine } from "./whisper";
 
-const PORT = Number(process.env.SUBVOX_PORT ?? 8765);
-const RELAY_URL = process.env.SUBVOX_RELAY_URL;
+const PORT = Number(process.env.MUMB_PORT ?? 8765);
+const RELAY_URL = process.env.MUMB_RELAY_URL;
+const APP_URL = process.env.MUMB_APP_URL;
 const ENABLE_PASTE = !process.argv.includes("--no-paste");
 const NO_WHISPER = process.argv.includes("--no-whisper");
 const NO_CLEANUP = process.argv.includes("--no-cleanup");
 
-async function printPairingQr(daemon: SubvoxDaemon) {
+async function printPairingQr(daemon: MumbDaemon) {
   const { pairUrl } = daemon.createPairingSession();
   const qr = await QRCode.toString(pairUrl, { type: "terminal", small: true });
   console.log("\n📱 Escanea este QR con tu móvil para emparejar (E2EE, válido 5 min):\n");
@@ -42,9 +43,10 @@ async function main() {
     NO_CLEANUP ? Promise.resolve(false) : cleanup.start(),
   ]);
 
-  const daemon = new SubvoxDaemon(config, {
+  const daemon = new MumbDaemon(config, {
     port: PORT,
     relayUrl: RELAY_URL,
+    appUrl: APP_URL,
     enablePaste: ENABLE_PASTE,
     whisper,
     cleanup,
@@ -54,10 +56,10 @@ async function main() {
   daemon.start();
 
   const pairedCount = Object.keys(config.pairedDevices).length;
-  console.log(`\n🎙️  Subvox Daemon activo`);
+  console.log(`\n🎙️  Mumb Daemon activo`);
   console.log(`   Host:      ${config.hostName} (${config.hostId})`);
   console.log(`   LAN:       ${daemon.lanBaseUrl}`);
-  console.log(`   Relay:     ${RELAY_URL ?? "(desactivado; define SUBVOX_RELAY_URL para usarlo)"}`);
+  console.log(`   Relay:     ${RELAY_URL ?? "(desactivado; define MUMB_RELAY_URL para usarlo)"}`);
   console.log(`   Whisper:   ${whisper.isReady ? "ON (whisper.cpp Metal, beam=5, -sns)" : "OFF"}`);
   console.log(`   Limpieza:  ${cleanup.isReady ? "ON (Qwen2.5-1.5B Metal)" : "OFF"}`);
   console.log(`   Pegado:    ${ENABLE_PASTE ? "ON (Cmd+V al cursor)" : "OFF (--no-paste)"}`);
@@ -84,6 +86,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("❌ Subvox Daemon error:", err);
+  console.error("❌ Mumb Daemon error:", err);
   process.exit(1);
 });

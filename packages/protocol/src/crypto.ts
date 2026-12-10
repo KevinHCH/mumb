@@ -15,8 +15,8 @@ export interface EncryptedPayload {
   ct: string; // base64url (ciphertext + 16-byte GCM tag)
 }
 
-const HKDF_INFO = new TextEncoder().encode("subvox-e2ee-v1");
-const HKDF_SALT = new TextEncoder().encode("subvox-p256-salt-v1");
+const HKDF_INFO = new TextEncoder().encode("mumb-e2ee-v1");
+const HKDF_SALT = new TextEncoder().encode("mumb-p256-salt-v1");
 
 export function toBase64Url(bytes: Uint8Array): string {
   let binary = "";

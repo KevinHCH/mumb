@@ -1,0 +1,20 @@
+{
+  "name": "@mumb/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "deploy": "astro build && cf deploy ./dist"
+  },
+  "dependencies": {
+    "@mumb/protocol": "workspace:*",
+    "astro": "^7.5.0"
+  },
+  "devDependencies": {
+    "cf": "^1.0.0",
+    "typescript": "^5.8.0"
+  }
+}

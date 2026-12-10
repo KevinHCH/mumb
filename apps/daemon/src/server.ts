@@ -11,13 +11,13 @@ import {
   type HostToClientMessage,
   type QrPairingData,
   type WireMessage,
-} from "@subvox/protocol";
+} from "@mumb/protocol";
 import { saveAndAnalyzePcm16 } from "./audio_stats";
 import type { CleanupEngine } from "./cleanup";
 import { encodeWav16, enhanceWhisperPcm16 } from "./dsp";
 import { appendHistory } from "./history";
 import { pasteAtCursor } from "./paste";
-import { ensureTlsCert, getLanIp, saveConfig, SUBVOX_DIR, type DaemonConfig } from "./state";
+import { ensureTlsCert, getLanIp, saveConfig, MUMB_DIR, type DaemonConfig } from "./state";
 import type { WhisperEngine } from "./whisper";
 
 interface ActivePairSession {
@@ -28,13 +28,14 @@ interface ActivePairSession {
 export interface DaemonOptions {
   port: number;
   relayUrl?: string;
+  appUrl?: string; // e.g. https://mumb.sh/app (uses real Cloudflare HTTPS instead of self-signed LAN URL)
   enablePaste: boolean;
   persistConfig?: boolean;
   whisper?: WhisperEngine;
   cleanup?: CleanupEngine;
 }
 
-export class SubvoxDaemon {
+export class MumbDaemon {
   private config: DaemonConfig;
   private opts: DaemonOptions;
   private lanIp: string;
@@ -61,7 +62,7 @@ export class SubvoxDaemon {
       this.sharedKeys.set(dev.deviceId, key);
     }
 
-    // Bundle the mobile TypeScript client using shared @subvox/protocol
+    // Bundle the mobile TypeScript client using shared @mumb/protocol
     const mobileRoot = resolve(import.meta.dir, "../../mobile");
     this.mobileHtml = readFileSync(resolve(mobileRoot, "index.html"), "utf8");
     const built = await Bun.build({
@@ -91,9 +92,10 @@ export class SubvoxDaemon {
       relayUrl: this.opts.relayUrl,
     };
     const encoded = Buffer.from(JSON.stringify(qrData)).toString("base64url");
+    const base = (this.opts.appUrl || this.lanBaseUrl).replace(/\/$/, "");
     return {
       qrData,
-      pairUrl: `${this.lanBaseUrl}/#pair=${encoded}`,
+      pairUrl: `${base}/#pair=${encoded}`,
     };
   }
 
@@ -147,7 +149,10 @@ export class SubvoxDaemon {
   private connectRelay(relayUrl: string): void {
     const connect = () => {
       try {
-        const ws = new WebSocket(relayUrl);
+        const wsUrl = new URL(relayUrl);
+        wsUrl.searchParams.set("hostId", this.config.hostId);
+        wsUrl.searchParams.set("role", "host");
+        const ws = new WebSocket(wsUrl.toString());
         this.relayWs = ws;
         ws.addEventListener("open", () => {
           console.log(`🟣 Connected outbound to E2EE Relay: ${relayUrl}`);
@@ -318,7 +323,7 @@ export class SubvoxDaemon {
         const enhancedPcm = enhanceWhisperPcm16(pcmBytes, inner.sampleRate);
         const dspWav = encodeWav16(enhancedPcm, inner.sampleRate);
         if (persist) {
-          writeFileSync(join(SUBVOX_DIR, "last_phone_dsp.wav"), dspWav);
+          writeFileSync(join(MUMB_DIR, "last_phone_dsp.wav"), dspWav);
         }
 
         const lang = inner.language ?? "auto";

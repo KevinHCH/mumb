@@ -1,0 +1,292 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Mumb App — Push to Whisper">
+  <div class="app-shell">
+    <header class="app-header">
+      <a href="/" class="app-brand">Mumb</a>
+      <div id="status-pill" class="pill warn">
+        <span class="dot"></span>
+        <span id="status-text">Initializing...</span>
+      </div>
+    </header>
+
+    <div class="card host-row">
+      <div>
+        <div id="host-name" class="host-name">Not paired</div>
+        <div id="host-sub" class="host-sub">Scan the QR from your Mac daemon to connect</div>
+      </div>
+      <button id="unpair-btn" class="small-btn" style="display:none" type="button">Unpair</button>
+    </div>
+
+    <div class="controls-row">
+      <div class="seg" id="lang-seg">
+        <button data-lang="auto" class="active" type="button">Auto</button>
+        <button data-lang="es" type="button">ES</button>
+        <button data-lang="en" type="button">EN</button>
+      </div>
+      <div class="toggles">
+        <button id="cleanup-btn" class="toggle-btn active" type="button">✨ AI: ON</button>
+        <button id="auto-enter-btn" class="toggle-btn" type="button">⏎ Enter: OFF</button>
+      </div>
+    </div>
+
+    <div class="ptt-wrap">
+      <button id="ptt-btn" class="ptt-btn" disabled type="button">
+        <span class="icon">🎙️</span>
+        <span id="ptt-label">Hold to whisper</span>
+      </button>
+      <div class="meter"><div id="meter-fill" class="meter-fill"></div></div>
+      <div id="transcript-box" class="transcript-box empty">
+        Hold your phone 3 cm from your mouth and whisper. Text lands at your cursor.
+      </div>
+    </div>
+
+    <div class="card text-box">
+      <input id="text-input" type="text" placeholder="Or send encrypted text directly to cursor..." />
+      <div class="btn-row">
+        <button id="send-paste" class="action-btn" disabled type="button">Paste</button>
+        <button id="send-enter" class="action-btn primary" disabled type="button">Paste + Enter</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div id="log" class="log">Waiting for E2EE connection...</div>
+    </div>
+  </div>
+
+  <script>
+    import "../../../mobile/src/client";
+  </script>
+
+  <style>
+    .app-shell {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: max(18px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom));
+      gap: 14px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .app-brand {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      box-shadow: var(--shadow-pill);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .pill.ok .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .pill.ok { color: var(--text); }
+    .pill.err .dot { background: #f87171; }
+    .pill.warn .dot { background: #fbbf24; }
+
+    .card {
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+      border-radius: 16px;
+      padding: 13px 15px;
+    }
+    .host-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .host-name { font-weight: 600; font-size: 15px; }
+    .host-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .seg {
+      display: inline-flex;
+      background: #0d0f16;
+      box-shadow: var(--shadow-pill);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 2px;
+    }
+    .seg button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+    .seg button:active { transform: scale(0.96); }
+    .seg button.active { background: #242942; color: var(--text); }
+    .toggles { display: inline-flex; gap: 6px; }
+    .toggle-btn {
+      border: none;
+      background: #0d0f16;
+      box-shadow: var(--shadow-pill);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+    .toggle-btn:active { transform: scale(0.96); }
+    .toggle-btn.active {
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 1px rgba(115, 147, 255, 0.45);
+      color: var(--text);
+    }
+
+    .ptt-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 6px 0;
+    }
+    .ptt-btn {
+      width: 204px;
+      height: 204px;
+      border-radius: 50%;
+      border: none;
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.08),
+        0 16px 40px -12px rgba(0, 0, 0, 0.8);
+      background: radial-gradient(circle at 35% 30%, #242942, #12141e);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+      touch-action: none;
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+    .ptt-btn .icon { font-size: 42px; }
+    .ptt-btn.recording {
+      transform: scale(0.96);
+      box-shadow:
+        0 0 0 2px var(--accent),
+        0 0 0 14px rgba(115, 147, 255, 0.16),
+        0 0 36px rgba(115, 147, 255, 0.35);
+      background: radial-gradient(circle at 35% 30%, #31417a, #171d36);
+    }
+    .ptt-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .meter {
+      width: 210px;
+      height: 6px;
+      border-radius: 999px;
+      background: #1f2332;
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.05s linear;
+    }
+    .transcript-box {
+      width: 100%;
+      min-height: 54px;
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 15px;
+      line-height: 1.4;
+      color: var(--text);
+    }
+    .transcript-box.empty { color: var(--muted); font-size: 13px; }
+    :global(.transcript-raw) {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      padding-top: 5px;
+    }
+
+    .text-box { display: flex; flex-direction: column; gap: 8px; }
+    .text-box input {
+      width: 100%;
+      background: #0d0f16;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .text-box input:focus { border-color: var(--accent); }
+    .btn-row { display: flex; gap: 8px; }
+    .action-btn {
+      flex: 1;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: none;
+      box-shadow: var(--shadow-pill);
+      background: #1e2230;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn.primary { background: var(--accent); color: #090b12; }
+    .small-btn {
+      min-height: 36px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: none;
+      box-shadow: var(--shadow-pill);
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .log {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.45;
+      max-height: 78px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+  </style>
+</Base>

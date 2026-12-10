@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir, hostname, networkInterfaces } from "node:os";
 import { join } from "node:path";
-import { generateIdentityKeyPair, randomToken, type SerializedKeyPair } from "@subvox/protocol";
+import { generateIdentityKeyPair, randomToken, type SerializedKeyPair } from "@mumb/protocol";
 
 export interface PairedDevice {
   deviceId: string;
@@ -17,20 +17,20 @@ export interface DaemonConfig {
   pairedDevices: Record<string, PairedDevice>;
 }
 
-export const SUBVOX_DIR = join(homedir(), ".subvox");
-const CONFIG_PATH = join(SUBVOX_DIR, "daemon.json");
-const TLS_CERT_PATH = join(SUBVOX_DIR, "tls.crt");
-const TLS_KEY_PATH = join(SUBVOX_DIR, "tls.key");
-const TLS_IP_PATH = join(SUBVOX_DIR, "tls.ip");
+export const MUMB_DIR = join(homedir(), ".mumb");
+const CONFIG_PATH = join(MUMB_DIR, "daemon.json");
+const TLS_CERT_PATH = join(MUMB_DIR, "tls.crt");
+const TLS_KEY_PATH = join(MUMB_DIR, "tls.key");
+const TLS_IP_PATH = join(MUMB_DIR, "tls.ip");
 
-export function ensureSubvoxDir(): void {
-  if (!existsSync(SUBVOX_DIR)) {
-    mkdirSync(SUBVOX_DIR, { recursive: true, mode: 0o700 });
+export function ensureMumbDir(): void {
+  if (!existsSync(MUMB_DIR)) {
+    mkdirSync(MUMB_DIR, { recursive: true, mode: 0o700 });
   }
 }
 
 export async function loadOrCreateConfig(): Promise<DaemonConfig> {
-  ensureSubvoxDir();
+  ensureMumbDir();
   if (existsSync(CONFIG_PATH)) {
     return JSON.parse(readFileSync(CONFIG_PATH, "utf8")) as DaemonConfig;
   }
@@ -45,7 +45,7 @@ export async function loadOrCreateConfig(): Promise<DaemonConfig> {
 }
 
 export function saveConfig(config: DaemonConfig): void {
-  ensureSubvoxDir();
+  ensureMumbDir();
   writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2), { mode: 0o600 });
 }
 
@@ -66,7 +66,7 @@ export function getLanIp(): string {
 }
 
 export function ensureTlsCert(lanIp: string): { cert: string; key: string } {
-  ensureSubvoxDir();
+  ensureMumbDir();
   const prevIp = existsSync(TLS_IP_PATH) ? readFileSync(TLS_IP_PATH, "utf8").trim() : "";
   if (existsSync(TLS_CERT_PATH) && existsSync(TLS_KEY_PATH) && prevIp === lanIp) {
     return {
@@ -75,7 +75,7 @@ export function ensureTlsCert(lanIp: string): { cert: string; key: string } {
     };
   }
 
-  const sanConf = join(SUBVOX_DIR, "openssl.cnf");
+  const sanConf = join(MUMB_DIR, "openssl.cnf");
   writeFileSync(
     sanConf,
     `[req]
@@ -86,7 +86,7 @@ distinguished_name = dn
 x509_extensions = v3_req
 
 [dn]
-CN = Subvox Local Daemon
+CN = Mumb Local Daemon
 
 [v3_req]
 subjectAltName = @alt_names

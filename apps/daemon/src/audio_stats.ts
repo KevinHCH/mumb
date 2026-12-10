@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ensureSubvoxDir, SUBVOX_DIR } from "./state";
+import { ensureMumbDir, MUMB_DIR } from "./state";
 
 export interface AudioStats {
   durationSec: number;
@@ -53,9 +53,9 @@ export function saveAndAnalyzePcm16(
   const speechDb = pct(0.9);
   const peakDb = 20 * Math.log10(peak);
 
-  const wavPath = join(SUBVOX_DIR, "last_phone.wav");
+  const wavPath = join(MUMB_DIR, "last_phone.wav");
   if (persist) {
-    ensureSubvoxDir();
+    ensureMumbDir();
     writeWav16(wavPath, pcmBytes.subarray(0, sampleCount * 2), sampleRate);
   }
 

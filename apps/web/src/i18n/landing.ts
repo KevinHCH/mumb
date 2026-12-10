@@ -19,15 +19,17 @@ export const landing = {
       plans: "Plans",
       openApp: "Open the app",
       language: "Language",
+      theme: "Switch between light and dark",
     },
     cue: { stby: "Stby", go: "Go" },
     hero: {
       line1: "Whisper into your phone.",
-      line2: "The text lands at your cursor.",
+      line2: "The text lands at your\u00a0cursor.",
       sub: "Mumb turns your phone into a private microphone for your computer. Hold the button, whisper, and the words are pasted wherever your cursor is: Claude Code, Codex, Gemini CLI, Slack, any app. Your earbuds keep playing music.",
       commandLabel: "Run this on your computer",
       copy: "Copy",
       copied: "Copied",
+      copyFallback: "Press Cmd+C or Ctrl+C to copy.",
       thenBefore: "Then open",
       thenAfter: "on your phone and scan the QR.",
       exampleLabel: "Example, at the cursor",
@@ -38,7 +40,7 @@ export const landing = {
       ],
     },
     how: {
-      title: "Set it up once. Then just whisper.",
+      title: ["Set it up\u00a0once.", "Then just\u00a0whisper."],
       steps: [
         {
           title: "Run mumb on your computer",
@@ -55,7 +57,7 @@ export const landing = {
       ],
     },
     measurements: {
-      title: "Earbuds are for listening. The phone is for whispering.",
+      title: ["Earbuds are for\u00a0listening.", "The phone is for\u00a0whispering."],
       body: "In call mode, Bluetooth earbuds switch to a narrow band and their noise gate cuts quiet speech. The phone's own microphone, held close, keeps the whisper.",
       caption: "Whisper signal-to-noise ratio from our own recordings. Higher is clearer.",
       gated: "Gated",
@@ -67,7 +69,7 @@ export const landing = {
       ],
     },
     privacy: {
-      title: "Your audio is only readable on your own computer.",
+      title: ["Your audio is only readable on your own\u00a0computer."],
       rows: [
         {
           term: "Phone",
@@ -88,7 +90,7 @@ export const landing = {
       ],
     },
     plans: {
-      title: "Free on your own machine. Pro is planned.",
+      title: ["Free on your own\u00a0machine.", "Pro is\u00a0planned."],
       free: {
         name: "Open source",
         price: "$0",
@@ -113,7 +115,7 @@ export const landing = {
       },
     },
     close: {
-      title: "Your next prompt can be a whisper.",
+      title: "Your next prompt can be a\u00a0whisper.",
       openApp: "Open the app on your phone",
     },
     footer: {
@@ -135,15 +137,17 @@ export const landing = {
       plans: "Planes",
       openApp: "Abrir la app",
       language: "Idioma",
+      theme: "Cambiar entre claro y oscuro",
     },
     cue: { stby: "Prev", go: "Va" },
     hero: {
       line1: "Susurra al móvil.",
-      line2: "El texto aparece en tu cursor.",
+      line2: "El texto aparece en tu\u00a0cursor.",
       sub: "Mumb convierte tu móvil en un micrófono privado para tu ordenador. Mantén el botón, susurra y las palabras se pegan donde esté tu cursor: Claude Code, Codex, Gemini CLI, Slack, cualquier app. Tus auriculares siguen con la música.",
       commandLabel: "Ejecuta esto en tu ordenador",
       copy: "Copiar",
       copied: "Copiado",
+      copyFallback: "Pulsa Cmd+C o Ctrl+C para copiar.",
       thenBefore: "Después abre",
       thenAfter: "en el móvil y escanea el QR.",
       exampleLabel: "Ejemplo, en el cursor",
@@ -154,7 +158,7 @@ export const landing = {
       ],
     },
     how: {
-      title: "Se configura una vez. Después, solo susurra.",
+      title: ["Se configura una\u00a0vez.", "Después, solo\u00a0susurra."],
       steps: [
         {
           title: "Ejecuta mumb en tu ordenador",
@@ -171,7 +175,7 @@ export const landing = {
       ],
     },
     measurements: {
-      title: "Los auriculares son para escuchar. El móvil, para susurrar.",
+      title: ["Los auriculares son para\u00a0escuchar.", "El móvil, para\u00a0susurrar."],
       body: "En modo llamada, los auriculares Bluetooth pasan a una banda estrecha y su puerta de ruido corta la voz baja. El micrófono del propio móvil, cerca de la boca, conserva el susurro.",
       caption: "Relación señal/ruido de un susurro en nuestras propias grabaciones. Más alto es más claro.",
       gated: "Cortado",
@@ -183,7 +187,7 @@ export const landing = {
       ],
     },
     privacy: {
-      title: "Tu audio solo se puede leer en tu propio ordenador.",
+      title: ["Tu audio solo se puede leer en tu propio\u00a0ordenador."],
       rows: [
         {
           term: "Móvil",
@@ -204,7 +208,7 @@ export const landing = {
       ],
     },
     plans: {
-      title: "Gratis en tu propio equipo. Pro está en camino.",
+      title: ["Gratis en tu propio\u00a0equipo.", "Pro está en\u00a0camino."],
       free: {
         name: "Código abierto",
         price: "0 $",
@@ -229,7 +233,7 @@ export const landing = {
       },
     },
     close: {
-      title: "Tu próximo prompt puede ser un susurro.",
+      title: "Tu próximo prompt puede ser un\u00a0susurro.",
       openApp: "Abre la app en el móvil",
     },
     footer: {

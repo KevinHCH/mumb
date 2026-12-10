@@ -4,10 +4,9 @@ interface Props {
   description: string;
   lang?: "en" | "es";
   alternates?: { lang: string; href: string }[];
-  themeColor?: string;
 }
 
-const { title, description, lang = "en", alternates = [], themeColor = "#2340c4" } = Astro.props;
+const { title, description, lang = "en", alternates = [] } = Astro.props;
 ---
 
 <!doctype html>
@@ -16,90 +15,102 @@ const { title, description, lang = "en", alternates = [], themeColor = "#2340c4"
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content={themeColor} />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f0f0f0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)" />
     <title>{title}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     {alternates.map((alt) => <link rel="alternate" hreflang={alt.lang} href={alt.href} />)}
-    <link rel="preload" href="/fonts/courier-prime-700-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/openmono-regular-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <script is:inline>
+      // Apply a saved theme before first paint, so there is no flash.
+      try {
+        var saved = localStorage.getItem("mumb_theme");
+        if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+      } catch (e) {}
+    </script>
     <style is:global>
+      /* OpenMono by Anomaly, built on Iosevka. SIL Open Font License 1.1, see /fonts/OpenMono-OFL.txt */
       @font-face {
-        font-family: "Courier Prime";
+        font-family: "OpenMono";
         font-style: normal;
         font-weight: 400;
         font-display: swap;
-        src: url("/fonts/courier-prime-400-latin-ext.woff2") format("woff2");
-        unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+        src: url("/fonts/openmono-regular-latin.woff2") format("woff2");
       }
       @font-face {
-        font-family: "Courier Prime";
-        font-style: normal;
-        font-weight: 400;
-        font-display: swap;
-        src: url("/fonts/courier-prime-400-latin.woff2") format("woff2");
-        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-      }
-      @font-face {
-        font-family: "Courier Prime";
+        font-family: "OpenMono";
         font-style: normal;
         font-weight: 700;
         font-display: swap;
-        src: url("/fonts/courier-prime-700-latin-ext.woff2") format("woff2");
-        unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-      }
-      @font-face {
-        font-family: "Courier Prime";
-        font-style: normal;
-        font-weight: 700;
-        font-display: swap;
-        src: url("/fonts/courier-prime-700-latin.woff2") format("woff2");
-        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-      }
-      @font-face {
-        font-family: "Archivo";
-        font-style: normal;
-        font-weight: 400 700;
-        font-display: swap;
-        src: url("/fonts/archivo-latin-ext.woff2") format("woff2");
-        unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-      }
-      @font-face {
-        font-family: "Archivo";
-        font-style: normal;
-        font-weight: 400 700;
-        font-display: swap;
-        src: url("/fonts/archivo-latin.woff2") format("woff2");
-        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        src: url("/fonts/openmono-bold-latin.woff2") format("woff2");
       }
 
       :root {
-        /* Backstage worklight blue owns the large fields. */
-        --blue: #2340c4;
-        --blue-deep: #1a3199;
-        --blue-ink: #d4dcff;
-        --blue-rule: rgba(212, 220, 255, 0.32);
-        /* The script sheet and its ink. */
-        --paper: #fbfbf8;
-        --paper-2: #f0f1ec;
-        --ink: #16181c;
-        --graphite: #4f535a;
-        --rule: #d2d5da;
-        /* Borders of controls people press or type into (3:1 on paper). */
-        --rule-strong: #8a8e95;
-        /* Cue lights: only inside cue marks and live states. */
-        --stby: #c9361d;
-        --go: #127a48;
-        /* Cue lights drawn on the blue field. */
-        --stby-light: #ff8a70;
-        --go-light: #5fe39a;
+        --bg: #fafafa;
+        --surface: #f0f0f0;
+        --text: #1a1a1a;
+        --text-2: #3d3d3d;
+        --muted: #6b6b6b;
+        --rule: #e0e0e0;
+        /* Landing: a sheet laid on a desk. Dark lifts the sheet a step above the desk. */
+        --desk: #f0f0f0;
+        --sheet: #fafafa;
+        /* Borders of controls people press or type into (3:1 on the ground). */
+        --rule-strong: #858585;
+        --primary: #1a1a1a;
+        --primary-hover: #383838;
+        --on-primary: #fafafa;
+        /* Colour only for live state. */
+        --ok: #15803d;
+        --rec: #dc2626;
+        --on-state: #ffffff;
 
-        --font-script: "Courier Prime", "Courier New", ui-monospace, monospace;
-        --font-sans: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-mono: "OpenMono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
         --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
         color-scheme: light;
-        accent-color: var(--blue);
-        scrollbar-color: var(--graphite) var(--paper-2);
+        accent-color: var(--text);
+        scrollbar-color: var(--rule-strong) var(--surface);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #0c0c0c;
+          --surface: #161616;
+          --text: #ededed;
+          --text-2: #c4c4c4;
+          --muted: #8f8f8f;
+          --rule: #2c2c2c;
+          --desk: #0c0c0c;
+          --sheet: #161616;
+          --rule-strong: #666666;
+          --primary: #ededed;
+          --primary-hover: #cfcfcf;
+          --on-primary: #0c0c0c;
+          --ok: #22c55e;
+          --rec: #ef4444;
+          --on-state: #0c0c0c;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #0c0c0c;
+        --surface: #161616;
+        --text: #ededed;
+        --text-2: #c4c4c4;
+        --muted: #8f8f8f;
+        --rule: #2c2c2c;
+        --desk: #0c0c0c;
+        --sheet: #161616;
+        --rule-strong: #666666;
+        --primary: #ededed;
+        --primary-hover: #cfcfcf;
+        --on-primary: #0c0c0c;
+        --ok: #22c55e;
+        --rec: #ef4444;
+        --on-state: #0c0c0c;
+        color-scheme: dark;
       }
 
       *,
@@ -110,9 +121,10 @@ const { title, description, lang = "en", alternates = [], themeColor = "#2340c4"
       }
 
       html {
-        background: var(--paper);
-        color: var(--ink);
-        font-family: var(--font-sans);
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-mono);
+        font-feature-settings: "calt" 0;
         font-size: 100%;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
@@ -122,15 +134,17 @@ const { title, description, lang = "en", alternates = [], themeColor = "#2340c4"
 
       body {
         margin: 0;
+        min-height: 100vh;
         min-height: 100dvh;
-        background: var(--paper);
-        caret-color: var(--blue);
+        background: var(--bg);
+        caret-color: var(--text);
       }
 
       h1,
       h2,
       h3 {
         margin: 0;
+        font-weight: 400;
         text-wrap: balance;
       }
 
@@ -141,7 +155,7 @@ const { title, description, lang = "en", alternates = [], themeColor = "#2340c4"
 
       a {
         color: inherit;
-        text-underline-offset: 0.22em;
+        text-underline-offset: 0.25em;
         text-decoration-thickness: 1px;
       }
 
@@ -159,17 +173,13 @@ const { title, description, lang = "en", alternates = [], themeColor = "#2340c4"
       }
 
       ::selection {
-        background: var(--blue);
-        color: #ffffff;
+        background: var(--text);
+        color: var(--bg);
       }
 
       :focus-visible {
-        outline: 2px solid var(--blue);
+        outline: 2px solid var(--text);
         outline-offset: 3px;
-      }
-
-      .on-blue :focus-visible {
-        outline-color: #ffffff;
       }
 
       .tabular {
@@ -188,19 +198,19 @@ const { title, description, lang = "en", alternates = [], themeColor = "#2340c4"
         border: 0;
       }
 
-      /* Cue marks: the prompt book's only use of red and green. */
+      /* Cue marks: STBY waits in outline, GO fires solid. */
       .cue-mark {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-width: 3.2em;
-        height: 1.9em;
+        min-width: 3.4em;
+        height: 2em;
         padding: 0 0.5em;
-        border: 1.5px solid currentColor;
-        font-family: var(--font-sans);
-        font-size: 0.6875rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
+        border: 1px solid currentColor;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        font-weight: 400;
+        letter-spacing: 0.06em;
         text-transform: uppercase;
         line-height: 1;
         white-space: nowrap;
@@ -210,13 +220,54 @@ const { title, description, lang = "en", alternates = [], themeColor = "#2340c4"
           border-color 0.35s var(--ease-out);
       }
       .cue-mark[data-state="stby"] {
-        color: var(--stby);
+        color: var(--muted);
         background: transparent;
       }
       .cue-mark[data-state="go"] {
-        color: #ffffff;
-        background: var(--go);
-        border-color: var(--go);
+        color: var(--bg);
+        background: var(--text);
+        border-color: var(--text);
+      }
+
+      /* Theme toggle: shows the moon in light mode and the sun in dark mode. */
+      .theme-toggle {
+        display: inline-grid;
+        place-items: center;
+        flex: none;
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: 0;
+        border: 1px solid var(--rule-strong);
+        background: transparent;
+        color: var(--text);
+        transition:
+          background-color 0.15s var(--ease-out),
+          color 0.15s var(--ease-out);
+      }
+      .theme-toggle:hover {
+        background: var(--text);
+        color: var(--bg);
+      }
+      .theme-toggle svg {
+        width: 1.125rem;
+        height: 1.125rem;
+      }
+      .theme-toggle .icon-sun {
+        display: none;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) .theme-toggle .icon-sun {
+          display: block;
+        }
+        :root:not([data-theme="light"]) .theme-toggle .icon-moon {
+          display: none;
+        }
+      }
+      :root[data-theme="dark"] .theme-toggle .icon-sun {
+        display: block;
+      }
+      :root[data-theme="dark"] .theme-toggle .icon-moon {
+        display: none;
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -232,5 +283,9 @@ const { title, description, lang = "en", alternates = [], themeColor = "#2340c4"
   </head>
   <body>
     <slot />
+    <script>
+      import { wireThemeToggle } from "../../../mobile/src/theme";
+      wireThemeToggle();
+    </script>
   </body>
 </html>

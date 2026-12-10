@@ -13,6 +13,7 @@ import {
   type WireMessage,
 } from "@mumb/protocol";
 import { applyStaticText, setUiLang, t, type MsgKey, type UiLang } from "./i18n";
+import { wireThemeToggle } from "./theme";
 
 interface StoredIdentity {
   deviceId: string;
@@ -235,7 +236,7 @@ async function sendEncrypted(msg: ClientToHostMessage) {
 
 function updateHostCard() {
   if (!currentHost) {
-    hostNameEl.textContent = t("notPaired");
+    hostNameEl.textContent = t("pairTitle");
     hostSubEl.textContent = t("notPairedHint");
     if (hostCmdEl) hostCmdEl.hidden = false;
     unpairBtn.hidden = true;
@@ -524,6 +525,7 @@ unpairBtn.addEventListener("click", () => {
 });
 
 async function boot() {
+  wireThemeToggle();
   loadPrefs();
   renderAll();
   if (!window.crypto?.subtle) {

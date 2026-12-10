@@ -41,6 +41,8 @@ Mumb separates listening from whispering: earbuds stay on stereo music while the
 
 - Name: Mumb, domain mumb.sh.
 - User-stated constraints for the interface: clean, simple, no border radius anywhere, one coherent palette, fully responsive.
+- Typeface: OpenMono (Anomaly's open source mono from opencode.ai, SIL OFL 1.1), chosen by the owner. Self-hosted with its license in `public/fonts/`.
+- Colour: monochrome neutral greys, chosen by the owner. Colour appears only for live state (green connected, red recording). Light and dark themes follow the system, with a manual toggle.
 - Copy: no em dashes, no filler or hype phrasing.
 
 ## Evidence on Hand

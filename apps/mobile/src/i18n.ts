@@ -6,6 +6,7 @@ const en = {
   starting: "Starting",
   connectedVia: "Connected · {mode}",
   notPaired: "Not paired",
+  pairTitle: "Pair this phone",
   notPairedHint: "Run this on your computer, then scan the QR it prints.",
   desktopNote: "This screen is made for your phone. Open mumb.sh/app there to whisper.",
   cueStby: "Stby",
@@ -30,7 +31,7 @@ const en = {
   transcriptEmpty: "Hold the phone about 3 cm from your mouth and whisper. The text appears at your cursor.",
   raw: "Raw",
   typeLabel: "Send typed text",
-  typePlaceholder: "Type something to send to the cursor",
+  typePlaceholder: "Text for your cursor",
   paste: "Paste",
   pasteEnter: "Paste and Enter",
   activity: "Activity",
@@ -50,6 +51,7 @@ const en = {
   logNeedsHttps: "Encryption needs a secure HTTPS page.",
   home: "Mumb home",
   language: "Interface language",
+  theme: "Switch between light and dark",
 } as const;
 
 export type MsgKey = keyof typeof en;
@@ -58,6 +60,7 @@ const es: Record<MsgKey, string> = {
   starting: "Iniciando",
   connectedVia: "Conectado · {mode}",
   notPaired: "Sin emparejar",
+  pairTitle: "Empareja este móvil",
   notPairedHint: "Ejecuta esto en tu ordenador y escanea el QR que muestra.",
   desktopNote: "Esta pantalla está pensada para el móvil. Abre mumb.sh/app en él para susurrar.",
   cueStby: "Prev",
@@ -82,7 +85,7 @@ const es: Record<MsgKey, string> = {
   transcriptEmpty: "Acerca el móvil a unos 3 cm de la boca y susurra. El texto aparece en tu cursor.",
   raw: "Original",
   typeLabel: "Enviar texto escrito",
-  typePlaceholder: "Escribe algo para enviarlo al cursor",
+  typePlaceholder: "Texto para tu cursor",
   paste: "Pegar",
   pasteEnter: "Pegar y Enter",
   activity: "Actividad",
@@ -102,6 +105,7 @@ const es: Record<MsgKey, string> = {
   logNeedsHttps: "El cifrado necesita una página segura HTTPS.",
   home: "Inicio de Mumb",
   language: "Idioma de la interfaz",
+  theme: "Cambiar entre claro y oscuro",
 };
 
 const dictionaries: Record<UiLang, Record<MsgKey, string>> = { en, es };

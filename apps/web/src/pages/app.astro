@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import ThemeToggle from "../components/ThemeToggle.astro";
 ---
 
 <Base
@@ -7,7 +8,7 @@ import Base from "../layouts/Base.astro";
   description="Hold to whisper. Mumb encrypts the audio on your phone and your computer pastes the text at the cursor."
 >
   <div class="app">
-    <header class="bar on-blue">
+    <header class="bar">
       <a href="/" class="wordmark" data-i18n-label="home" aria-label="Mumb home">Mumb</a>
       <div class="bar-end">
         <div id="status-pill" class="pill warn" data-state="warn" role="status">
@@ -18,6 +19,7 @@ import Base from "../layouts/Base.astro";
           <button type="button" data-ui-lang="en" aria-pressed="true">EN</button>
           <button type="button" data-ui-lang="es" aria-pressed="false">ES</button>
         </div>
+        <ThemeToggle label="Switch between light and dark" i18nKey="theme" />
       </div>
     </header>
 
@@ -25,9 +27,9 @@ import Base from "../layouts/Base.astro";
       <p class="desktop-note" data-i18n="desktopNote">This screen is made for your phone. Open mumb.sh/app there to whisper.</p>
       <section class="host">
         <div class="host-text">
-          <div id="host-name" class="host-name">Not paired</div>
+          <div id="host-name" class="host-name">Pair this phone</div>
           <div id="host-sub" class="host-sub">Run this on your computer, then scan the QR it prints.</div>
-          <code id="host-cmd" class="host-cmd">bunx mumb</code>
+          <code id="host-cmd" class="host-cmd"><span class="host-cmd-prompt" aria-hidden="true">$</span> bunx mumb</code>
         </div>
         <button id="unpair-btn" class="text-btn" type="button" hidden data-i18n="unpair">Unpair</button>
       </section>
@@ -83,7 +85,7 @@ import Base from "../layouts/Base.astro";
           type="text"
           autocomplete="off"
           enterkeyhint="send"
-          placeholder="Type something to send to the cursor"
+          placeholder="Text for your cursor"
           data-i18n-placeholder="typePlaceholder"
         />
         <div class="btn-row">
@@ -109,10 +111,10 @@ import Base from "../layouts/Base.astro";
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      background: var(--paper);
+      background: var(--bg);
     }
 
-    /* Bar: the worklight strip. */
+    /* Bar */
     .bar {
       position: sticky;
       top: 0;
@@ -120,29 +122,29 @@ import Base from "../layouts/Base.astro";
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 0.75rem;
-      padding: max(0.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0.75rem
+      gap: 0.5rem;
+      padding: max(0.5rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0.5rem
         max(1rem, env(safe-area-inset-left));
-      background: var(--blue);
-      color: #ffffff;
+      background: var(--surface);
+      border-bottom: 1px solid var(--rule);
+      color: var(--text);
     }
     .wordmark {
-      font-family: var(--font-script);
       font-weight: 700;
-      font-size: 1.5rem;
+      font-size: 1.375rem;
       line-height: 1;
-      letter-spacing: -0.02em;
-      color: #ffffff;
+      letter-spacing: -0.04em;
+      color: var(--text);
       text-decoration: none;
     }
     .bar-end {
       display: flex;
       align-items: center;
-      gap: 0.625rem;
+      gap: 0.5rem;
       min-width: 0;
     }
 
-    /* Connection status as a cue light: the text always names the state. */
+    /* Connection status as a cue light: the word always names the state. */
     .pill {
       display: inline-flex;
       align-items: center;
@@ -151,9 +153,8 @@ import Base from "../layouts/Base.astro";
       min-height: 2.75rem;
       padding: 0 0.25rem;
       background: transparent;
-      color: #ffffff;
+      color: var(--text);
       font-size: 0.8125rem;
-      font-weight: 600;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
@@ -163,40 +164,34 @@ import Base from "../layouts/Base.astro";
     }
     .dot {
       flex: none;
-      width: 0.75rem;
-      height: 0.75rem;
-      border: 2px solid var(--blue-ink);
+      width: 0.625rem;
+      height: 0.625rem;
+      background: var(--muted);
     }
     .pill.ok .dot {
-      background: var(--go-light);
-      border-color: var(--go-light);
-    }
-    .pill.warn .dot {
-      border-color: var(--stby-light);
+      background: var(--ok);
     }
     .pill.err .dot {
-      background: var(--stby-light);
-      border-color: var(--stby-light);
+      background: var(--text);
     }
 
     .ui-lang {
       display: flex;
-      border: 1.5px solid var(--blue-rule);
+      border: 1px solid var(--rule-strong);
     }
     .ui-lang button {
       min-width: 2.75rem;
-      min-height: 2.75rem;
+      min-height: 2.625rem;
       padding: 0 0.375rem;
       border: 0;
       background: transparent;
-      color: var(--blue-ink);
+      color: var(--muted);
       font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.04em;
     }
     .ui-lang button[aria-pressed="true"] {
-      background: #ffffff;
-      color: var(--blue);
+      background: var(--text);
+      color: var(--bg);
     }
 
     .main {
@@ -222,33 +217,38 @@ import Base from "../layouts/Base.astro";
       padding: 1.125rem 0;
     }
     .host-text {
+      flex: 1;
       min-width: 0;
     }
     .host-name {
-      font-family: var(--font-script);
       font-weight: 700;
-      font-size: 1.25rem;
-      line-height: 1.2;
+      font-size: 1.125rem;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
       overflow-wrap: anywhere;
     }
     .host-sub {
-      margin-top: 0.25rem;
-      font-size: 0.875rem;
-      line-height: 1.4;
-      color: var(--graphite);
+      margin-top: 0.3rem;
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      color: var(--muted);
       overflow-wrap: anywhere;
     }
     .host-cmd {
-      display: inline-block;
-      margin-top: 0.625rem;
-      padding: 0.375rem 0.625rem;
-      border: 1.5px solid var(--ink);
-      font-family: var(--font-script);
+      display: block;
+      margin-top: 0.75rem;
+      padding: 0.625rem 0 0;
+      border-top: 1px solid var(--rule);
+      font-family: var(--font-mono);
       font-weight: 700;
       font-size: 1rem;
-      color: var(--ink);
+      color: var(--text);
       user-select: all;
       -webkit-user-select: all;
+    }
+    .host-cmd-prompt {
+      font-weight: 400;
+      color: var(--muted);
     }
     .host-cmd[hidden] {
       display: none;
@@ -260,14 +260,13 @@ import Base from "../layouts/Base.astro";
       flex: none;
       min-height: 2.75rem;
       padding: 0 0.875rem;
-      border: 1.5px solid var(--ink);
+      border: 1px solid var(--text);
       background: transparent;
-      font-size: 0.875rem;
-      font-weight: 600;
+      font-size: 0.8125rem;
     }
     .text-btn:hover {
-      background: var(--ink);
-      color: var(--paper);
+      background: var(--text);
+      color: var(--bg);
     }
     .text-btn[hidden] {
       display: none;
@@ -287,24 +286,22 @@ import Base from "../layouts/Base.astro";
     }
     .setting-label {
       font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: var(--graphite);
+      color: var(--muted);
     }
     .seg {
       display: inline-flex;
-      border: 1.5px solid var(--ink);
+      border: 1px solid var(--text);
     }
     .seg button {
       min-width: 3.25rem;
       min-height: 2.75rem;
       padding: 0 0.75rem;
       border: 0;
-      border-left: 1.5px solid var(--ink);
-      background: var(--paper);
-      font-size: 0.875rem;
-      font-weight: 600;
+      border-left: 1px solid var(--text);
+      background: var(--bg);
+      font-size: 0.8125rem;
       transition:
         background-color 0.15s var(--ease-out),
         color 0.15s var(--ease-out);
@@ -313,8 +310,8 @@ import Base from "../layouts/Base.astro";
       border-left: 0;
     }
     .seg button.active {
-      background: var(--ink);
-      color: var(--paper);
+      background: var(--text);
+      color: var(--bg);
     }
     .toggles {
       display: grid;
@@ -328,44 +325,43 @@ import Base from "../layouts/Base.astro";
       gap: 0.625rem;
       min-height: 3rem;
       padding: 0 0.75rem;
-      border: 1.5px solid var(--rule-strong);
-      background: var(--paper);
+      border: 1px solid var(--rule-strong);
+      background: var(--bg);
       text-align: left;
       transition: border-color 0.15s var(--ease-out);
     }
     .toggle-btn.active {
-      border-color: var(--ink);
+      border-color: var(--text);
     }
     .toggle-box {
-      width: 1rem;
-      height: 1rem;
-      border: 1.5px solid var(--graphite);
-      background: var(--paper);
+      width: 0.875rem;
+      height: 0.875rem;
+      border: 1px solid var(--rule-strong);
+      background: var(--bg);
       transition:
         background-color 0.15s var(--ease-out),
         border-color 0.15s var(--ease-out);
     }
     .toggle-btn.active .toggle-box {
-      border-color: var(--blue);
-      background: var(--blue);
+      border-color: var(--text);
+      background: var(--text);
     }
     .toggle-label {
-      font-size: 0.875rem;
-      font-weight: 600;
-      line-height: 1.2;
+      font-size: 0.8125rem;
+      line-height: 1.25;
     }
     .toggle-state {
       font-size: 0.75rem;
-      font-weight: 700;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: var(--graphite);
+      color: var(--muted);
     }
     .toggle-btn.active .toggle-state {
-      color: var(--blue);
+      color: var(--text);
+      font-weight: 700;
     }
 
-    /* The push-to-whisper cue: blue when ready, standby red while held. */
+    /* Push to whisper: solid when ready, red while held. */
     .ptt-area {
       flex: 1;
       display: flex;
@@ -382,9 +378,9 @@ import Base from "../layouts/Base.astro";
       justify-content: center;
       gap: 0.875rem;
       padding: 1.5rem;
-      border: 1.5px solid var(--blue);
-      background: var(--blue);
-      color: #ffffff;
+      border: 1px solid var(--primary);
+      background: var(--primary);
+      color: var(--on-primary);
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
@@ -395,30 +391,26 @@ import Base from "../layouts/Base.astro";
         transform 0.12s var(--ease-out);
     }
     .ptt-btn:not(:disabled):hover {
-      background: var(--blue-deep);
-      border-color: var(--blue-deep);
-    }
-    .ptt-btn:focus-visible {
-      outline-color: var(--ink);
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
     }
     .ptt-label {
-      font-family: var(--font-script);
-      font-weight: 700;
-      font-size: 1.625rem;
-      line-height: 1.15;
-      letter-spacing: -0.01em;
+      font-size: 1.375rem;
+      line-height: 1.2;
+      letter-spacing: -0.03em;
       text-align: center;
     }
     .ptt-btn.recording {
-      background: var(--stby);
-      border-color: var(--stby);
+      background: var(--rec);
+      border-color: var(--rec);
+      color: var(--on-state);
       transform: scale(0.985);
     }
     .ptt-btn:disabled {
       cursor: not-allowed;
-      background: var(--paper-2);
-      border: 1.5px dashed var(--graphite);
-      color: var(--graphite);
+      background: var(--surface);
+      border: 1px dashed var(--rule-strong);
+      color: var(--muted);
     }
     .ptt-cue {
       position: absolute;
@@ -428,16 +420,17 @@ import Base from "../layouts/Base.astro";
     }
     .ptt-cue .cue-mark {
       display: none;
-      color: #ffffff;
-      border-color: #ffffff;
+      color: currentColor;
+      border-color: currentColor;
     }
     .recording .ptt-cue-stby {
       display: inline-flex;
     }
     .sent:not(.recording) .ptt-cue-go {
       display: inline-flex;
-      background: #ffffff;
-      color: var(--blue);
+      background: var(--on-primary);
+      color: var(--primary);
+      border-color: var(--on-primary);
     }
     .meter {
       position: absolute;
@@ -445,7 +438,7 @@ import Base from "../layouts/Base.astro";
       right: 1.5rem;
       bottom: 1.5rem;
       height: 0.375rem;
-      background: rgba(255, 255, 255, 0.22);
+      background: color-mix(in srgb, currentColor 25%, transparent);
       opacity: 0;
       transition: opacity 0.18s var(--ease-out);
     }
@@ -456,7 +449,7 @@ import Base from "../layouts/Base.astro";
       display: block;
       height: 100%;
       width: 0%;
-      background: #ffffff;
+      background: currentColor;
       transition: width 0.05s linear;
     }
 
@@ -466,29 +459,26 @@ import Base from "../layouts/Base.astro";
     .transcript-box {
       min-height: 5.5rem;
       padding: 1rem;
-      border: 1.5px solid var(--ink);
-      background: var(--paper);
-      font-family: var(--font-script);
-      font-size: 1.125rem;
-      line-height: 1.45;
-      color: var(--ink);
+      border: 1px solid var(--text);
+      background: var(--bg);
+      font-size: 1.0625rem;
+      line-height: 1.55;
+      color: var(--text);
       overflow-wrap: anywhere;
     }
     .transcript-box.empty {
       border-color: var(--rule);
-      font-family: var(--font-sans);
-      font-size: 0.9375rem;
-      line-height: 1.5;
-      color: var(--graphite);
+      font-size: 0.875rem;
+      line-height: 1.6;
+      color: var(--muted);
     }
     :global(.transcript-raw) {
       margin-top: 0.75rem;
       padding-top: 0.625rem;
       border-top: 1px solid var(--rule);
-      font-family: var(--font-sans);
       font-size: 0.8125rem;
-      line-height: 1.45;
-      color: var(--graphite);
+      line-height: 1.5;
+      color: var(--muted);
     }
 
     .type {
@@ -501,20 +491,20 @@ import Base from "../layouts/Base.astro";
       width: 100%;
       min-height: 3rem;
       padding: 0 0.875rem;
-      border: 1.5px solid var(--rule-strong);
-      background: var(--paper);
+      border: 1px solid var(--rule-strong);
+      background: var(--bg);
       font-size: 1rem;
-      color: var(--ink);
+      color: var(--text);
       outline: none;
       transition: border-color 0.15s var(--ease-out);
     }
     .type input::placeholder {
-      color: var(--graphite);
+      color: var(--muted);
     }
     .type input:focus {
-      border-color: var(--blue);
-      outline: 1.5px solid var(--blue);
-      outline-offset: -3px;
+      border-color: var(--text);
+      outline: 1px solid var(--text);
+      outline-offset: -2px;
     }
     .btn-row {
       display: grid;
@@ -524,27 +514,26 @@ import Base from "../layouts/Base.astro";
     .action-btn {
       min-height: 3rem;
       padding: 0 0.75rem;
-      border: 1.5px solid var(--ink);
-      background: var(--paper);
-      font-size: 0.9375rem;
-      font-weight: 600;
+      border: 1px solid var(--text);
+      background: var(--bg);
+      font-size: 0.875rem;
       transition:
         background-color 0.15s var(--ease-out),
         color 0.15s var(--ease-out),
         transform 0.12s var(--ease-out);
     }
     .action-btn:not(:disabled):hover {
-      background: var(--ink);
-      color: var(--paper);
+      background: var(--text);
+      color: var(--bg);
     }
     .action-btn.primary {
-      background: var(--blue);
-      border-color: var(--blue);
-      color: #ffffff;
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
     }
     .action-btn.primary:not(:disabled):hover {
-      background: var(--blue-deep);
-      border-color: var(--blue-deep);
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
     }
     .action-btn:not(:disabled):active,
     .seg button:active,
@@ -552,11 +541,12 @@ import Base from "../layouts/Base.astro";
     .text-btn:active {
       transform: translateY(1px);
     }
-    .action-btn:disabled {
+    .action-btn:disabled,
+    .action-btn.primary:disabled {
       cursor: not-allowed;
-      background: var(--paper-2);
+      background: var(--surface);
       border-color: var(--rule);
-      color: var(--rule-strong);
+      color: var(--muted);
     }
 
     .activity {
@@ -569,10 +559,9 @@ import Base from "../layouts/Base.astro";
       gap: 0.5rem;
       min-height: 2.75rem;
       font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: var(--graphite);
+      color: var(--muted);
       cursor: pointer;
       list-style: none;
     }
@@ -583,8 +572,8 @@ import Base from "../layouts/Base.astro";
       content: "";
       width: 0.4rem;
       height: 0.4rem;
-      border-right: 1.5px solid currentColor;
-      border-bottom: 1.5px solid currentColor;
+      border-right: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
       transform: rotate(-45deg);
       transition: transform 0.15s var(--ease-out);
     }
@@ -595,18 +584,16 @@ import Base from "../layouts/Base.astro";
       max-height: 7.5rem;
       overflow-y: auto;
       padding: 0.25rem 0 0.5rem;
-      font-family: var(--font-script);
-      font-size: 0.8125rem;
-      line-height: 1.5;
+      font-size: 0.75rem;
+      line-height: 1.6;
       white-space: pre-wrap;
-      color: var(--graphite);
+      color: var(--muted);
     }
 
     @media (min-width: 640px) {
       .main {
         padding-top: 1.5rem;
       }
-
       .bar {
         padding-left: 1.5rem;
         padding-right: 1.5rem;
@@ -619,10 +606,11 @@ import Base from "../layouts/Base.astro";
         display: block;
         margin-top: 1.5rem;
         padding: 0.875rem 1rem;
-        border: 1.5px solid var(--blue);
-        font-size: 0.9375rem;
-        line-height: 1.45;
-        color: var(--ink);
+        border: 1px solid var(--text);
+        background: var(--surface);
+        font-size: 0.8125rem;
+        line-height: 1.55;
+        color: var(--text);
       }
     }
 

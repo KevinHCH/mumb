@@ -2,462 +2,512 @@
 name: Mumb
 description: Private whisper dictation from your phone to your cursor.
 colors:
-  blue: "#2340c4"
-  blue-deep: "#1a3199"
-  blue-ink: "#d4dcff"
-  blue-rule: "rgba(212, 220, 255, 0.32)"
-  stby: "#c9361d"
-  go: "#127a48"
-  stby-light: "#ff8a70"
-  go-light: "#5fe39a"
-  paper: "#fbfbf8"
-  paper-2: "#f0f1ec"
-  ink: "#16181c"
-  graphite: "#4f535a"
-  rule: "#d2d5da"
-  rule-strong: "#8a8e95"
-  white: "#ffffff"
+  bg: "#fafafa"
+  surface: "#f0f0f0"
+  desk: "#f0f0f0"
+  sheet: "#fafafa"
+  text: "#1a1a1a"
+  text-2: "#3d3d3d"
+  muted: "#6b6b6b"
+  rule: "#e0e0e0"
+  rule-strong: "#858585"
+  primary: "#1a1a1a"
+  primary-hover: "#383838"
+  on-primary: "#fafafa"
+  ok: "#15803d"
+  rec: "#dc2626"
+  on-state: "#ffffff"
+  bg-dark: "#0c0c0c"
+  surface-dark: "#161616"
+  desk-dark: "#0c0c0c"
+  sheet-dark: "#161616"
+  text-dark: "#ededed"
+  text-2-dark: "#c4c4c4"
+  muted-dark: "#8f8f8f"
+  rule-dark: "#2c2c2c"
+  rule-strong-dark: "#666666"
+  primary-dark: "#ededed"
+  primary-hover-dark: "#cfcfcf"
+  on-primary-dark: "#0c0c0c"
+  ok-dark: "#22c55e"
+  rec-dark: "#ef4444"
+  on-state-dark: "#0c0c0c"
 typography:
   display:
-    fontFamily: "Courier Prime, Courier New, ui-monospace, monospace"
-    fontSize: "clamp(2.25rem, 1.05rem + 3.2vw, 3.875rem)"
-    fontWeight: 700
-    lineHeight: 1.06
-    letterSpacing: "-0.025em"
+    fontFamily: "OpenMono, ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace"
+    fontSize: "clamp(2.1rem, 1rem + 3vw, 3.5rem)"
+    fontWeight: 400
+    lineHeight: 1.1
+    letterSpacing: "-0.04em"
   headline:
-    fontFamily: "Courier Prime, Courier New, ui-monospace, monospace"
-    fontSize: "clamp(1.75rem, 1.2rem + 1.5vw, 2.5rem)"
-    fontWeight: 700
-    lineHeight: 1.12
-    letterSpacing: "-0.02em"
-  title:
-    fontFamily: "Courier Prime, Courier New, ui-monospace, monospace"
-    fontSize: "1.5rem"
-    fontWeight: 700
-    letterSpacing: "-0.01em"
-  command:
-    fontFamily: "Courier Prime, Courier New, ui-monospace, monospace"
-    fontSize: "1.375rem"
-    fontWeight: 700
-  script:
-    fontFamily: "Courier Prime, Courier New, ui-monospace, monospace"
-    fontSize: "1.125rem"
+    fontFamily: "OpenMono, ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace"
+    fontSize: "clamp(1.5rem, 1.1rem + 1.3vw, 2.25rem)"
     fontWeight: 400
-    lineHeight: 1.45
-  lede:
-    fontFamily: "Archivo, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "1.1875rem"
+    lineHeight: 1.2
+    letterSpacing: "-0.035em"
+  price:
+    fontFamily: "OpenMono, ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace"
+    fontSize: "3rem"
     fontWeight: 400
-    lineHeight: 1.55
-  body:
-    fontFamily: "Archivo, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "1.0625rem"
-    fontWeight: 400
-    lineHeight: 1.6
-  body-sm:
-    fontFamily: "Archivo, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "0.9375rem"
-    fontWeight: 400
-    lineHeight: 1.5
-  button:
-    fontFamily: "Archivo, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "0.9375rem"
-    fontWeight: 600
-  label:
-    fontFamily: "Archivo, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "0.75rem"
-    fontWeight: 700
-    letterSpacing: "0.08em"
-  label-cue:
-    fontFamily: "Archivo, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "0.6875rem"
+    lineHeight: 1
+    letterSpacing: "-0.03em"
+  wordmark:
+    fontFamily: "OpenMono, ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace"
+    fontSize: "1.75rem"
     fontWeight: 700
     lineHeight: 1
-    letterSpacing: "0.08em"
+    letterSpacing: "-0.04em"
+  ptt:
+    fontFamily: "OpenMono, ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace"
+    fontSize: "1.375rem"
+    fontWeight: 400
+    lineHeight: 1.2
+    letterSpacing: "-0.03em"
+  title:
+    fontFamily: "OpenMono, ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace"
+    fontSize: "1.25rem"
+    fontWeight: 700
+    letterSpacing: "-0.03em"
+  subtitle:
+    fontFamily: "OpenMono, ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace"
+    fontSize: "1.0625rem"
+    fontWeight: 700
+    lineHeight: 1.35
+    letterSpacing: "-0.01em"
+  command:
+    fontFamily: "OpenMono, ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace"
+    fontSize: "1.125rem"
+    fontWeight: 700
+  lede:
+    fontFamily: "OpenMono, ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace"
+    fontSize: "1.0625rem"
+    fontWeight: 400
+    lineHeight: 1.65
+  body:
+    fontFamily: "OpenMono, ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.7
+    fontFeature: "\"calt\" 0"
+  small:
+    fontFamily: "OpenMono, ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.55
+  meta:
+    fontFamily: "OpenMono, ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+    lineHeight: 1.55
+  label:
+    fontFamily: "OpenMono, ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace"
+    fontSize: "0.75rem"
+    fontWeight: 400
+    lineHeight: 1
+    letterSpacing: "0.06em"
 rounded:
   none: "0px"
 spacing:
-  control-gap: "0.625rem"
-  stack: "1rem"
-  app-section: "1.125rem"
-  row: "1.5rem"
-  row-loose: "1.75rem"
-  block: "3rem"
+  hairline: "1px"
+  xs: "0.5rem"
+  sm: "0.75rem"
+  md: "1rem"
+  lg: "1.5rem"
+  xl: "3rem"
   scene: "6rem"
+  app-section: "1.125rem"
+  touch: "2.75rem"
+  control: "3rem"
+  wing: "17.5rem"
+  cue-margin: "8rem"
   gutter: "2.75rem"
-  margin-w: "8rem"
-  wing-w: "17.5rem"
 components:
-  button-blue:
-    backgroundColor: "{colors.blue}"
-    textColor: "{colors.white}"
-    typography: "{typography.button}"
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.small}"
     rounded: "{rounded.none}"
     padding: "0 1.25rem"
     height: "3rem"
-  button-blue-hover:
-    backgroundColor: "{colors.blue-deep}"
-  button-paper:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    typography: "{typography.button}"
-    rounded: "{rounded.none}"
-    padding: "0 1.25rem"
-    height: "3rem"
-  button-paper-hover:
-    backgroundColor: "{colors.white}"
+  button-primary-hover:
+    backgroundColor: "{colors.primary-hover}"
+    textColor: "{colors.on-primary}"
   button-outline:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    typography: "{typography.button}"
+    backgroundColor: "{colors.bg}"
+    textColor: "{colors.text}"
+    typography: "{typography.small}"
     rounded: "{rounded.none}"
     padding: "0 0.75rem"
     height: "3rem"
   button-outline-hover:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.paper}"
+    backgroundColor: "{colors.text}"
+    textColor: "{colors.bg}"
   button-disabled:
-    backgroundColor: "{colors.paper-2}"
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.muted}"
   command-bar:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.sheet}"
+    textColor: "{colors.text}"
     typography: "{typography.command}"
     rounded: "{rounded.none}"
-    height: "3.75rem"
+    height: "3.5rem"
   command-copy:
-    backgroundColor: "{colors.blue}"
-    textColor: "{colors.white}"
-    typography: "{typography.button}"
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.small}"
     padding: "0 1.25rem"
     width: "6.5rem"
-  command-copy-hover:
-    backgroundColor: "{colors.blue-deep}"
   command-copy-copied:
-    backgroundColor: "{colors.go}"
-  command-copy-on-blue:
-    backgroundColor: "{colors.ink}"
+    backgroundColor: "{colors.bg}"
+    textColor: "{colors.text}"
   cue-mark-stby:
-    textColor: "{colors.stby}"
-    typography: "{typography.label-cue}"
+    backgroundColor: "transparent"
+    textColor: "{colors.muted}"
+    typography: "{typography.label}"
     rounded: "{rounded.none}"
     padding: "0 0.5em"
-    height: "1.9em"
+    height: "2em"
   cue-mark-go:
-    backgroundColor: "{colors.go}"
-    textColor: "{colors.white}"
-    typography: "{typography.label-cue}"
+    backgroundColor: "{colors.text}"
+    textColor: "{colors.bg}"
+  cue-nav-current:
+    backgroundColor: "{colors.text}"
+    textColor: "{colors.bg}"
+    typography: "{typography.label}"
+    padding: "0.2rem 0.35rem"
+  theme-toggle:
+    backgroundColor: "transparent"
+    textColor: "{colors.text}"
     rounded: "{rounded.none}"
-    padding: "0 0.5em"
-    height: "1.9em"
+    size: "2.75rem"
+  theme-toggle-hover:
+    backgroundColor: "{colors.text}"
+    textColor: "{colors.bg}"
   segmented:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.none}"
+    backgroundColor: "{colors.bg}"
+    textColor: "{colors.text}"
+    typography: "{typography.meta}"
     padding: "0 0.75rem"
     height: "2.75rem"
   segmented-active:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.paper}"
+    backgroundColor: "{colors.text}"
+    textColor: "{colors.bg}"
   toggle:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.none}"
+    backgroundColor: "{colors.bg}"
+    textColor: "{colors.text}"
+    typography: "{typography.meta}"
     padding: "0 0.75rem"
     height: "3rem"
-  toggle-box-on:
-    backgroundColor: "{colors.blue}"
-    size: "1rem"
-  input-text:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
+  toggle-box-active:
+    backgroundColor: "{colors.text}"
+    size: "0.875rem"
+  input:
+    backgroundColor: "{colors.bg}"
+    textColor: "{colors.text}"
+    typography: "{typography.body}"
     rounded: "{rounded.none}"
     padding: "0 0.875rem"
     height: "3rem"
-  status-light:
-    textColor: "{colors.white}"
-    rounded: "{rounded.none}"
-    padding: "0 0.25rem"
-    height: "2.75rem"
-  status-light-dot-ok:
-    backgroundColor: "{colors.go-light}"
-    size: "0.75rem"
-  status-light-dot-err:
-    backgroundColor: "{colors.stby-light}"
-    size: "0.75rem"
-  host-command:
-    textColor: "{colors.ink}"
-    rounded: "{rounded.none}"
-    padding: "0.375rem 0.625rem"
-  desktop-note:
-    textColor: "{colors.ink}"
-    rounded: "{rounded.none}"
-    padding: "0.875rem 1rem"
   push-to-whisper:
-    backgroundColor: "{colors.blue}"
-    textColor: "{colors.white}"
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.ptt}"
     rounded: "{rounded.none}"
     padding: "1.5rem"
     height: "clamp(13rem, 38dvh, 20rem)"
   push-to-whisper-hover:
-    backgroundColor: "{colors.blue-deep}"
+    backgroundColor: "{colors.primary-hover}"
+    textColor: "{colors.on-primary}"
   push-to-whisper-recording:
-    backgroundColor: "{colors.stby}"
-    textColor: "{colors.white}"
+    backgroundColor: "{colors.rec}"
+    textColor: "{colors.on-state}"
   push-to-whisper-disabled:
-    backgroundColor: "{colors.paper-2}"
-    textColor: "{colors.graphite}"
-  push-to-whisper-cue-stby:
-    textColor: "{colors.white}"
-    typography: "{typography.label-cue}"
-    rounded: "{rounded.none}"
-    padding: "0 0.5em"
-    height: "1.9em"
-  push-to-whisper-cue-go:
-    backgroundColor: "{colors.white}"
-    textColor: "{colors.blue}"
-    typography: "{typography.label-cue}"
-    rounded: "{rounded.none}"
-    padding: "0 0.5em"
-    height: "1.9em"
-  transcript:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    typography: "{typography.script}"
-    rounded: "{rounded.none}"
-    padding: "1rem"
-  cue-nav:
-    backgroundColor: "{colors.blue}"
-    textColor: "{colors.blue-ink}"
-    padding: "0.8rem 0"
-  cue-nav-active:
-    textColor: "{colors.white}"
-  plan-card:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.muted}"
+  status-light-waiting:
+    backgroundColor: "{colors.muted}"
+    size: "0.625rem"
+  status-light-ok:
+    backgroundColor: "{colors.ok}"
+    size: "0.625rem"
+  status-light-err:
+    backgroundColor: "{colors.text}"
+    size: "0.625rem"
+  plan-available:
+    backgroundColor: "{colors.sheet}"
+    textColor: "{colors.text}"
     rounded: "{rounded.none}"
     padding: "1.75rem"
-  plan-card-planned:
-    backgroundColor: "{colors.paper-2}"
-    textColor: "{colors.graphite}"
+  plan-planned:
+    backgroundColor: "{colors.desk}"
+    textColor: "{colors.muted}"
+    rounded: "{rounded.none}"
+    padding: "1.75rem"
+  plan-status-go:
+    backgroundColor: "{colors.text}"
+    textColor: "{colors.bg}"
+    typography: "{typography.label}"
+    padding: "0.3rem 0.5rem"
+  transcript:
+    backgroundColor: "{colors.bg}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.none}"
+    padding: "1rem"
 ---
 
 # Design System: Mumb
 
 ## Overview
 
-**Creative North Star: "The Prompt Book Under Worklight"**
+**Creative North Star: "The Prompt Book"**
 
-Mumb is drawn as a stage manager's prompt book lit by backstage worklight. A saturated worklight blue owns the large fields (the landing's wing and closing field, the app's top bar, the push-to-whisper control), and one sheet of off-white script paper lies over it, ruled with hairlines and a cue margin. Text is graphite and near-black ink. The line that gets spoken, typed or measured (headline, install command, example dictation, transcript) is set in Courier Prime like a script; everything that explains or operates is set in Archivo. Red and green exist only as cue lights: square STBY and GO marks, and live connection or recording states.
+Mumb is drawn as a stage manager's prompt book, set in monochrome. The product is the prompter: you whisper the line and it lands at the cursor on cue. On the landing, one ruled sheet lies on a grey desk. Every section is a scene with a cue number in a ruled left margin, and a cue mark beside its heading that waits in outline (STBY) and fires solid (GO) as the scene scrolls into view. The hero ends with a dictated sentence typing itself at a block caret. The app borrows the same book for a working tool: the connection status is a cue light, and push to whisper is one large solid square that turns red while held.
 
-The system is flat, square and ruled. There are no rounded corners anywhere (a global reset forces radius to zero), no shadows, no gradients and no glow. Depth comes from one move only: the paper sheet laid inset on the blue, with the blue closing field below it. Structure comes from 1px hairline rules; things you can touch or that hold a value carry a heavier 1.5px stroke. Density is calm on the landing (6rem scene padding, a 60rem script column) and compact in the app (a single 32rem column of hairline-divided sections sized for one thumb).
+The world is built from very few materials. One typeface, OpenMono, in two weights. A neutral grey ladder that exists twice, once for light and once for dark, and follows the system with a manual toggle. Square corners everywhere, 1px hairlines for structure, and no shadows. Colour is not decoration and carries exactly two meanings: green means the computer is connected, red means the microphone is recording. This palette replaced an earlier cobalt blue world with Courier Prime and Archivo, which the owner rejected; the thesis also refuses the dark developer-tool landing with a glowing accent, a centred headline and a row of equal cards.
 
-This world replaced an earlier dark, rounded, glowing developer-tool look, and that look is the confirmed anti-reference: a dark page with a glowing accent, a centred headline and a row of equal rounded cards.
+Density splits by job. The landing reads like a script: wide scene padding (6rem), measures held to 60 to 62 characters, headlines at regular weight. The app is compact and one-handed: a single column no wider than 32rem, thumb-sized controls (2.75rem minimum, 3rem for primary ones), and one dominant control that takes the remaining height.
 
 **Key Characteristics:**
-- Worklight blue fields with one ruled paper sheet laid over them.
-- Courier Prime for the script line, Archivo for prose and controls.
-- Square everything, enforced globally; 1px rules for structure, 1.5px strokes for objects.
-- Cue marks in the margin flip from STBY to GO as each scene arrives.
-- Red and green only as cue lights, and every state is named in text.
-- No shadows; the only depth is the paper sheet inset on blue.
+- One monospace family (OpenMono 400 and 700) sets every word, with ligatures off.
+- Monochrome greys in mirrored light and dark themes; green only for connected, red only for recording.
+- On the landing the sheet is always the lighter plane, lifted one step above the desk in both themes.
+- Radius 0 everywhere, enforced by the global reset.
+- 1px hairlines and tonal steps instead of shadows.
+- Cue marks (STBY outline, GO solid), Q numbers and leader lines as the signature device.
+- State always spoken in words as well as colour.
 
 ## Colors
 
-One saturated blue against warm-neutral paper and cool ink, with a red and green pair held back for cues.
+A neutral grey ladder used twice, light and dark as mirror images, with green and red held back for two live facts.
+
+Every role below has a light value and a dark twin (the `-dark` token). Components reference the light names; under dark the same roles resolve to their twins, so a component is written once.
 
 ### Primary
-- **Worklight Blue** (#2340c4): The field color. Fills the landing wing, the closing section, the app's sticky top bar, the push-to-whisper control at rest, primary buttons, and the Copy segment of the command bar. On paper it marks only a few things: the second headline line where the text "lands", the example prompt and caret, the highlighted measurement bar and value, filled list bullets, active toggle boxes, and the focus ring. It is also the theme color, the selection background, the text caret and the form accent color.
-- **Deep Worklight** (#1a3199): The hover state for anything filled with Worklight Blue (primary buttons, the Copy segment, the push-to-whisper control).
-- **Worklight Ink** (#d4dcff): Secondary text on blue: inactive cue-nav items, inactive language links, footer text, the closing link's hover. Lamp White carries active and primary text on blue.
-- **Worklight Hairline** (rgba(212, 220, 255, 0.32)): The 1px ruling on blue fields: cue-nav dividers, the footer's top rule, the frame of the app's language switch.
+- **Ink** (#1a1a1a light, #ededed dark): The `primary` and `text` roles share this value. Headlines, body ink, the primary button, the Copy segment, the push-to-whisper square at rest, the solid GO cue mark, the current cue nav chip, selected segments, the error status light, and every outline that marks something you can act on (command bar, outline buttons, available plan, step numbers, filled transcript).
+- **Ink Hover** (#383838 light, #cfcfcf dark): `primary-hover`. The one hover step for solid ink controls: primary button, Copy segment, push to whisper.
+- **On Ink** (#fafafa light, #0c0c0c dark): `on-primary`. Text and icons on solid ink. It equals Paper, so solid controls read as holes punched through the page.
 
-### Secondary (cue lights)
-- **Standby Red** (#c9361d): STBY on paper. The hollow cue mark beside each heading before it fires, and the whole push-to-whisper control while it is held.
-- **Go Green** (#127a48): GO on paper. The filled cue mark beside the install command and each fired heading, the leader rule from that mark to the command bar, the Copy segment after a successful copy, and the "Available now" plan stamp.
-- **Lit Standby** (#ff8a70): STBY drawn on the blue field, where Standby Red would sink. The app bar's status square: a hollow outline while starting, connecting, offline, unpaired or waiting for a scan, and a filled square on an error. It holds about 3.5:1 against Worklight Blue.
-- **Lit Go** (#5fe39a): GO drawn on the blue field. The app bar's filled status square when connected, about 5:1 against Worklight Blue.
+### Secondary
+- **Cue Green** (#15803d light, #22c55e dark): `ok`. One meaning only: the status light while the computer is connected.
+
+### Tertiary
+- **Cue Red** (#dc2626 light, #ef4444 dark): `rec`. One meaning only: the push-to-whisper square while it is held and recording. Text on it uses `on-state`.
 
 ### Neutral
-- **Script Paper** (#fbfbf8): The sheet. Page background on both surfaces and the interior of the command bar, cards, inputs, segmented controls and toggles.
-- **Reserved Paper** (#f0f1ec): A second, slightly greyer sheet for what is not available: the planned Pro card, disabled buttons, the disabled push-to-whisper control. Also the scrollbar track.
-- **Prompt Ink** (#16181c): Headlines, the command text, transcript text, strokes on paper objects (command bar, step numbers, plan cards, segmented control, outline buttons) and the filled active segment.
-- **Graphite** (#4f535a): Running prose, ledes, captions, Q numbers, uppercase labels, fills for non-highlighted measurements, dashed strokes for planned or disabled objects, the scrollbar thumb.
-- **Ruling Grey** (#d2d5da): 1px hairlines and passive frames: scene dividers, the cue margin's vertical rule, row rules in lists, measurement tracks, the empty transcript frame and the stroke of disabled buttons.
-- **Control Grey** (#8a8e95): The resting frame of controls people press or type into (the text input and inactive toggles), about 3.2:1 against Script Paper so the control is identifiable without its label.
-- **Lamp White** (#ffffff): Primary and active text on blue, text on filled blue, green and red, the status word in the app bar, the cue marks on the push-to-whisper control, selection text, the level meter fill. It is written as a literal in code, not a custom property.
+- **Sheet** (#fafafa light, #161616 dark): `sheet`. The landing's working plane: the ruled sheet, the command bar, the measurement tracks, the available plan, and the whole page ground below 1024px. In both themes it is the lighter of the two landing planes, so the sheet sits one step above the desk.
+- **Desk** (#f0f0f0 light, #0c0c0c dark): `desk`. What the landing sheet lies on: the wing on desktop, the surround, the close section, and the planned Pro card.
+- **Paper** (#fafafa light, #0c0c0c dark): `bg`. The app's ground and the root background: the app body, inputs, segments, toggles, outline buttons, the transcript. It is also the light half of every inversion (GO mark, current nav chip, selected segment, Copied).
+- **Desk Grey** (#f0f0f0 light, #161616 dark): `surface`. The one-step tone for bars: the landing's folded top bar below 1023px (so it matches the theme-color meta), the app bar, the desktop note, and every disabled control, including push to whisper before a computer is connected. The `theme-color` metas use these two values so browser chrome matches the app bar.
+- **Second Ink** (#3d3d3d light, #c4c4c4 dark): `text-2`. Running prose: the hero lede, scene bodies, step bodies, spec definitions. Steps the eye down from headlines without dropping to grey.
+- **Pencil Grey** (#6b6b6b light, #8f8f8f dark): `muted`. Secondary words: the second line of the headline, Q numbers, STBY marks, nav items at rest, captions, labels, placeholders, the `$` prompts, the footer, unmeasured bars, the waiting status light. Measures 5.11:1 on Paper and 4.68:1 on Desk Grey in light; 6.05:1 and 5.6:1 in dark.
+- **Hairline** (#e0e0e0 light, #2c2c2c dark): `rule`. Structure only: scene dividers, the cue margin rule, list row rules, the sheet border, section rules in the app, the rule above the app's command line. Never used as text and never as the edge of a control.
+- **Control Edge** (#858585 light, #666666 dark): `rule-strong`. Edges of things you press or type into that are not yet active (the theme toggle, the app language group, toggles at rest, the text input, measurement tracks), the planned plan's dashed border, and the cue leaders beside headings. Measures 3.54:1 on Paper and 3.24:1 on Desk Grey in light; 3.41:1 and 3.15:1 in dark.
+- **On State** (#ffffff light, #0c0c0c dark): `on-state`. Text and icons on Cue Red while recording (4.83:1 in light, 5.2:1 in dark).
 
 ### Named Rules
-**The Worklight Rule.** Blue is a field, never a glow. It fills whole regions and primary controls, and on paper it is limited to a handful of marks that say "this is the line" or "this is the action". It never appears as a gradient, a tint wash, a halo or a shadow.
+**The Live Wire Rule.** Hue carries two facts and nothing else: green while the computer is connected, red while the microphone is recording. A finished copy, a failed connection and every emphasis are said in greys and words.
 
-**The Cue Light Rule.** Standby Red and Go Green appear only inside square cue marks and live states (connection, recording, copied, available). They are never decoration, section color or illustration. On the blue field they switch to Lit Standby and Lit Go; on a field already filled with a cue color or with blue (the push-to-whisper control), cue marks are drawn in Lamp White.
+**The Mirror Rule.** Every colour token exists twice, and both values are declared in three places: the `:root` block, the `prefers-color-scheme: dark` block for `:root:not([data-theme="light"])`, and `:root[data-theme="dark"]`. A new role is not added until its dark twin is chosen.
 
-**The Named State Rule.** Color never carries state alone. Every cue mark carries its word (STBY or GO in English, PREV or VA in Spanish), the status light carries a state word beside its square, toggles print ON or OFF, and hollow versus filled squares repeat the state in shape.
-
-**The Control Frame Rule.** Anything people press or type into is framed at 3:1 or better against its ground: Control Grey at rest, Prompt Ink when on or active, Worklight Blue on focus. Ruling Grey is for structure and passive frames only.
+**The Inversion Rule.** Selection, the current nav chip, a selected segment, the GO mark, outline-button hover and the Copied state all invert the same pair: Ink and Paper trade places. Emphasis is made by swapping the two ends of the ladder, never by adding a tint.
 
 ## Typography
 
-**Display Font:** Courier Prime (with Courier New, ui-monospace, monospace)
-**Body Font:** Archivo (with ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif)
-**Label Font:** Archivo, bold and uppercased
+**Display Font:** OpenMono (with ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace)
+**Body Font:** OpenMono (same stack)
+**Label/Mono Font:** OpenMono; one family sets everything, including labels, numbers and commands.
 
-**Character:** Courier Prime is the typewritten script: bold at 700 and tightly tracked, it makes headlines read as lines to be spoken and the command read as something to type. Archivo is the stage manager's plain hand around it, neutral and legible, used for every explanation, control and label. Both are self-hosted woff2 subsets (latin and latin-ext) with swap display; the Courier Prime 700 and Archivo latin files are preloaded.
+**Character:** OpenMono is Anomaly's open source monospace built on Iosevka (SIL OFL 1.1, license in `public/fonts/OpenMono-OFL.txt`), self-hosted as Latin subsets of the regular and bold cuts with `font-display: swap`, the regular cut preloaded. Every glyph is one cell wide and contextual alternates are switched off on the root (`font-feature-settings: "calt" 0`), so commands and code read character by character. Regular weight carries the voice, including headlines; bold marks what you would type or check.
 
 ### Hierarchy
-- **Display** (Courier Prime 700, clamp(2.25rem, 1.05rem + 3.2vw, 3.875rem), 1.06): The landing h1 only, set as two balanced lines with the second line in Worklight Blue.
-- **Headline** (Courier Prime 700, clamp(1.75rem, 1.2rem + 1.5vw, 2.5rem), 1.12): Scene headings, at most 22em wide; the closing heading in white at 16em.
-- **Title** (Courier Prime 700, 1.5rem): Plan names. Siblings at the same weight: the app's host name (1.25rem, 1.2), the push-to-whisper label (1.625rem, 1.15), the wordmark (2rem on the wing, 1.625rem in the folded bar, 1.5rem in the app) and the plan price (3rem, line height 1, -0.03em).
-- **Command** (Courier Prime 700, 1.375rem): The install command inside the command bar (1.1875rem on phones). The app's unpaired host card repeats the command at 1rem, and measurement values use the same face at 1.0625rem.
-- **Script** (Courier Prime 400, 1.125rem, 1.45): Dictated text: the transcript, the typing example line (at 1.5), and the activity log at 0.8125rem.
-- **Lede** (Archivo 400, 1.1875rem, 1.55): The hero subline, at most 38em, in Graphite (1.0625rem on phones).
-- **Body** (Archivo 400, 1.0625rem, 1.6): Scene prose, step bodies and spec definitions, 60 to 62ch, in Graphite. Step titles step up to Archivo 600 at 1.1875rem.
-- **Body small** (Archivo 400, 0.9375rem, 1.5): Notes under the command, the empty transcript prompt, the app's desktop note (at 1.45), measurement row labels. Captions drop to 0.875rem.
-- **Button** (Archivo 600, 0.9375rem): Buttons and the Copy segment; 0.875rem in compact contexts (folded bar, app secondary controls). Cue-nav links are Archivo 500 at 0.9375rem.
-- **Label** (Archivo 700, 0.75rem, 0.08em, uppercase): App field labels, the activity summary, the example caption. Q numbers use 0.06em; spec terms use 0.8125rem.
-- **Cue label** (Archivo 700, 0.6875rem, 0.08em, uppercase): Inside cue marks and plan status stamps.
+- **Display** (400, clamp(2.1rem, 1rem + 3vw, 3.5rem), line height 1.1, tracking -0.04em): The landing h1 only. Two sentences, each set as its own balanced block line: the instruction in Ink, the line where the text lands in Pencil Grey.
+- **Headline** (400, clamp(1.5rem, 1.1rem + 1.3vw, 2.25rem), line height 1.2, tracking -0.035em): Scene headings and the closing heading, max 24em (18em in the close).
+- **Price** (400, 3rem, line height 1, tracking -0.03em, tabular): The Free plan price only.
+- **Wordmark** (700, 1.75rem, line height 1, tracking -0.04em): "Mumb" in the wing; 1.5rem in the folded bar, 1.375rem in the app bar.
+- **PTT** (400, 1.375rem, line height 1.2, tracking -0.03em): The push-to-whisper label.
+- **Title** (700, 1.25rem, tracking -0.03em): Plan names. The app host title is its sibling (700, 1.125rem, line height 1.25, tracking -0.02em).
+- **Subtitle** (700, 1.0625rem, line height 1.35, tracking -0.01em): Step titles.
+- **Command** (700, 1.125rem): The install command in the command bar (1rem on phones). Siblings: measured values (700, 1rem) and the app's command line (700, 0.9375rem).
+- **Lede** (400, 1.0625rem, line height 1.65): The hero subline in Second Ink, max 60ch; 1rem on phones. The filled transcript uses the same size at line height 1.55.
+- **Body** (400, 1rem, line height 1.7): Scene prose, step bodies, spec definitions, in Second Ink, max 62ch. The example line and the text input use 1rem.
+- **Small** (400, 0.875rem, line height 1.55): Buttons, cue nav items, the follow-up line under the command, measurement rows, the empty transcript hint.
+- **Meta** (400, 0.8125rem, line height 1.55): Captions, the footer, language links, the status word, toggle labels, segment labels, host hints, the raw transcript, the desktop note.
+- **Label** (400, 0.75rem, tracking 0.06em, uppercase): Cue marks, the example caption, setting labels, plan status chips, toggle ON/OFF, the Activity summary. Spec terms use the same label at 700. Q numbers and the app language buttons use 0.75rem at 0.04em without uppercase.
 
 ### Named Rules
-**The Script Line Rule.** Courier Prime sets only the line: what is said, typed, dictated, logged or measured (headlines, the command, transcripts, example dictation, the log, prices, dB values, the wordmark). The push-to-whisper label is the one control whose label is a script line. Explanatory prose, form labels and ordinary buttons are always Archivo.
+**The Regular Headline Rule.** Headlines stay at weight 400 with tight negative tracking (-0.035em to -0.04em). Bold is reserved for the wordmark, plan and step titles, the host title, commands, measured values, spec terms, and an active toggle's ON.
 
-**The Caps Are Cues Rule.** Uppercase is reserved for small Archivo 700 labels (0.6875 to 0.8125rem, 0.06 to 0.08em tracking) that name a cue, a status, a term or a field. Labels are authored in sentence case and uppercased by CSS, so translations stay intact. Caps never sit above a headline as a kicker.
+**The Sentence Line Rule.** A heading of two sentences sets each sentence on its own block line, balanced. A heading of one sentence binds its last two words with a no-break space, so no word is left alone on the last line. Both rules hold in English and Spanish.
 
-**The Tabular Figures Rule.** Every number that is counted or compared (Q numbers, step numbers, dB values, the price, the round-trip time in the status light) uses tabular figures. Spanish copy uses decimal commas (29,9 dB, 0,3 s), and negative readings use the true minus sign (−120 dB).
+**The Two Cuts Rule.** Only OpenMono 400 and 700 ship. Never ask for 300, 500, 600 or italic; the browser would synthesize them. Emphasis comes from weight, Ink against Pencil Grey, or inversion.
+
+**The Typed Case Rule.** Labels are uppercased by CSS (`text-transform: uppercase`, 0.04 to 0.06em tracking). Source strings stay in sentence case in English and Spanish, so translations and screen readers receive ordinary text.
+
+**The Counted Numbers Rule.** Anything that counts or measures uses tabular numerals: Q numbers, step numbers, measured dB values, the price, the status word. Spanish values use a decimal comma (29,9 dB, 0 $).
 
 ## Layout
 
-The landing is a prompt book spread. At 1024px and up a three-column grid places the sticky blue wing (17.5rem wide, full viewport height), then a stage column (up to 76rem), then any remaining width left blue. Inside the stage, the paper sheet is laid inset on the blue: 1.5rem of blue shows above it, clamp(1.5rem, 3vw, 3rem) of blue to its right, and its left edge meets the wing. The closing blue field follows directly below the sheet in the same column, so the page reads as one sheet resting on worklight. The wing stacks the wordmark, a ruled cue-list nav (Q1 to Q5) that takes the free height, then the Open the app button and the EN/ES switch at its foot.
+**Landing, desktop (1024px and wider).** A three-column grid on Desk: the wing (17.5rem), the sheet (up to 76rem), and the leftover space. The wing is sticky at full viewport height and stacks the wordmark, the cue nav (which takes the free height) and, at the bottom, Open the app at full width above a row with the EN/ES links and the theme toggle. The sheet is Sheet with a 1px Hairline border, inset 1.5rem from the top and clamp(1.5rem, 3vw, 3rem) from the right; its bottom edge runs off into the close section.
 
-The sheet is one ruled page. Each scene has an 8rem cue margin on the left, marked by a 1px vertical Ruling Grey line that runs the full height of the scene, and a script column of up to 60rem with a 2.75rem gutter. Scenes are divided by 1px top rules and padded 6rem top and 6.5rem bottom (5.5rem both for the hero). The cue aside (Q number and cue mark) sits in the margin, aligned to the first line of its heading, with a hairline leader running across to the text; beside the command bar the leader turns Go Green. Content blocks open 3rem below their heading. Lists are ruled: each row carries a top hairline and the list closes with a bottom hairline (steps, measurement bars, the spec list, the cue nav). The closing blue section carries the margin and gutter offsets so its content aligns with the script column above.
+**The cue margin.** Each scene is divided from the next by a Hairline and carries an 8rem left margin marked by a vertical Hairline. The script column sits in a 2.75rem gutter after it, with 6rem top and 6.5rem bottom padding (5.5rem in the hero) and a max width of 60rem. The cue aside (Q number, cue mark, and a leader line) hangs in the margin, aligned to the heading's first line. Beside a heading the leader is Control Edge and stops 0.5rem short of the text. Beside the install command the leader is Ink and runs all the way to the command bar's edge.
 
-Responsive behavior on the landing:
-- **1023px and below:** the wing folds into a top bar (wordmark left; language switch and a 2.75rem Open the app button right), the cue-list nav is hidden, the page background becomes paper, the sheet loses its inset and runs full width between the blue bar and the closing field, the cue margin narrows to 6rem and the gutter to 2rem.
-- **639px and below:** the cue margin becomes a 2.5rem rail with a 1.25rem gutter. Cue marks stand upright in the rail (vertical writing, rotated to read bottom to top); Q numbers and leaders are hidden. Scene padding drops to 3.5rem top and 4rem bottom. Measurement rows put the label above the bar and value, spec rows become one column, and plan cards stack.
-- **380px and below:** the folded bar's button and language links tighten.
+**Measures and rhythm.** Lede 60ch, body 62ch, headline 24em, command bar 34rem, example 42rem. Blocks under a heading start 3rem below it (steps, bars, spec list, plans); the lede sits 1.75rem under the h1, the command row 2.5rem under the lede, the example 2.75rem under the command. List rows are separated by Hairlines with their own vertical padding (steps 1.75rem, spec rows 1.5rem, measurement rows 1.1rem). The close section sits outside the sheet on Desk, aligned to the script column (6rem top, 5rem bottom), followed by a Hairline-topped footer.
 
-The app is a single column, at most 32rem, centered on paper under a sticky blue bar that respects safe-area insets. Sections stack in a fixed order (host, settings, push-to-whisper, transcript, typed text, activity), each padded 1.125rem top and bottom and divided by a 1px hairline. The push-to-whisper section flexes to take the remaining height. Paired controls sit in two-column grids with 0.625rem gaps. At 640px and up the column gains 1.5rem of top padding and the bar 1.5rem of side padding. On screens driven by a mouse (hover: hover and pointer: fine) a blue-framed desktop note appears above the host section saying the screen is made for a phone; touch devices never see it. At 359px and below the toggles stack.
+**Tablet (1023px and narrower).** The grid becomes one column and the page ground becomes Sheet. The wing folds into a static top bar on Desk Grey (`surface`, matching the theme-color meta) with a bottom Hairline: wordmark at the left, and at the right the language links, the theme toggle and Open the app (2.75rem tall). The cue nav is hidden. The sheet loses its border and inset. Cue margin 6rem, gutter 2rem.
+
+**Phone (639px and narrower).** The cue margin narrows to a 2.5rem rail and the gutter to 1.25rem. Cue marks stand upright in the rail (`writing-mode: vertical-rl`, rotated 180 degrees); Q numbers and leader lines are hidden. Scene padding drops to 3.5rem top and 4rem bottom (2.75rem and 3.5rem in the hero). Measurement rows stack the label above the track and value; spec rows and plans become single columns; the command text drops to 1rem.
+
+**Very narrow (359px and narrower).** The landing bar hides its language links; the app stacks its two toggles and narrows the language buttons to 2.25rem.
+
+**App.** A sticky bar on Desk Grey with a bottom Hairline holds the wordmark at the left and, at the right, the status light, the EN/ES group and the theme toggle. Below it a single column on Paper, max 32rem, centred, padded 1rem at the sides and respecting safe-area insets. Sections stack in a fixed order (host, settings, push to whisper, transcript, typed text, activity), each closed by a Hairline and padded 1.125rem vertically. The push-to-whisper section grows to fill the remaining height. From 640px the column gains 1.5rem top padding and the bar 1.5rem side padding. On a device with a fine pointer and hover, a note at the top says the screen is made for a phone.
+
+**Touch.** Every interactive element is at least 2.75rem (44px) tall; primary controls, toggles, the input and action buttons are 3rem (48px).
+
+### Named Rules
+**The Cue Margin Rule.** Every landing scene owns a cue row: a Q number, a cue mark and a leader line in the ruled margin, beside its heading. A new scene gets the next Q number and an entry in the cue nav.
+
+**The One Column Rule.** The app is one column no wider than 32rem at every width, built for a thumb. Wider screens add space around it, not more columns.
 
 ## Elevation & Depth
 
-Flat. There are no shadows, blurs, gradients or glows anywhere in the system. Depth is conveyed by exactly one device: the paper sheet laid inset on the blue field. At 1024px and up the sheet stops 1.5rem below the top of the viewport and clamp(1.5rem, 3vw, 3rem) short of the stage's right edge, so blue frames it above and to the right, and the blue closing field runs on below it. Below 1024px the inset drops away and the same relationship is carried by the blue bar above the sheet and the blue closing field below it. Within the sheet, hierarchy comes from rules and strokes rather than layers: 1px hairlines divide, 1.5px strokes contain, and the second paper tone (Reserved Paper) marks what is set aside.
+The system is flat. There is no `box-shadow`, blur, glow or gradient anywhere. Depth comes from two things: a step on the grey ladder and a 1px rule. On the landing the two planes have their own tokens so the order holds in both themes: the sheet (#fafafa on #f0f0f0 in light, #161616 on #0c0c0c in dark) is always one step lighter than the desk, so it reads as lifted toward the reader rather than sunk into the page. Things that are not available yet carry a dashed edge on the lower tone (the planned plan on Desk, push to whisper before a computer is connected on Desk Grey); disabled buttons sit on Desk Grey with a Hairline edge.
+
+Physical feedback is a movement, not a shadow: buttons, segments, toggles and the Unpair button drop 1px while pressed (`translateY(1px)`, 0.12s), and push to whisper shrinks to 0.985 while held.
 
 ### Named Rules
-**The Paper on Light Rule.** The only depth device is the inset paper sheet on blue. If a surface seems to need a shadow to separate it, give it a 1.5px Prompt Ink stroke or move it onto the other material; never add a second inset or offset layer.
+**The Flat Sheet Rule.** No shadow, blur or gradient, at rest or on hover. Depth is one step on the grey ladder plus a 1px rule.
+
+**The Lifted Sheet Rule.** On the landing the sheet is always the lighter plane and the desk the darker one, in light and in dark. Use `--sheet` and `--desk` for the two planes, never `--bg` and `--surface`, whose order flips between themes.
 
 ## Shapes
 
-Every corner is square. The base layout forces radius to zero on every element and pseudo-element, so there is no radius scale; the single token is none (0px). The form language is a ruled page:
+Everything is square. The global reset sets `border-radius: 0 !important` on every element and pseudo-element, so focus rings, inputs, buttons, chips and markers all keep hard corners. Borders are 1px. A solid Ink edge means actionable or live (command bar, outline buttons, available plan, step numbers, segments, the filled transcript). A Hairline edge means structure. A Control Edge outline means a control at rest. A dashed edge means not yet.
 
-- **Hairlines (1px):** Ruling Grey on paper, Worklight Hairline on blue. Structure only: scene and row dividers, the cue margin, cue leaders, measurement tracks.
-- **Strokes (1.5px):** for objects that hold a value or take input: the command bar and the app's host command box, step numbers, plan cards, cue marks, the segmented control, toggles, inputs, buttons, status stamps and the desktop note (in blue). Control strokes are Control Grey at rest and Prompt Ink when on.
-- **Dashed strokes (1.5px dashed Graphite):** for what is planned or unavailable: the Pro plan card and the disabled push-to-whisper control.
-- **Squares as marks:** filled squares mean on or available (blue list bullets, a filled toggle box, the lit green connected light); hollow squares mean not yet (the hollow lit red standby light, unfilled bullets on the planned card, an empty toggle box). The favicon is a blue square with a single white bar.
-- **Drawn glyphs stay square:** the activity disclosure chevron is two 1.5px borders rotated; the microphone icon is a square capsule on a square-ended stand, drawn as inline SVG with a 1.75 stroke.
+Square markers recur at every scale: plan bullets (0.45rem squares, filled Ink for available, outlined Pencil Grey for planned), the status light (a filled 0.625rem square with no border), the toggle box (0.875rem), step numbers (2.25rem boxes), the block caret (0.6em by 1.2em), and the favicon (an Ink square with a Paper cursor bar, following the system scheme). Icons are inline SVG strokes (1.6 to 1.75 wide, no fill) built from square geometry where they can be: the microphone body is a rectangle, the sun's core is a square. Curves appear only where the drawing needs them (the moon's crescent, the microphone's stand). The Activity disclosure chevron is two 1px borders of a square, rotated.
 
 ### Named Rules
-**The Square Corner Rule.** Radius is zero everywhere, without exception. This is a user-stated brand constraint and it is enforced globally in code; do not add a radius token or override it.
+**The Square Corner Rule.** Radius is 0 on every element; the reset enforces it. Curves live only inside icon drawings, never on a box.
 
-**The Dashed Means Not Yet Rule.** A dashed stroke on Reserved Paper is the system's single sign for planned or not available. Dashed strokes are never decorative.
+**The Dashed Means Not Yet Rule.** A dashed border marks something that is not available: the planned Pro plan, push to whisper before a computer is connected. Dashes are never decoration.
 
 ## Components
 
-Shared behavior: every transition uses one ease-out curve (cubic-bezier(0.16, 1, 0.3, 1)), at 0.12s for a press, 0.15s for app controls, 0.2s for landing hovers and 0.35s for the cue flip. Buttons and app controls drop 1px while pressed. The focus ring is a 2px Worklight Blue outline offset 3px, switching to white on blue fields. Under reduced motion every animation and transition collapses to near zero.
-
 ### Cue Mark (signature)
-The prompt book's cue light, and the only place red and green live on the landing.
-- **Shape:** a square box at least 3.2em wide and 1.9em high, 0.5em side padding, 1.5px stroke in the current color, Cue label type.
-- **STBY:** Standby Red text and stroke on transparent. Reads "Stby" in English and "Prev" in Spanish, uppercased.
-- **GO:** filled Go Green with white text. Reads "Go" or "Va".
-- **Behavior:** each scene heading's mark starts at STBY and flips to GO the first time it enters the upper 70% of the viewport, crossfading over 0.35s. The hero is fixed as the cue in miniature: STBY beside the headline, GO beside the command bar. On phones the mark stands upright in the cue rail.
-- **Q number:** a Graphite tabular label (Q1 to Q5) sits beside the mark on desktop and tablet.
+The prompt book's cue light, in two states.
+- **Shape:** an inline box at least 3.4em wide and 2em tall, 1px border in `currentColor`, Label type (0.75rem, 400, 0.06em, uppercase), square.
+- **STBY:** Pencil Grey text and border on a transparent ground.
+- **GO:** solid Ink ground, Paper text, Ink border.
+- **Behaviour:** on the landing, scene marks start at STBY and flip to GO once, when the scene's mark enters the viewport above its bottom 30% (0.35s colour transition). The hero headline's mark stays STBY; the mark beside the install command is GO from the start. On phones the mark stands upright in the cue rail. Spanish uses "Prev" and "Va".
+- **In the app:** the push-to-whisper square shows STBY (outlined in its own text colour) while held, and GO (solid On Ink with Ink text) for 1.2 s after a clip is sent.
 
-### Command Bar (signature)
-The install command as a line you can copy.
-- **Shape:** a 3.75rem row (3.5rem on phones) with a 1.5px Prompt Ink stroke on Script Paper.
-- **Content:** a Graphite Courier Prime "$" prompt, the command in Command type, and a Copy segment on the right behind a 1.5px Ink rule.
-- **Copy segment:** Worklight Blue with white Button type, at least 6.5rem wide; hover Deep Worklight. After copying it turns Go Green and reads "Copied" for 1.8s, announced through a polite live region.
-- **On blue:** the stroke and divider become Script Paper and the Copy segment becomes Prompt Ink (pure black on hover).
+### Cue Nav
+- **Style:** an ordered list of the five scenes in the wing, each row a 2.75rem-tall grid of a Q number and a label, rows separated by Hairlines (top and bottom of the list too). Small type, Pencil Grey at rest.
+- **Hover / current:** the label turns Ink; the current scene's Q number becomes a solid Ink chip with Paper text. The current scene is the one crossing the middle band of the viewport.
+- **Mobile:** hidden below 1024px.
 
 ### Buttons
-- **Shape:** square, a 1.5px stroke matching the fill, at least 3rem tall, 0 1.25rem padding (2.75rem tall and 0 1rem in the folded bar).
-- **Primary (blue):** Worklight Blue fill with white Button text; hover Deep Worklight. The plan's "Get the command" on the landing and "Paste and Enter" in the app.
-- **Paper (on blue):** Script Paper fill with Prompt Ink text; hover Lamp White. The Open the app button on the wing and top bar.
-- **Outline:** Script Paper fill, 1.5px Prompt Ink stroke, Ink text; hover inverts to an Ink fill with Paper text. The app's Paste and Unpair buttons (Unpair is 2.75rem tall at 0.875rem).
-- **Disabled:** Reserved Paper fill, Ruling Grey stroke, Control Grey text, not-allowed cursor.
+- **Shape:** square, 1px border, min height 3rem, Small type (0.875rem).
+- **Primary:** solid Ink with On Ink text, padding 0 1.25rem (Open the app, Get the command, Paste and Enter). In the folded landing bar it is 2.75rem tall with 1rem (0.75rem on phones) side padding.
+- **Primary hover:** Ink Hover ground and border, 0.2s.
+- **Outline:** Paper ground, Ink border and text (Paste, Unpair). Hover inverts to Ink ground, Paper text.
+- **Pressed:** 1px drop.
+- **Disabled:** Desk Grey ground, Hairline border, Pencil Grey text, not-allowed cursor.
+- **Focus:** the global ring, 2px solid Ink, offset 3px.
+
+### Command Bar (signature)
+- **Style:** a 3.5rem-tall strip with a 1px Ink border on Sheet. A Pencil Grey `$` prompt, the command in Command type (bold Ink, scrolling horizontally if it overflows), and a Copy segment at the right, separated by a 1px Ink rule.
+- **Copy:** solid Ink with On Ink text, min width 6.5rem (5.25rem on phones); hover Ink Hover.
+- **Copied:** the segment inverts to Paper with Ink text and reads Copied for 1.8 s, announced through a polite live region, then reverts. No hue.
+- **No clipboard:** when the browser refuses clipboard access, the command text is selected, the segment reads Cmd+C for 2.5 s, and the live region says "Press Cmd+C or Ctrl+C to copy." ("Pulsa Cmd+C o Ctrl+C para copiar." in Spanish).
+- **Placement:** beside the GO mark in the hero, and again in the close section.
+
+### Host (app)
+- **Unpaired:** the title "Pair this phone" ("Empareja este móvil") in bold 1.125rem, a Meta hint in Pencil Grey, then the command as a line, not a box: a Hairline above it, a Pencil Grey `$` prompt at regular weight, and the command in bold 0.9375rem Ink that selects whole on tap.
+- **Paired:** the computer's name as the title, "Paired · id" (or "Pairing") as the hint, the command line hidden, and an outline Unpair button (2.75rem tall, Meta type) at the right.
+
+### Theme Toggle
+- **Style:** a 2.75rem square, 1px Control Edge border, transparent ground, Ink icon (1.125rem). Shows a moon in light (the way to dark) and a square-cored sun in dark (the way to light).
+- **Hover:** inverts to Ink ground, Paper icon, 0.15s.
+- **Behaviour:** the page follows `prefers-color-scheme` until the toggle is used. A click flips the effective theme, sets `data-theme` on the root, saves the choice in `localStorage` under `mumb_theme`, sets `aria-pressed` (true in dark), and updates the `theme-color` metas (#f0f0f0 light, #161616 dark). An inline script in the head applies a saved choice before first paint, so there is no flash. The toggle resyncs when the system scheme changes. The same component and script serve the landing, `/app`, and the daemon-served phone page.
+
+### Language Switch
+- **Landing:** plain links (EN / ES in the wing, English / Español in the footer), Meta type, 0.04em tracking, 2.75rem tall. Pencil Grey at rest; hover Ink; the current language is Ink with a 1px underline offset 0.35em.
+- **App:** a segmented pair inside a 1px Control Edge border; buttons 2.75rem wide, Label size without uppercase; the pressed one is solid Ink with Paper text.
 
 ### Segmented Control
-- **Style:** a row of square segments inside one 1.5px Prompt Ink frame, divided by 1.5px Ink rules, each at least 3.25rem by 2.75rem, Archivo 600 at 0.875rem.
-- **State:** the active segment fills Prompt Ink with Paper text; inactive segments are Paper with Ink text. Pressed state is exposed through aria-pressed.
-- **On blue:** the app bar's language switch uses a 1.5px Worklight Hairline frame, 2.75rem square segments with Worklight Ink labels at 0.75rem 700, and fills the active segment white with blue text.
+- **Style:** a row of buttons sharing one 1px Ink border, divided by 1px Ink rules, each at least 3.25rem by 2.75rem on Paper, Meta type (Dictation: Auto / ES / EN).
+- **Active:** solid Ink, Paper text, 0.15s. `aria-pressed` follows.
 
 ### Toggles
-- **Style:** a full-width row button, 3rem tall, holding a 1rem square box, an Archivo 600 label at 0.875rem, and a small uppercase ON or OFF on the right.
-- **Off:** Control Grey frame, an empty box with a Graphite stroke, a Graphite state word.
-- **On:** the frame turns Prompt Ink, the box fills Worklight Blue, and the state word turns blue.
+- **Style:** a 3rem-tall button laid out as a square box, a label, and a state word (ON/OFF, in Spanish Sí/No) in Label type. 1px Control Edge border on Paper, two per row.
+- **On:** the border and the box turn Ink, the box fills Ink, the state word turns Ink and bold.
+- **Off:** box outlined in Control Edge, state word in Pencil Grey.
 
 ### Inputs / Fields
-- **Style:** 3rem tall, 0 0.875rem padding, Script Paper fill, a 1.5px Control Grey frame at rest, Archivo at 1rem, placeholder in Graphite, an uppercase Label above.
-- **Focus:** the frame turns Worklight Blue and a second 1.5px blue line is drawn 3px inside it, a doubled blue rule instead of a glow.
+- **Style:** full width, 3rem tall, 1px Control Edge border, Paper ground, Body type, padding 0 0.875rem, Pencil Grey placeholder ("Text for your cursor", "Texto para tu cursor"). A Label-style caption sits above ("Send typed text").
+- **Focus:** the border turns Ink and a 1px inset Ink outline doubles it (offset -2px), 0.15s.
 
-### Status Light (app)
-The connection status as a cue light, drawn straight on the blue bar.
-- **Style:** no chip or fill: a 0.75rem square light with a 2px stroke, then a white state word at 0.8125rem 600 with tabular figures, in a 2.75rem tall row.
-- **States:** neutral is a hollow Worklight Ink square; connected fills the square Lit Go and names the transport and round-trip time; starting, connecting, offline, unpaired or waiting for a scan shows a hollow Lit Standby square; an error (disconnected, pairing rejected, needs HTTPS) fills the square Lit Standby. The word always names the state and truncates with an ellipsis rather than wrapping.
+### Status Light
+The connection shown as a cue light, always with its word.
+- **Style:** a filled 0.625rem square with no border beside the status word in Meta type, 2.75rem tall, tabular, ellipsis if it overflows.
+- **Waiting (starting, not paired, connecting, computer offline, unpaired):** the square is Pencil Grey.
+- **Connected:** the square is Cue Green; the word names the transport and, once measured, the round trip ("Connected · LAN · 42 ms").
+- **Failed (disconnected, pairing rejected, HTTPS needed):** the square is Ink; the word says what failed.
 
-### Push-to-Whisper (signature, app)
-The app's one large control, a square cue button.
-- **Rest:** a full-width Worklight Blue block, clamp(13rem, 38dvh, 20rem) tall, with a white microphone icon above a Courier Prime label ("Hold to whisper"). Hover Deep Worklight. Its focus ring is Prompt Ink so it shows against blue.
-- **Held:** turns Standby Red, scales to 98.5%, the label changes to "Release to send", a white outlined STBY cue mark (PREV in Spanish) appears in the top left corner, 1rem in, and a white level meter appears along the bottom (0.375rem tall, inset 1.5rem, on a 22% white track).
-- **Sent:** on release the control returns to blue and a filled white GO cue mark (VA in Spanish) with blue letters shows in the same corner for 1.2s.
-- **Disabled (not paired):** Reserved Paper with a 1.5px dashed Graphite stroke and a Graphite icon and label; no cue mark.
-- **Behavior:** colors cross over 0.18s and the press scale over 0.12s. Text selection, callouts and touch gestures are suppressed so a long press never selects text.
-
-### Host Card (app)
-- **Paired:** the host name in Courier Prime 700 at 1.25rem, a Graphite subline, and an Outline Unpair button on the right.
-- **Unpaired:** "Not paired", a one-line instruction, and the install command in a small box below it: a 1.5px Prompt Ink frame, 0.375rem 0.625rem padding, Courier Prime 700 at 1rem, selectable in one tap.
-
-### Desktop Note (app, mouse-driven screens)
-- **Style:** a block above the host section with a 1.5px Worklight Blue frame, 0.875rem 1rem padding, Ink text at 0.9375rem and 1.45, telling a desktop visitor to open the app on a phone. Shown only under (hover: hover) and (pointer: fine), so phones and tablets never see it.
+### Push to Whisper (signature)
+- **Shape:** one large square-cornered button filling the column, min height clamp(13rem, 38dvh, 20rem), padding 1.5rem, a microphone icon (28px) above the PTT label.
+- **Ready:** solid Ink with On Ink text; hover Ink Hover. Label "Hold to whisper".
+- **Recording (while held):** Cue Red ground and border with On State text, scaled to 0.985, label "Release to send", STBY mark in the top-left corner, and a level meter along the bottom (0.375rem track at 25% of the text colour, fill in the text colour).
+- **Sent:** returns to Ink and shows a solid GO mark for 1.2 s.
+- **Disabled (until a paired computer is connected):** Desk Grey with a 1px dashed Control Edge border and Pencil Grey text.
+- **Touch:** text selection, callouts and touch scrolling are off on the button.
 
 ### Transcript
-- **Style:** a 1.5px Prompt Ink box, 1rem padding, at least 5.5rem tall, dictated text in Script type.
-- **Empty:** the frame drops to Ruling Grey and the prompt switches to Body small in Graphite.
-- **Raw text:** when cleanup changed the words, the original appears under a hairline in Archivo at 0.8125rem, Graphite.
+- **Empty:** a box with a Hairline border, the placement hint in Small type, Pencil Grey.
+- **Filled:** the border turns Ink and the dictated text is set at 1.0625rem, line height 1.55, in Ink. When AI cleanup changed the words, the raw original follows under a Hairline in Meta type, Pencil Grey.
 
-### Navigation
-- **Cue nav (landing wing):** an ordered list ruled with Worklight Hairlines; each link is a row of a Q number (0.6875rem 700) and the section name (Archivo 500, 0.9375rem) in Worklight Ink. Hover and the current section turn white, and the current section's Q number becomes a white block with blue text. The current section follows the scroll position and is exposed as aria-current.
-- **Language switch:** EN and ES in Worklight Ink at 0.8125rem 600 with 0.06em tracking, each link a 2.75rem tall target at least 2rem wide; the current language is white with a 1.5px white underline. The footer repeats it with full language names. In the app bar the same choice is a segmented pair of 2.75rem square buttons.
-- **Mobile:** below 1024px the cue nav is hidden and the top bar keeps the wordmark, the language switch and the Open the app button.
-
-### Plan Card
-- **Available:** Script Paper with a 1.5px Ink stroke and 1.75rem padding (1.375rem on phones), a Title name, a filled green status stamp, the price in large Courier Prime, square blue bullets and a primary button aligned left.
-- **Planned:** Reserved Paper with a 1.5px dashed Graphite stroke, an outlined Graphite status stamp, a note in place of a price, hollow square bullets and Graphite text. No button.
+### Plans
+- **Available:** 1px Ink border on Sheet, padding 1.75rem, a solid Ink status chip ("Available now", Label type), the price, Ink bullet squares, and a primary button.
+- **Planned:** a dashed Control Edge border on Desk, an outlined status chip ("Planned"), a note in Pencil Grey instead of a price, outlined bullet squares, Pencil Grey items, no button.
+- **Layout:** two equal columns with a 1.5rem gap; one column on phones (padding 1.375rem).
 
 ### Measurement Bars
-- **Style:** ruled rows of a label, a 0.875rem track framed by a Ruling Grey hairline on Paper, and a right-aligned Courier Prime value in tabular figures. Fills are square Graphite blocks scaled to the reading; the highlighted row (Mumb) has a blue fill, a blue value and an Ink 600 label. A gated reading shows no fill, the word "Gated" and its dB note below.
+- **Style:** each row is a grid of label, track and value, separated by Hairlines. The track is 0.75rem tall with a 1px Control Edge border on Sheet; the fill is Pencil Grey, scaled to the row's dB against the best result. The value is bold Ink, tabular, right-aligned.
+- **Highlight:** the Mumb row's fill and text turn Ink, text bold.
+- **Gated:** an empty track and the word "Gated" with the measured level as a small Pencil Grey note.
 
-### Example Line (signature, landing)
-- **Style:** a Script line under a hairline and a small uppercase caption, led by a blue prompt and ending in a square blue caret (0.6em by 1.15em) that blinks on a hard step every 1.1s.
-- **Behavior:** it erases and types sample dictations at a speaking pace (about 34ms per letter, 70ms per space, a 2.6s hold). Under reduced motion it stays on the first example and does not type.
+### Steps and Spec List
+- **Steps:** numbered rows separated by Hairlines; each number sits in a 2.25rem square with a 1px Ink border, followed by a Subtitle and Body text.
+- **Spec list:** two columns (9rem term, definition), terms in bold Label type, definitions in Body, Second Ink; single column on phones.
+
+### Example Line
+A figure under the command: a Label caption above a Hairline, then a Pencil Grey `›` prompt, the dictated sentence in Ink, and a block caret in Ink blinking every 1.1 s. When motion is allowed, the line deletes itself and types the next example (about 34ms per character, 70ms on spaces, a 2.6 s hold).
+
+### Activity Disclosure
+A native details element whose summary is a 2.75rem-tall Label in Pencil Grey with a square chevron that rotates from pointing right to pointing down. The log below is 0.75rem Pencil Grey, scrolls inside 7.5rem, and keeps line breaks.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** let Worklight Blue fill whole regions (wing, bar, closing field, the push-to-whisper block) and keep it to a few marks on paper.
-- **Do** set the spoken, typed, logged or measured line in Courier Prime 700 and everything that explains or operates in Archivo.
-- **Do** rule structure with 1px hairlines, contain objects with 1.5px strokes, and close every ruled list with a bottom hairline.
-- **Do** keep Standby Red and Go Green inside cue marks and live states, switch to Lit Standby and Lit Go on the blue field, and always pair them with a word.
-- **Do** frame controls people press or type into with Control Grey at rest (3:1 on paper), and keep Ruling Grey for structure.
-- **Do** mark planned or unavailable things with a 1.5px dashed Graphite stroke on Reserved Paper.
-- **Do** size every touch target, including language links, at 2.75rem tall or more, and primary buttons, toggles and inputs at 3rem.
-- **Do** use the 2px Worklight Blue focus ring offset 3px, switching to white on blue fields.
-- **Do** use tabular figures for counted or compared numbers, and decimal commas in Spanish.
+- **Do** set every word in OpenMono at 400 or 700, with `"calt" 0`, through `var(--font-mono)`.
+- **Do** take every colour from the token set and declare its dark twin in all three theme blocks (`:root`, the dark media block for `:root:not([data-theme="light"])`, and `:root[data-theme="dark"]`).
+- **Do** build landing planes from `--desk` and `--sheet`, and app planes from `--bg` and `--surface`.
+- **Do** carry the theme machinery onto any new page: the inline pre-paint script reading `mumb_theme`, the ThemeToggle component, `wireThemeToggle()`, and the two `theme-color` metas (#f0f0f0 light, #161616 dark).
+- **Do** give every new landing scene a cue row (Q number, STBY mark that fires to GO, leader line) and a cue nav entry.
+- **Do** set two-sentence headings one sentence per line, and bind the last two words of a one-sentence heading with a no-break space.
+- **Do** say every state in words as well as colour: the status word, ON/OFF, Copied, Release to send.
+- **Do** use a 1px Ink edge for things that act, a Hairline for structure, Control Edge for controls at rest, and a dash for what is not available yet.
+- **Do** keep interactive targets at 2.75rem or more and primary app controls at 3rem.
+- **Do** check every new label in Spanish, which runs longer ("Mantén para susurrar", "Emparejamiento rechazado", "Enter automático").
+- **Do** respect reduced motion: transitions collapse to near zero, the example line stops typing, and smooth scrolling only runs when motion is allowed.
 
 ### Don't:
-- **Don't** round any corner. Radius is zero everywhere and enforced globally.
-- **Don't** add shadows, glows, blurs, gradients or a second inset layer; depth is only the paper sheet inset on blue.
-- **Don't** return to the dark developer-tool look: a dark page, a glowing accent, a centred headline and a row of equal rounded cards.
-- **Don't** use Standby Red or Go Green as decoration, section color or illustration.
-- **Don't** communicate a state by color alone.
-- **Don't** set explanatory prose, form labels or ordinary buttons in Courier Prime, and don't put an uppercase kicker above a headline.
-- **Don't** use em dashes in any copy; the build uses periods, colons, commas and the middle dot.
-- **Don't** introduce a second accent hue; the palette is one blue, two papers, ink, graphite, two rule greys and the cue pair with its lit variants.
+- **Don't** round a corner anywhere: no pills, no rounded cards, no rounded focus rings.
+- **Don't** add shadows, glows, blur or gradients.
+- **Don't** introduce a brand hue or accent; the owner replaced the cobalt blue palette with monochrome.
+- **Don't** use green for anything but connected or red for anything but recording: not for success, errors, warnings or emphasis.
+- **Don't** bring back Courier Prime, Archivo or any second family, and don't request weights OpenMono does not ship.
+- **Don't** build the dark developer-tool landing with a glowing accent, a centred headline and a row of equal cards.
+- **Don't** use em dashes in copy or interface strings; use a full stop, a colon, or a middle dot ("Connected · LAN").
+- **Don't** present a planned item as available: planned things use the dashed Desk treatment, outlined bullets, and no price.
+- **Don't** use colour as the only signal of a state.

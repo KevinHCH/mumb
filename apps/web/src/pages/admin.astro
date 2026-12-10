@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import BrandMark from "../components/BrandMark.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
 
 const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
@@ -9,7 +10,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
   <div class="admin" data-api-url={apiUrl}>
     <header class="bar">
       <div class="bar-start">
-        <a href="/" class="wordmark">Mumb</a>
+        <BrandMark href="/" ariaLabel="Mumb home" />
         <span class="badge">Admin</span>
       </div>
       <div class="bar-end">

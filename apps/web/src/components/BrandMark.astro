@@ -1,0 +1,82 @@
+---
+interface Props {
+  href?: string;
+  ariaLabel?: string;
+  i18nLabel?: string;
+  size?: "lg" | "md";
+}
+
+const { href = "/", ariaLabel = "Mumb home", i18nLabel, size = "md" } = Astro.props;
+---
+
+<a
+  href={href}
+  class:list={["wordmark", "brand-mark", `brand-${size}`]}
+  data-i18n-label={i18nLabel}
+  aria-label={ariaLabel}
+>
+  <img class="brand-icon" src="/logo.png" alt="" width="32" height="32" decoding="async" />
+  <span class="brand-text">Mumb</span>
+  <span class="brand-dot" aria-hidden="true"></span>
+</a>
+
+<style>
+  a.wordmark.brand-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.44em;
+    padding: 0.25rem 0.35rem 0.25rem 0.1rem;
+    margin: -0.25rem 0 -0.25rem -0.1rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: var(--text);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: opacity 0.15s var(--ease-out);
+  }
+  a.wordmark.brand-lg {
+    font-size: 1.75rem;
+  }
+  a.wordmark.brand-md {
+    font-size: 1.375rem;
+  }
+  a.wordmark.brand-mark .brand-icon {
+    width: 1.15em;
+    height: 1.15em;
+    flex: none;
+    display: block;
+    object-fit: contain;
+    transition: transform 0.2s var(--ease-out);
+  }
+  a.wordmark.brand-mark .brand-text {
+    line-height: 1;
+  }
+  a.wordmark.brand-mark .brand-dot {
+    width: 0.25em;
+    height: 0.25em;
+    min-width: 6px;
+    min-height: 6px;
+    flex: none;
+    margin-left: -0.2em;
+    background: var(--rec);
+    border-radius: 999px !important;
+    transform: translateY(0.06em);
+    transition: transform 0.2s var(--ease-out);
+  }
+  a.wordmark.brand-mark:hover .brand-icon {
+    transform: scale(1.06);
+  }
+  a.wordmark.brand-mark:hover .brand-dot {
+    transform: translateY(0.06em) scale(1.25);
+  }
+  a.wordmark.brand-mark:active .brand-icon {
+    transform: scale(0.97);
+  }
+  @media (max-width: 900px) {
+    a.wordmark.brand-lg {
+      font-size: 1.45rem;
+    }
+  }
+</style>

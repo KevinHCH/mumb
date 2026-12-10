@@ -127,6 +127,22 @@ export class MumbDaemon {
             headers: { "content-type": "font/woff2", "cache-control": "public, max-age=604800" },
           });
         }
+        const brandAssets: Record<string, string> = {
+          "/logo.png": "image/png",
+          "/apple-touch-icon.png": "image/png",
+          "/favicon.svg": "image/svg+xml; charset=utf-8",
+          "/favicon-light.svg": "image/svg+xml; charset=utf-8",
+          "/favicon-dark.svg": "image/svg+xml; charset=utf-8",
+        };
+        if (url.pathname in brandAssets) {
+          const file = Bun.file(resolve(import.meta.dir, "../../web/public", url.pathname.slice(1)));
+          return new Response(file, {
+            headers: {
+              "content-type": brandAssets[url.pathname],
+              "cache-control": "public, max-age=604800",
+            },
+          });
+        }
         if (url.pathname === "/health") {
           return Response.json({
             ok: true,

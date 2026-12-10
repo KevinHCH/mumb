@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import BrandMark from "./BrandMark.astro";
 import ThemeToggle from "./ThemeToggle.astro";
 import { landing, type Lang } from "../i18n/landing";
 
@@ -35,7 +36,7 @@ const scenes = [
   <div class="desk-frame">
     <div class="book">
     <header class="wing">
-      <a class="wordmark" href={home}>Mumb</a>
+      <BrandMark href={home} size="lg" />
 
       <nav class="cue-nav" aria-label={c.nav.label}>
         <ol>

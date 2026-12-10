@@ -25,6 +25,15 @@ export function wireThemeToggle() {
     document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
       meta.content = theme === "dark" ? "#161616" : "#f0f0f0";
     });
+    const favicon = document.querySelector<HTMLLinkElement>('link#site-favicon[rel="icon"]');
+    if (favicon) {
+      favicon.href =
+        root.dataset.theme === "dark"
+          ? "/favicon-dark.svg"
+          : root.dataset.theme === "light"
+            ? "/favicon-light.svg"
+            : "/favicon.svg";
+    }
   };
   document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]").forEach((btn) => {
     btn.addEventListener("click", () => {

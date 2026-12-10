@@ -12,6 +12,7 @@ import {
   type SerializedKeyPair,
   type WireMessage,
 } from "@mumb/protocol";
+import { applyStaticText, setUiLang, t, type MsgKey, type UiLang } from "./i18n";
 
 interface StoredIdentity {
   deviceId: string;
@@ -49,6 +50,7 @@ const textInput = $<HTMLInputElement>("text-input");
 const sendPasteBtn = $<HTMLButtonElement>("send-paste");
 const sendEnterBtn = $<HTMLButtonElement>("send-enter");
 const logEl = $<HTMLDivElement>("log");
+const hostCmdEl = document.getElementById("host-cmd");
 
 let selectedLang: "auto" | "es" | "en" = "auto";
 let cleanupEnabled = true;
@@ -79,14 +81,25 @@ function savePrefs() {
   );
 }
 
+function renderToggle(btn: HTMLButtonElement, enabled: boolean, labelKey: MsgKey) {
+  btn.classList.toggle("active", enabled);
+  btn.setAttribute("aria-pressed", String(enabled));
+  const stateEl = btn.querySelector<HTMLElement>(".toggle-state");
+  if (stateEl) {
+    stateEl.textContent = enabled ? t("on") : t("off");
+  } else {
+    btn.textContent = `${t(labelKey)}: ${enabled ? t("on") : t("off")}`;
+  }
+}
+
 function renderPrefs() {
   langSeg.querySelectorAll("button").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.lang === selectedLang);
+    const active = btn.dataset.lang === selectedLang;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
   });
-  cleanupBtn.classList.toggle("active", cleanupEnabled);
-  cleanupBtn.textContent = cleanupEnabled ? "✨ IA: ON" : "✨ IA: OFF";
-  autoEnterBtn.classList.toggle("active", autoEnterEnabled);
-  autoEnterBtn.textContent = autoEnterEnabled ? "⏎ Enter: ON" : "⏎ Enter: OFF";
+  renderToggle(cleanupBtn, cleanupEnabled, "cleanup");
+  renderToggle(autoEnterBtn, autoEnterEnabled, "autoEnter");
 }
 
 langSeg.addEventListener("click", (e) => {
@@ -112,13 +125,54 @@ autoEnterBtn.addEventListener("click", () => {
 
 function log(line: string) {
   const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  logEl.textContent = `[${time}] ${line}\n${logEl.textContent}`.slice(0, 1200);
+  const previous = logEl.dataset.empty === "false" ? logEl.textContent : "";
+  logEl.dataset.empty = "false";
+  logEl.textContent = `${time}  ${line}\n${previous}`.slice(0, 1200);
 }
 
-function setStatus(state: "ok" | "warn" | "err", text: string) {
+type StatusState = "ok" | "warn" | "err";
+let lastStatus: { state: StatusState; key: MsgKey; vars: Record<string, string | number>; suffix: string } = {
+  state: "warn",
+  key: "starting",
+  vars: {},
+  suffix: "",
+};
+
+function setStatus(state: StatusState, key: MsgKey, vars: Record<string, string | number> = {}, suffix = "") {
+  lastStatus = { state, key, vars, suffix };
   statusPill.className = `pill ${state}`;
-  statusText.textContent = text;
+  statusPill.dataset.state = state;
+  statusText.textContent = `${t(key, vars)}${suffix}`;
 }
+
+function renderStatus() {
+  setStatus(lastStatus.state, lastStatus.key, lastStatus.vars, lastStatus.suffix);
+}
+
+function renderTranscriptPlaceholder() {
+  if (transcriptBox.classList.contains("empty")) transcriptBox.textContent = t("transcriptEmpty");
+}
+
+function renderPttLabel() {
+  pttLabel.textContent = isRecording ? t("releaseToSend") : t("holdToWhisper");
+}
+
+function renderAll() {
+  applyStaticText();
+  renderPrefs();
+  renderStatus();
+  updateHostCard();
+  renderPttLabel();
+  renderTranscriptPlaceholder();
+  if (logEl.dataset.empty !== "false") logEl.textContent = t("waiting");
+}
+
+document.querySelectorAll<HTMLButtonElement>("[data-ui-lang]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    setUiLang(btn.dataset.uiLang as UiLang);
+    renderAll();
+  });
+});
 
 function setControlsEnabled(enabled: boolean) {
   pttBtn.disabled = !enabled;
@@ -181,16 +235,18 @@ async function sendEncrypted(msg: ClientToHostMessage) {
 
 function updateHostCard() {
   if (!currentHost) {
-    hostNameEl.textContent = "Sin emparejar";
-    hostSubEl.textContent = "Escanea el QR de tu Mac para conectar";
+    hostNameEl.textContent = t("notPaired");
+    hostSubEl.textContent = t("notPairedHint");
+    if (hostCmdEl) hostCmdEl.hidden = false;
+    unpairBtn.hidden = true;
     unpairBtn.style.display = "none";
     return;
   }
   hostNameEl.textContent = currentHost.hostName;
-  hostSubEl.textContent = currentHost.paired
-    ? `Emparejado E2EE · ${currentHost.hostId}`
-    : "Emparejando...";
-  unpairBtn.style.display = "inline-block";
+  if (hostCmdEl) hostCmdEl.hidden = true;
+  hostSubEl.textContent = currentHost.paired ? t("pairedSub", { id: currentHost.hostId }) : t("pairing");
+  unpairBtn.hidden = false;
+  unpairBtn.style.display = "";
 }
 
 function connectSocket(useRelay = false) {
@@ -210,8 +266,8 @@ function connectSocket(useRelay = false) {
     u.searchParams.set("deviceId", identity.deviceId);
     url = u.toString();
   }
-  const modeLabel = shouldUseRelay ? "Relay E2EE" : "LAN E2EE";
-  setStatus("warn", `Conectando (${modeLabel})...`);
+  const modeLabel = shouldUseRelay ? "Relay" : "LAN";
+  setStatus("warn", "connecting", { mode: modeLabel });
   setControlsEnabled(false);
 
   const socket = new WebSocket(url);
@@ -241,7 +297,7 @@ function connectSocket(useRelay = false) {
     );
 
     if (pendingPairToken) {
-      log(`Enviando solicitud de pairing E2EE a ${currentHost!.hostName}...`);
+      log(t("logSendingPair", { host: currentHost!.hostName }));
       socket.send(
         JSON.stringify({
           type: "pair_request",
@@ -253,7 +309,7 @@ function connectSocket(useRelay = false) {
         } satisfies WireMessage),
       );
     } else if (currentHost!.paired) {
-      setStatus("ok", modeLabel);
+      setStatus("ok", "connectedVia", { mode: modeLabel });
       setControlsEnabled(true);
       void sendEncrypted({ kind: "ping", ts: Date.now() });
     }
@@ -273,23 +329,23 @@ function connectSocket(useRelay = false) {
         currentHost.paired = true;
         localStorage.setItem(HOST_KEY, JSON.stringify(currentHost));
         updateHostCard();
-        setStatus("ok", modeLabel);
+        setStatus("ok", "connectedVia", { mode: modeLabel });
         setControlsEnabled(true);
-        log(`Emparejado E2EE con ${currentHost.hostName}. ¡Listo!`);
+        log(t("logPaired", { host: currentHost.hostName }));
         void sendEncrypted({ kind: "ping", ts: Date.now() });
       } else {
-        setStatus("err", "Pairing rechazado");
-        log(`Error pairing: ${msg.error ?? "desconocido"}`);
+        setStatus("err", "pairRejected");
+        log(t("logPairError", { error: msg.error ?? t("unknown") }));
       }
       return;
     }
 
     if (msg.type === "peer_status") {
       if (!msg.hostOnline) {
-        setStatus("warn", "Mac desconectado");
+        setStatus("warn", "hostOffline");
         setControlsEnabled(false);
       } else if (currentHost?.paired) {
-        setStatus("ok", modeLabel);
+        setStatus("ok", "connectedVia", { mode: modeLabel });
         setControlsEnabled(true);
       }
       return;
@@ -300,8 +356,8 @@ function connectSocket(useRelay = false) {
         const inner = await decryptJson<HostToClientMessage>(sharedKey, msg.payload);
         if (inner.kind === "pong") {
           const rtt = Date.now() - inner.ts;
-          setStatus("ok", `${modeLabel} · ${rtt} ms`);
-          log(`Conectado (${rtt} ms) a ${inner.hostName}`);
+          setStatus("ok", "connectedVia", { mode: modeLabel }, ` · ${rtt} ms`);
+          log(t("logConnected", { host: inner.hostName, ms: rtt }));
         } else if (inner.kind === "ack") {
           if (inner.transcript) {
             transcriptBox.classList.remove("empty");
@@ -309,21 +365,21 @@ function connectSocket(useRelay = false) {
             if (inner.rawTranscript && inner.rawTranscript !== inner.transcript) {
               const rawDiv = document.createElement("div");
               rawDiv.className = "transcript-raw";
-              rawDiv.textContent = `raw: ${inner.rawTranscript}`;
+              rawDiv.textContent = `${t("raw")}: ${inner.rawTranscript}`;
               transcriptBox.appendChild(rawDiv);
             }
           }
-          log(`${inner.status === "ok" ? "✅" : "⚠️"} ${inner.detail ?? "OK"} (${inner.latencyMs ?? 0} ms)`);
+          log(`${inner.status === "ok" ? "OK" : "!"}  ${inner.detail ?? "OK"} (${inner.latencyMs ?? 0} ms)`);
         }
       } catch {
-        log("⚠️ No se pudo descifrar respuesta del Mac");
+        log(t("logDecryptFail"));
       }
     }
   });
 
   socket.addEventListener("close", () => {
     if (ws !== socket) return;
-    setStatus("err", "Desconectado");
+    setStatus("err", "disconnected");
     setControlsEnabled(false);
     setTimeout(() => connectSocket(useRelay), 2500);
   });
@@ -370,9 +426,9 @@ async function startRecording() {
     source.connect(processor);
     processor.connect(audioCtx.destination);
     pttBtn.classList.add("recording");
-    pttLabel.textContent = "Susurrando...";
+    renderPttLabel();
   } catch (err) {
-    log(`❌ Error abriendo micrófono: ${(err as Error).message}`);
+    log(t("logMicError", { error: (err as Error).message }));
   }
 }
 
@@ -380,7 +436,7 @@ async function stopRecording() {
   if (!isRecording) return;
   isRecording = false;
   pttBtn.classList.remove("recording");
-  pttLabel.textContent = "Mantén y susurra";
+  renderPttLabel();
   meterFill.style.width = "0%";
 
   processor?.disconnect();
@@ -392,7 +448,7 @@ async function stopRecording() {
 
   const totalLen = pcmChunks.reduce((acc, c) => acc + c.length, 0);
   if (totalLen < recordSampleRate * 0.2) {
-    log("Grabación demasiado corta.");
+    log(t("logTooShort"));
     return;
   }
 
@@ -413,8 +469,11 @@ async function stopRecording() {
     pcm16[i] = Math.round(s * 32767);
   }
 
+  pttBtn.classList.add("sent");
+  window.setTimeout(() => pttBtn.classList.remove("sent"), 1200);
+
   const bytes = new Uint8Array(pcm16.buffer);
-  log(`Transcribiendo ${(outLen / targetSr).toFixed(1)}s (${selectedLang})...`);
+  log(t("logTranscribing", { s: (outLen / targetSr).toFixed(1), lang: selectedLang === "auto" ? t("auto") : selectedLang.toUpperCase() }));
   await sendEncrypted({
     kind: "audio",
     id: randomToken(6),
@@ -438,7 +497,7 @@ async function sendText(autoEnter: boolean) {
   const val = textInput.value.trim();
   if (!val) return;
   textInput.value = "";
-  log(`Enviando texto E2EE${autoEnter ? " (+Enter)" : ""}...`);
+  log(autoEnter ? t("logSendingTextEnter") : t("logSendingText"));
   await sendEncrypted({
     kind: "text",
     id: randomToken(6),
@@ -460,15 +519,16 @@ unpairBtn.addEventListener("click", () => {
   ws?.close();
   updateHostCard();
   setControlsEnabled(false);
-  setStatus("warn", "Desvinculado");
-  log("Host desvinculado. Escanea un nuevo QR desde el Mac.");
+  setStatus("warn", "unpaired");
+  log(t("logUnpaired"));
 });
 
 async function boot() {
   loadPrefs();
+  renderAll();
   if (!window.crypto?.subtle) {
-    setStatus("err", "Requiere HTTPS");
-    log("❌ Web Crypto requiere contexto HTTPS seguro.");
+    setStatus("err", "needsHttps");
+    log(t("logNeedsHttps"));
     return;
   }
 
@@ -491,7 +551,7 @@ async function boot() {
 
   updateHostCard();
   if (!currentHost) {
-    setStatus("warn", "Escanea el QR");
+    setStatus("warn", "notPaired");
     return;
   }
 

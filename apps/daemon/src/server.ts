@@ -118,6 +118,15 @@ export class MumbDaemon {
             headers: { "content-type": "application/javascript; charset=utf-8" },
           });
         }
+        if (url.pathname.startsWith("/fonts/")) {
+          // The phone page shares the web app's self-hosted fonts.
+          const name = url.pathname.slice("/fonts/".length);
+          if (!/^[a-z0-9-]+\.woff2$/.test(name)) return new Response("Not found", { status: 404 });
+          const file = Bun.file(resolve(import.meta.dir, "../../web/public/fonts", name));
+          return new Response(file, {
+            headers: { "content-type": "font/woff2", "cache-control": "public, max-age=604800" },
+          });
+        }
         if (url.pathname === "/health") {
           return Response.json({
             ok: true,

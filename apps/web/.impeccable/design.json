@@ -1,0 +1,555 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T15:51:30Z",
+  "title": "Design System: Mumb",
+  "extensions": {
+    "colorMeta": {
+      "blue": {
+        "role": "primary",
+        "displayName": "Worklight Blue",
+        "canonical": "#2340c4",
+        "tonalRamp": [
+          "#020330",
+          "#080d6e",
+          "#1424aa",
+          "#2b4bd0",
+          "#466ff6",
+          "#7399fe",
+          "#aac3fe",
+          "#e8eefe"
+        ],
+        "oklch": "oklch(44.6% 0.207 267.0)"
+      },
+      "blue-deep": {
+        "role": "primary",
+        "displayName": "Deep Worklight",
+        "canonical": "#1a3199",
+        "tonalRamp": [
+          "#02062a",
+          "#0a1761",
+          "#193098",
+          "#3352bc",
+          "#5074e1",
+          "#7399fe",
+          "#aac3ff",
+          "#e8eefe"
+        ],
+        "oklch": "oklch(37.4% 0.171 267.1)"
+      },
+      "blue-ink": {
+        "role": "primary",
+        "displayName": "Worklight Ink",
+        "canonical": "#d4dcff",
+        "tonalRamp": [
+          "#090a14",
+          "#1f2336",
+          "#383e5a",
+          "#555c79",
+          "#757b9b",
+          "#959dbd",
+          "#bcc3df",
+          "#eaeefd"
+        ],
+        "oklch": "oklch(89.9% 0.049 275.2)"
+      },
+      "blue-rule": {
+        "role": "primary",
+        "displayName": "Worklight Hairline",
+        "canonical": "rgba(212, 220, 255, 0.32)",
+        "tonalRamp": [
+          "#040627",
+          "#13185b",
+          "#263190",
+          "#4052b4",
+          "#5d74d9",
+          "#7d96fe",
+          "#afc1fe",
+          "#e9eefe"
+        ],
+        "note": "resolves to about #5c72d7, oklch(58.5% 0.156 271.6), on Worklight Blue"
+      },
+      "stby": {
+        "role": "secondary",
+        "displayName": "Standby Red",
+        "canonical": "#c9361d",
+        "tonalRamp": [
+          "#1e0100",
+          "#490600",
+          "#791100",
+          "#ac1e02",
+          "#d6432a",
+          "#fd684d",
+          "#feac9b",
+          "#fee9e5"
+        ],
+        "oklch": "oklch(55.5% 0.188 32.1)"
+      },
+      "go": {
+        "role": "secondary",
+        "displayName": "Go Green",
+        "canonical": "#127a48",
+        "tonalRamp": [
+          "#000f05",
+          "#012c16",
+          "#024d2b",
+          "#017040",
+          "#34925e",
+          "#59b47e",
+          "#8fd7a9",
+          "#d4fae0"
+        ],
+        "oklch": "oklch(51.2% 0.119 155.7)"
+      },
+      "stby-light": {
+        "role": "secondary",
+        "displayName": "Lit Standby",
+        "canonical": "#ff8a70",
+        "tonalRamp": [
+          "#1d0100",
+          "#470900",
+          "#761601",
+          "#a0341d",
+          "#c5563e",
+          "#eb785f",
+          "#ffac99",
+          "#fee9e4"
+        ],
+        "oklch": "oklch(75.6% 0.148 33.6)"
+      },
+      "go-light": {
+        "role": "secondary",
+        "displayName": "Lit Go",
+        "canonical": "#5fe39a",
+        "tonalRamp": [
+          "#000f05",
+          "#002d17",
+          "#024d2b",
+          "#057041",
+          "#019558",
+          "#2bba74",
+          "#79dda1",
+          "#cafddc"
+        ],
+        "oklch": "oklch(82.4% 0.157 156.2)"
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Script Paper",
+        "canonical": "#fbfbf8",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242422",
+          "#40403d",
+          "#5e5e5b",
+          "#7d7d7b",
+          "#9e9e9c",
+          "#c4c4c2",
+          "#eeeeed"
+        ],
+        "oklch": "oklch(98.7% 0.004 106.5)"
+      },
+      "paper-2": {
+        "role": "neutral",
+        "displayName": "Reserved Paper",
+        "canonical": "#f0f1ec",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242422",
+          "#3f403c",
+          "#5d5e5a",
+          "#7d7e79",
+          "#9e9f9a",
+          "#c4c4c1",
+          "#eeefec"
+        ],
+        "oklch": "oklch(95.6% 0.007 115.7)"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Prompt Ink",
+        "canonical": "#16181c",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222427",
+          "#3d4044",
+          "#5b5e63",
+          "#7b7d82",
+          "#9c9ea4",
+          "#c2c4c9",
+          "#edeef1"
+        ],
+        "oklch": "oklch(20.9% 0.009 264.4)"
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "#4f535a",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#212429",
+          "#3c4047",
+          "#5a5e65",
+          "#797d85",
+          "#9a9fa6",
+          "#c0c4cb",
+          "#eceef2"
+        ],
+        "oklch": "oklch(44.1% 0.013 261.8)"
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Ruling Grey",
+        "canonical": "#d2d5da",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222427",
+          "#3d4044",
+          "#5b5e62",
+          "#7b7d82",
+          "#9c9ea3",
+          "#c2c4c8",
+          "#edeef1"
+        ],
+        "oklch": "oklch(87.2% 0.008 260.7)"
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Control Grey",
+        "canonical": "#8a8e95",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222428",
+          "#3c4046",
+          "#5a5e64",
+          "#797d84",
+          "#9a9fa6",
+          "#c1c4ca",
+          "#edeef2"
+        ],
+        "oklch": "oklch(64.6% 0.011 261.8)"
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "Lamp White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
+        ],
+        "oklch": "oklch(100% 0 0)"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The landing h1 only, two balanced lines, the second in Worklight Blue."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Scene headings and the closing heading."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Plan names; siblings are the host name, push-to-whisper label, wordmark and price."
+      },
+      "command": {
+        "displayName": "Command",
+        "purpose": "The install command in the command bar; measurement values at 1.0625rem."
+      },
+      "script": {
+        "displayName": "Script",
+        "purpose": "Dictated text: transcript, example line, activity log."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "The hero subline, max 38em, Graphite."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Scene prose, step bodies, spec definitions, 60 to 62ch, Graphite."
+      },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "Notes under the command, empty transcript prompt, measurement labels."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Buttons and the Copy segment; 0.875rem in compact contexts."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase field labels, activity summary, example caption, Q numbers."
+      },
+      "label-cue": {
+        "displayName": "Cue label",
+        "purpose": "Uppercase text inside cue marks and plan status stamps."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The single easing curve for every transition (--ease-out)."
+      },
+      {
+        "name": "press",
+        "value": "transform 0.12s ease-out; translateY(1px)",
+        "purpose": "Buttons and app controls drop 1px while pressed; push-to-whisper scales to 0.985 instead."
+      },
+      {
+        "name": "control",
+        "value": "0.15s ease-out",
+        "purpose": "App control color and border changes (segments, toggles, input, outline buttons)."
+      },
+      {
+        "name": "hover",
+        "value": "0.2s ease-out",
+        "purpose": "Landing hovers: buttons, Copy segment, cue nav."
+      },
+      {
+        "name": "ptt",
+        "value": "0.18s ease-out",
+        "purpose": "Push-to-whisper color change between rest, hover and held; meter fade."
+      },
+      {
+        "name": "cue-flip",
+        "value": "0.35s ease-out",
+        "purpose": "A cue mark crossfading from STBY to GO as its scene arrives."
+      },
+      {
+        "name": "caret-blink",
+        "value": "1.1s steps(1) infinite",
+        "purpose": "The square blue caret on the example line, a hard on/off blink."
+      },
+      {
+        "name": "typing",
+        "value": "34ms per letter, 70ms per space, 2600ms hold",
+        "purpose": "The example line's dictation pace; disabled under reduced motion."
+      },
+      {
+        "name": "sent-cue",
+        "value": "1200ms",
+        "purpose": "How long the white GO mark shows on the push-to-whisper control after release."
+      },
+      {
+        "name": "copied",
+        "value": "1800ms",
+        "purpose": "How long the Copy segment stays green and reads Copied."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.001ms",
+        "purpose": "All animation and transition durations collapse under prefers-reduced-motion; smooth scroll only when motion is allowed."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "landing-tablet",
+        "value": "max-width: 1023px",
+        "purpose": "Wing folds into a top bar; cue nav hidden; the sheet loses its inset on blue; margin 6rem, gutter 2rem. Above it (1024px and up) the sheet sits inset on the blue stage."
+      },
+      {
+        "name": "landing-phone",
+        "value": "max-width: 639px",
+        "purpose": "2.5rem cue rail with upright marks; single-column rows and plans."
+      },
+      {
+        "name": "landing-narrow",
+        "value": "max-width: 380px",
+        "purpose": "Tighter folded bar."
+      },
+      {
+        "name": "app-wide",
+        "value": "min-width: 640px",
+        "purpose": "App column gains top padding; bar gains side padding. The desktop note is gated on (hover: hover) and (pointer: fine), not on width."
+      },
+      {
+        "name": "app-narrow",
+        "value": "max-width: 359px",
+        "purpose": "App toggles stack."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Cue Mark",
+      "kind": "custom",
+      "refersTo": "cue-mark-stby",
+      "description": "Square STBY and GO cue lights in the cue margin; the only home of red and green on the landing.",
+      "html": "<div class=\"ds-cue-row\"><span class=\"ds-cue-q\">Q2</span><span class=\"ds-cue-mark\" data-state=\"stby\">Stby</span><span class=\"ds-cue-q\">Q3</span><span class=\"ds-cue-mark\" data-state=\"go\">Go</span></div>",
+      "css": ".ds-cue-row { display: flex; align-items: center; gap: 0.5rem; padding: 1rem; background: var(--paper, #fbfbf8); } .ds-cue-q { font-family: var(--font-sans, \"Archivo\", ui-sans-serif, system-ui, sans-serif); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; color: var(--graphite, #4f535a); font-variant-numeric: tabular-nums; } .ds-cue-mark { display: inline-flex; align-items: center; justify-content: center; min-width: 3.2em; height: 1.9em; padding: 0 0.5em; margin-right: 1rem; border: 1.5px solid currentColor; border-radius: 0; font-family: var(--font-sans, \"Archivo\", ui-sans-serif, system-ui, sans-serif); font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1; white-space: nowrap; transition: background-color 0.35s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), color 0.35s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), border-color 0.35s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-cue-mark[data-state=\"stby\"] { color: var(--stby, #c9361d); background: transparent; } .ds-cue-mark[data-state=\"go\"] { color: #ffffff; background: var(--go, #127a48); border-color: var(--go, #127a48); }"
+    },
+    {
+      "name": "Command Bar",
+      "kind": "custom",
+      "refersTo": "command-bar",
+      "description": "The install command as a ruled line with a Copy segment; turns green on copy.",
+      "html": "<div class=\"ds-command\"><span class=\"ds-command-prompt\" aria-hidden=\"true\">$</span><code class=\"ds-command-text\">bunx mumb</code><button class=\"ds-command-copy\" type=\"button\">Copy</button></div>",
+      "css": ".ds-command { display: flex; align-items: stretch; max-width: 34rem; min-height: 3.75rem; border: 1.5px solid var(--ink, #16181c); border-radius: 0; background: var(--paper, #fbfbf8); } .ds-command-prompt { display: flex; align-items: center; padding-left: 1.125rem; font-family: var(--font-script, \"Courier Prime\", \"Courier New\", ui-monospace, monospace); font-size: 1.25rem; color: var(--graphite, #4f535a); } .ds-command-text { flex: 1; min-width: 0; display: flex; align-items: center; padding: 0 0.75rem; font-family: var(--font-script, \"Courier Prime\", \"Courier New\", ui-monospace, monospace); font-weight: 700; font-size: 1.375rem; color: var(--ink, #16181c); white-space: nowrap; overflow-x: auto; } .ds-command-copy { min-width: 6.5rem; padding: 0 1.25rem; border: 0; border-left: 1.5px solid var(--ink, #16181c); border-radius: 0; background: var(--blue, #2340c4); color: #ffffff; font-family: var(--font-sans, \"Archivo\", ui-sans-serif, system-ui, sans-serif); font-size: 0.9375rem; font-weight: 600; cursor: pointer; transition: background-color 0.2s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-command-copy:hover { background: var(--blue-deep, #1a3199); } .ds-command-copy:active { background: var(--go, #127a48); } .ds-command-copy:focus-visible { outline: 2px solid var(--blue, #2340c4); outline-offset: 3px; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-blue",
+      "description": "Worklight Blue action on paper: Get the command, Paste and Enter.",
+      "html": "<button class=\"ds-btn-blue\" type=\"button\">Get the command</button>",
+      "css": ".ds-btn-blue { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0 1.25rem; border: 1.5px solid var(--blue, #2340c4); border-radius: 0; background: var(--blue, #2340c4); color: #ffffff; font-family: var(--font-sans, \"Archivo\", ui-sans-serif, system-ui, sans-serif); font-size: 0.9375rem; font-weight: 600; cursor: pointer; transition: background-color 0.2s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), border-color 0.2s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), transform 0.12s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-btn-blue:hover { background: var(--blue-deep, #1a3199); border-color: var(--blue-deep, #1a3199); } .ds-btn-blue:active { transform: translateY(1px); } .ds-btn-blue:focus-visible { outline: 2px solid var(--blue, #2340c4); outline-offset: 3px; }"
+    },
+    {
+      "name": "Paper Button",
+      "kind": "button",
+      "refersTo": "button-paper",
+      "description": "Script Paper button on a blue field: Open the app in the wing and top bar.",
+      "html": "<div class=\"ds-on-blue\"><a class=\"ds-btn-paper\" href=\"#\">Open the app</a></div>",
+      "css": ".ds-on-blue { padding: 1.5rem; background: var(--blue, #2340c4); } .ds-btn-paper { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0 1.25rem; border: 1.5px solid var(--paper, #fbfbf8); border-radius: 0; background: var(--paper, #fbfbf8); color: var(--ink, #16181c); font-family: var(--font-sans, \"Archivo\", ui-sans-serif, system-ui, sans-serif); font-size: 0.9375rem; font-weight: 600; text-decoration: none; transition: background-color 0.2s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), transform 0.12s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-btn-paper:hover { background: #ffffff; } .ds-btn-paper:active { transform: translateY(1px); } .ds-btn-paper:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Ink-stroked paper button that inverts on hover; disabled state on Reserved Paper.",
+      "html": "<div class=\"ds-btn-row\"><button class=\"ds-btn-outline\" type=\"button\">Paste</button><button class=\"ds-btn-outline\" type=\"button\" disabled>Paste</button></div>",
+      "css": ".ds-btn-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; max-width: 30rem; } .ds-btn-outline { min-height: 3rem; padding: 0 0.75rem; border: 1.5px solid var(--ink, #16181c); border-radius: 0; background: var(--paper, #fbfbf8); color: var(--ink, #16181c); font-family: var(--font-sans, \"Archivo\", ui-sans-serif, system-ui, sans-serif); font-size: 0.9375rem; font-weight: 600; cursor: pointer; transition: background-color 0.15s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), color 0.15s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), transform 0.12s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-btn-outline:not(:disabled):hover { background: var(--ink, #16181c); color: var(--paper, #fbfbf8); } .ds-btn-outline:not(:disabled):active { transform: translateY(1px); } .ds-btn-outline:focus-visible { outline: 2px solid var(--blue, #2340c4); outline-offset: 3px; } .ds-btn-outline:disabled { cursor: not-allowed; background: var(--paper-2, #f0f1ec); border-color: var(--rule, #d2d5da); color: var(--rule-strong, #8a8e95); }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "chip",
+      "refersTo": "segmented",
+      "description": "Square segments in one ink frame; the active segment fills ink.",
+      "html": "<div class=\"ds-seg\" role=\"group\" aria-label=\"Dictation\"><button type=\"button\" class=\"active\" aria-pressed=\"true\">Auto</button><button type=\"button\" aria-pressed=\"false\">ES</button><button type=\"button\" aria-pressed=\"false\">EN</button></div>",
+      "css": ".ds-seg { display: inline-flex; border: 1.5px solid var(--ink, #16181c); border-radius: 0; } .ds-seg button { min-width: 3.25rem; min-height: 2.75rem; padding: 0 0.75rem; border: 0; border-left: 1.5px solid var(--ink, #16181c); border-radius: 0; background: var(--paper, #fbfbf8); color: var(--ink, #16181c); font-family: var(--font-sans, \"Archivo\", ui-sans-serif, system-ui, sans-serif); font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: background-color 0.15s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), color 0.15s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), transform 0.12s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-seg button:first-child { border-left: 0; } .ds-seg button:hover:not(.active) { background: var(--paper-2, #f0f1ec); } .ds-seg button.active { background: var(--ink, #16181c); color: var(--paper, #fbfbf8); } .ds-seg button:active { transform: translateY(1px); } .ds-seg button:focus-visible { outline: 2px solid var(--blue, #2340c4); outline-offset: 3px; }"
+    },
+    {
+      "name": "Toggle",
+      "kind": "custom",
+      "refersTo": "toggle",
+      "description": "Row toggle with a square box and a printed ON or OFF; Control Grey frame at rest, on fills the box blue and frames the row in ink.",
+      "html": "<div class=\"ds-toggles\"><button class=\"ds-toggle active\" type=\"button\" aria-pressed=\"true\"><span class=\"ds-toggle-box\" aria-hidden=\"true\"></span><span class=\"ds-toggle-label\">AI cleanup</span><span class=\"ds-toggle-state\">On</span></button><button class=\"ds-toggle\" type=\"button\" aria-pressed=\"false\"><span class=\"ds-toggle-box\" aria-hidden=\"true\"></span><span class=\"ds-toggle-label\">Auto Enter</span><span class=\"ds-toggle-state\">Off</span></button></div>",
+      "css": ".ds-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; max-width: 30rem; } .ds-toggle { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.625rem; min-height: 3rem; padding: 0 0.75rem; border: 1.5px solid var(--rule-strong, #8a8e95); border-radius: 0; background: var(--paper, #fbfbf8); color: var(--ink, #16181c); text-align: left; font-family: var(--font-sans, \"Archivo\", ui-sans-serif, system-ui, sans-serif); cursor: pointer; transition: border-color 0.15s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), transform 0.12s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-toggle:hover { border-color: var(--ink, #16181c); } .ds-toggle.active { border-color: var(--ink, #16181c); } .ds-toggle:active { transform: translateY(1px); } .ds-toggle:focus-visible { outline: 2px solid var(--blue, #2340c4); outline-offset: 3px; } .ds-toggle-box { width: 1rem; height: 1rem; border: 1.5px solid var(--graphite, #4f535a); background: var(--paper, #fbfbf8); transition: background-color 0.15s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), border-color 0.15s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-toggle.active .ds-toggle-box { border-color: var(--blue, #2340c4); background: var(--blue, #2340c4); } .ds-toggle-label { font-size: 0.875rem; font-weight: 600; line-height: 1.2; } .ds-toggle-state { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--graphite, #4f535a); } .ds-toggle.active .ds-toggle-state { color: var(--blue, #2340c4); }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input-text",
+      "description": "Square paper field under an uppercase label with a Control Grey frame; focus draws a doubled blue rule.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Send typed text</span><input class=\"ds-input\" type=\"text\" placeholder=\"Type something to send to the cursor\" /></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 0.625rem; max-width: 30rem; font-family: var(--font-sans, \"Archivo\", ui-sans-serif, system-ui, sans-serif); } .ds-field-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--graphite, #4f535a); } .ds-input { width: 100%; min-height: 3rem; padding: 0 0.875rem; border: 1.5px solid var(--rule-strong, #8a8e95); border-radius: 0; background: var(--paper, #fbfbf8); color: var(--ink, #16181c); font-family: var(--font-sans, \"Archivo\", ui-sans-serif, system-ui, sans-serif); font-size: 1rem; outline: none; -webkit-appearance: none; appearance: none; transition: border-color 0.15s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-input::placeholder { color: var(--graphite, #4f535a); } .ds-input:hover { border-color: var(--ink, #16181c); } .ds-input:focus, .ds-input:focus-visible { border-color: var(--blue, #2340c4); outline: 1.5px solid var(--blue, #2340c4); outline-offset: -3px; }"
+    },
+    {
+      "name": "Status Light",
+      "kind": "custom",
+      "refersTo": "status-light",
+      "description": "Connection status drawn straight on the blue bar: a square light (lit green, hollow lit red, filled lit red) beside a white state word.",
+      "html": "<div class=\"ds-bar\"><span class=\"ds-pill ok\"><span class=\"ds-dot\" aria-hidden=\"true\"></span>LAN · 42 ms</span><span class=\"ds-pill warn\"><span class=\"ds-dot\" aria-hidden=\"true\"></span>Scan the QR</span><span class=\"ds-pill err\"><span class=\"ds-dot\" aria-hidden=\"true\"></span>Disconnected</span></div>",
+      "css": ".ds-bar { display: flex; flex-wrap: wrap; gap: 0.625rem 1.25rem; padding: 0.5rem 1rem; background: var(--blue, #2340c4); } .ds-pill { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.25rem; border-radius: 0; background: transparent; color: #ffffff; font-family: var(--font-sans, \"Archivo\", ui-sans-serif, system-ui, sans-serif); font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; } .ds-dot { flex: none; width: 0.75rem; height: 0.75rem; border: 2px solid var(--blue-ink, #d4dcff); } .ds-pill.ok .ds-dot { background: var(--go-light, #5fe39a); border-color: var(--go-light, #5fe39a); } .ds-pill.warn .ds-dot { border-color: var(--stby-light, #ff8a70); } .ds-pill.err .ds-dot { background: var(--stby-light, #ff8a70); border-color: var(--stby-light, #ff8a70); }"
+    },
+    {
+      "name": "Push-to-Whisper",
+      "kind": "button",
+      "refersTo": "push-to-whisper",
+      "description": "The app's square cue button: blue at rest, standby red with a white STBY mark while held, a white GO mark for 1.2s after release, dashed reserved paper when not paired. The snippet shows STBY on press and GO on keyboard focus.",
+      "html": "<div class=\"ds-ptt-wrap\"><button class=\"ds-ptt\" type=\"button\"><span class=\"ds-ptt-cue\" aria-hidden=\"true\"><span class=\"ds-ptt-mark ds-ptt-stby\">Stby</span><span class=\"ds-ptt-mark ds-ptt-go\">Go</span></span><svg viewBox=\"0 0 24 24\" width=\"28\" height=\"28\" aria-hidden=\"true\"><rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\"></rect><path d=\"M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\"></path></svg><span class=\"ds-ptt-label\">Hold to whisper</span><span class=\"ds-ptt-meter\" aria-hidden=\"true\"><span></span></span></button><button class=\"ds-ptt\" type=\"button\" disabled><svg viewBox=\"0 0 24 24\" width=\"28\" height=\"28\" aria-hidden=\"true\"><rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\"></rect><path d=\"M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\"></path></svg><span class=\"ds-ptt-label\">Hold to whisper</span></button></div>",
+      "css": ".ds-ptt-wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; max-width: 36rem; } .ds-ptt { position: relative; min-height: 13rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.875rem; padding: 1.5rem; border: 1.5px solid var(--blue, #2340c4); border-radius: 0; background: var(--blue, #2340c4); color: #ffffff; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; transition: background-color 0.18s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), border-color 0.18s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), transform 0.12s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-ptt:not(:disabled):hover { background: var(--blue-deep, #1a3199); border-color: var(--blue-deep, #1a3199); } .ds-ptt:not(:disabled):active { background: var(--stby, #c9361d); border-color: var(--stby, #c9361d); transform: scale(0.985); } .ds-ptt:focus-visible { outline: 2px solid var(--ink, #16181c); outline-offset: 3px; } .ds-ptt-label { font-family: var(--font-script, \"Courier Prime\", \"Courier New\", ui-monospace, monospace); font-weight: 700; font-size: 1.625rem; line-height: 1.15; letter-spacing: -0.01em; text-align: center; } .ds-ptt-meter { position: absolute; left: 1.5rem; right: 1.5rem; bottom: 1.5rem; height: 0.375rem; background: rgba(255, 255, 255, 0.22); opacity: 0; transition: opacity 0.18s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-ptt-meter span { display: block; height: 100%; width: 60%; background: #ffffff; } .ds-ptt:not(:disabled):active .ds-ptt-meter { opacity: 1; } .ds-ptt-cue { position: absolute; top: 1rem; left: 1rem; display: flex; } .ds-ptt-mark { display: none; align-items: center; justify-content: center; min-width: 3.2em; height: 1.9em; padding: 0 0.5em; border: 1.5px solid #ffffff; font-family: var(--font-sans, \"Archivo\", ui-sans-serif, system-ui, sans-serif); font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1; color: #ffffff; } .ds-ptt:not(:disabled):active .ds-ptt-stby { display: inline-flex; } .ds-ptt:not(:disabled):focus-visible:not(:active) .ds-ptt-go { display: inline-flex; background: #ffffff; color: var(--blue, #2340c4); } .ds-ptt:disabled { cursor: not-allowed; background: var(--paper-2, #f0f1ec); border: 1.5px dashed var(--graphite, #4f535a); color: var(--graphite, #4f535a); }"
+    },
+    {
+      "name": "Cue Nav",
+      "kind": "nav",
+      "refersTo": "cue-nav",
+      "description": "The landing wing's ruled cue list on blue; the current section's Q number becomes a white block.",
+      "html": "<nav class=\"ds-cue-nav\" aria-label=\"Sections\"><ol><li><a href=\"#\" aria-current=\"location\"><span class=\"ds-cue-nav-q\">Q1</span><span>Start</span></a></li><li><a href=\"#\"><span class=\"ds-cue-nav-q\">Q2</span><span>How it works</span></a></li><li><a href=\"#\"><span class=\"ds-cue-nav-q\">Q3</span><span>Measurements</span></a></li></ol></nav>",
+      "css": ".ds-cue-nav { width: 14rem; padding: 1.5rem 1.75rem; background: var(--blue, #2340c4); font-family: var(--font-sans, \"Archivo\", ui-sans-serif, system-ui, sans-serif); } .ds-cue-nav ol { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--blue-rule, rgba(212, 220, 255, 0.32)); } .ds-cue-nav a { display: grid; grid-template-columns: 2.5rem 1fr; align-items: baseline; padding: 0.8rem 0; border-top: 1px solid var(--blue-rule, rgba(212, 220, 255, 0.32)); color: var(--blue-ink, #d4dcff); text-decoration: none; font-size: 0.9375rem; font-weight: 500; transition: color 0.2s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-cue-nav a:hover, .ds-cue-nav a[aria-current] { color: #ffffff; } .ds-cue-nav a:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; } .ds-cue-nav-q { justify-self: start; padding: 0.15rem 0.3rem; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; transition: background-color 0.2s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), color 0.2s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-cue-nav a[aria-current] .ds-cue-nav-q { background: #ffffff; color: var(--blue, #2340c4); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Prompt Book Under Worklight",
+    "overview": "Mumb is drawn as a stage manager's prompt book lit by backstage worklight. A saturated worklight blue owns the large fields (the landing's wing and closing field, the app's top bar, the push-to-whisper control), and one sheet of off-white script paper lies over it, ruled with hairlines and a cue margin. Text is graphite and near-black ink. The line that gets spoken, typed or measured (headline, install command, example dictation, transcript) is set in Courier Prime like a script; everything that explains or operates is set in Archivo. Red and green exist only as cue lights: square STBY and GO marks, and live connection or recording states.\n\nThe system is flat, square and ruled. There are no rounded corners anywhere (a global reset forces radius to zero), no shadows, no gradients and no glow. Depth comes from one move only: the paper sheet laid inset on the blue, with the blue closing field below it. Structure comes from 1px hairline rules; things you can touch or that hold a value carry a heavier 1.5px stroke. Density is calm on the landing (6rem scene padding, a 60rem script column) and compact in the app (a single 32rem column of hairline-divided sections sized for one thumb).\n\nThis world replaced an earlier dark, rounded, glowing developer-tool look, and that look is the confirmed anti-reference: a dark page with a glowing accent, a centred headline and a row of equal rounded cards.",
+    "keyCharacteristics": [
+      "Worklight blue fields with one ruled paper sheet laid over them.",
+      "Courier Prime for the script line, Archivo for prose and controls.",
+      "Square everything, enforced globally; 1px rules for structure, 1.5px strokes for objects.",
+      "Cue marks in the margin flip from STBY to GO as each scene arrives.",
+      "Red and green only as cue lights, and every state is named in text.",
+      "No shadows; the only depth is the paper sheet inset on blue."
+    ],
+    "rules": [
+      {
+        "name": "The Worklight Rule",
+        "body": "Blue is a field, never a glow. It fills whole regions and primary controls, and on paper it is limited to a handful of marks that say \"this is the line\" or \"this is the action\". It never appears as a gradient, a tint wash, a halo or a shadow.",
+        "section": "colors"
+      },
+      {
+        "name": "The Cue Light Rule",
+        "body": "Standby Red and Go Green appear only inside square cue marks and live states (connection, recording, copied, available). They are never decoration, section color or illustration. On the blue field they switch to Lit Standby and Lit Go; on a field already filled with a cue color or with blue (the push-to-whisper control), cue marks are drawn in Lamp White.",
+        "section": "colors"
+      },
+      {
+        "name": "The Named State Rule",
+        "body": "Color never carries state alone. Every cue mark carries its word (STBY or GO in English, PREV or VA in Spanish), the status light carries a state word beside its square, toggles print ON or OFF, and hollow versus filled squares repeat the state in shape.",
+        "section": "colors"
+      },
+      {
+        "name": "The Control Frame Rule",
+        "body": "Anything people press or type into is framed at 3:1 or better against its ground: Control Grey at rest, Prompt Ink when on or active, Worklight Blue on focus. Ruling Grey is for structure and passive frames only.",
+        "section": "colors"
+      },
+      {
+        "name": "The Script Line Rule",
+        "body": "Courier Prime sets only the line: what is said, typed, dictated, logged or measured (headlines, the command, transcripts, example dictation, the log, prices, dB values, the wordmark). The push-to-whisper label is the one control whose label is a script line. Explanatory prose, form labels and ordinary buttons are always Archivo.",
+        "section": "typography"
+      },
+      {
+        "name": "The Caps Are Cues Rule",
+        "body": "Uppercase is reserved for small Archivo 700 labels (0.6875 to 0.8125rem, 0.06 to 0.08em tracking) that name a cue, a status, a term or a field. Labels are authored in sentence case and uppercased by CSS, so translations stay intact. Caps never sit above a headline as a kicker.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Every number that is counted or compared (Q numbers, step numbers, dB values, the price, the round-trip time in the status light) uses tabular figures. Spanish copy uses decimal commas (29,9 dB, 0,3 s), and negative readings use the true minus sign (−120 dB).",
+        "section": "typography"
+      },
+      {
+        "name": "The Paper on Light Rule",
+        "body": "The only depth device is the inset paper sheet on blue. If a surface seems to need a shadow to separate it, give it a 1.5px Prompt Ink stroke or move it onto the other material; never add a second inset or offset layer.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Square Corner Rule",
+        "body": "Radius is zero everywhere, without exception. This is a user-stated brand constraint and it is enforced globally in code; do not add a radius token or override it.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Dashed Means Not Yet Rule",
+        "body": "A dashed stroke on Reserved Paper is the system's single sign for planned or not available. Dashed strokes are never decorative.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** let Worklight Blue fill whole regions (wing, bar, closing field, the push-to-whisper block) and keep it to a few marks on paper.",
+      "**Do** set the spoken, typed, logged or measured line in Courier Prime 700 and everything that explains or operates in Archivo.",
+      "**Do** rule structure with 1px hairlines, contain objects with 1.5px strokes, and close every ruled list with a bottom hairline.",
+      "**Do** keep Standby Red and Go Green inside cue marks and live states, switch to Lit Standby and Lit Go on the blue field, and always pair them with a word.",
+      "**Do** frame controls people press or type into with Control Grey at rest (3:1 on paper), and keep Ruling Grey for structure.",
+      "**Do** mark planned or unavailable things with a 1.5px dashed Graphite stroke on Reserved Paper.",
+      "**Do** size every touch target, including language links, at 2.75rem tall or more, and primary buttons, toggles and inputs at 3rem.",
+      "**Do** use the 2px Worklight Blue focus ring offset 3px, switching to white on blue fields.",
+      "**Do** use tabular figures for counted or compared numbers, and decimal commas in Spanish."
+    ],
+    "donts": [
+      "**Don't** round any corner. Radius is zero everywhere and enforced globally.",
+      "**Don't** add shadows, glows, blurs, gradients or a second inset layer; depth is only the paper sheet inset on blue.",
+      "**Don't** return to the dark developer-tool look: a dark page, a glowing accent, a centred headline and a row of equal rounded cards.",
+      "**Don't** use Standby Red or Go Green as decoration, section color or illustration.",
+      "**Don't** communicate a state by color alone.",
+      "**Don't** set explanatory prose, form labels or ordinary buttons in Courier Prime, and don't put an uppercase kicker above a headline.",
+      "**Don't** use em dashes in any copy; the build uses periods, colons, commas and the middle dot.",
+      "**Don't** introduce a second accent hue; the palette is one blue, two papers, ink, graphite, two rule greys and the cue pair with its lit variants."
+    ]
+  }
+}

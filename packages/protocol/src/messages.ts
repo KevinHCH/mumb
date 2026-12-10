@@ -16,7 +16,7 @@ export interface QrPairingData {
 
 /**
  * Outer WebSocket frames routed between Mobile <-> Relay/Daemon.
- * The relay only reads `type`, `hostId`, and `deviceId` — never `payload`.
+ * The relay only reads `type`, `hostId`, and `deviceId`, never `payload`.
  */
 export type WireMessage =
   | {

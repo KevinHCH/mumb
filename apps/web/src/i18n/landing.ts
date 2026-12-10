@@ -1,0 +1,239 @@
+export type Lang = "en" | "es";
+
+/** The install command shown on the landing. Change it here only. */
+export const INSTALL_COMMAND = "bunx mumb";
+
+export const landing = {
+  en: {
+    meta: {
+      title: "Mumb · Whisper into your phone, the text lands at your cursor",
+      description:
+        "Mumb turns your phone into a private whisper microphone for your computer. Audio is encrypted on the phone, transcribed locally with whisper.cpp and pasted at your cursor.",
+    },
+    nav: {
+      label: "Sections",
+      start: "Start",
+      how: "How it works",
+      measurements: "Measurements",
+      privacy: "What runs where",
+      plans: "Plans",
+      openApp: "Open the app",
+      language: "Language",
+    },
+    cue: { stby: "Stby", go: "Go" },
+    hero: {
+      line1: "Whisper into your phone.",
+      line2: "The text lands at your cursor.",
+      sub: "Mumb turns your phone into a private microphone for your computer. Hold the button, whisper, and the words are pasted wherever your cursor is: Claude Code, Codex, Gemini CLI, Slack, any app. Your earbuds keep playing music.",
+      commandLabel: "Run this on your computer",
+      copy: "Copy",
+      copied: "Copied",
+      thenBefore: "Then open",
+      thenAfter: "on your phone and scan the QR.",
+      exampleLabel: "Example, at the cursor",
+      examples: [
+        "add a retry when the relay drops the socket",
+        "rename the pairing token to session key and update the tests",
+        "sounds good, ship it after lunch",
+      ],
+    },
+    how: {
+      title: "Set it up once. Then just whisper.",
+      steps: [
+        {
+          title: "Run mumb on your computer",
+          body: "It starts a background daemon with no window and no Dock icon, and prints a QR code in the terminal.",
+        },
+        {
+          title: "Scan the QR with your phone",
+          body: "Your phone and your computer exchange keys (ECDH P-256). From then on, audio is encrypted with AES-256-GCM before it leaves the phone.",
+        },
+        {
+          title: "Hold and whisper",
+          body: "Hold the phone about 3 cm from your mouth and keep the button pressed, like a voice note. Release, and the text is pasted at your cursor, with Enter if you want it.",
+        },
+      ],
+    },
+    measurements: {
+      title: "Earbuds are for listening. The phone is for whispering.",
+      body: "In call mode, Bluetooth earbuds switch to a narrow band and their noise gate cuts quiet speech. The phone's own microphone, held close, keeps the whisper.",
+      caption: "Whisper signal-to-noise ratio from our own recordings. Higher is clearer.",
+      gated: "Gated",
+      rows: [
+        { label: "Bluetooth earbuds (call mode, noise gate)", value: null, note: "−120 dB" },
+        { label: "3.5 mm inline mic", value: 1.4 },
+        { label: "MacBook Pro mic array", value: 17.8 },
+        { label: "Phone mic with Mumb whisper DSP", value: 29.9, highlight: true },
+      ],
+    },
+    privacy: {
+      title: "Your audio is only readable on your own computer.",
+      rows: [
+        {
+          term: "Phone",
+          text: "Records raw audio with the browser's noise suppression turned off, so whispers are not gated, then encrypts it.",
+        },
+        {
+          term: "Network",
+          text: "Goes direct over your LAN or Tailscale. On café Wi-Fi or 4G it passes through a relay that only sees encrypted frames.",
+        },
+        {
+          term: "Computer",
+          text: "Decrypts, filters for whispered speech (180 Hz high-pass, 1.2 to 5.5 kHz lift), transcribes with whisper.cpp on Metal in about 0.3 s, and pastes at the cursor. Your clipboard is restored afterwards.",
+        },
+        {
+          term: "Optional",
+          text: "A local Qwen2.5 1.5B model removes filler words. Auto Enter sends the line for you.",
+        },
+      ],
+    },
+    plans: {
+      title: "Free on your own machine. Pro is planned.",
+      free: {
+        name: "Open source",
+        price: "$0",
+        status: "Available now",
+        items: [
+          "Local transcription with whisper.cpp on Metal",
+          "Whisper DSP and optional local cleanup",
+          "Direct LAN or Tailscale connection",
+          "Self-hostable Cloudflare relay",
+        ],
+        cta: "Get the command",
+      },
+      pro: {
+        name: "Pro",
+        status: "Planned",
+        note: "Not available yet. No price set.",
+        items: [
+          "Managed transcription for older laptops",
+          "Switch between several computers",
+          "Native iOS and Android app with a hardware button",
+        ],
+      },
+    },
+    close: {
+      title: "Your next prompt can be a whisper.",
+      openApp: "Open the app on your phone",
+    },
+    footer: {
+      tagline: "Private whisper dictation from your phone to your cursor.",
+    },
+  },
+  es: {
+    meta: {
+      title: "Mumb · Susurra al móvil, el texto aparece en tu cursor",
+      description:
+        "Mumb convierte tu móvil en un micrófono privado para susurrar a tu ordenador. El audio se cifra en el móvil, se transcribe en local con whisper.cpp y se pega en tu cursor.",
+    },
+    nav: {
+      label: "Secciones",
+      start: "Inicio",
+      how: "Cómo funciona",
+      measurements: "Mediciones",
+      privacy: "Qué corre dónde",
+      plans: "Planes",
+      openApp: "Abrir la app",
+      language: "Idioma",
+    },
+    cue: { stby: "Prev", go: "Va" },
+    hero: {
+      line1: "Susurra al móvil.",
+      line2: "El texto aparece en tu cursor.",
+      sub: "Mumb convierte tu móvil en un micrófono privado para tu ordenador. Mantén el botón, susurra y las palabras se pegan donde esté tu cursor: Claude Code, Codex, Gemini CLI, Slack, cualquier app. Tus auriculares siguen con la música.",
+      commandLabel: "Ejecuta esto en tu ordenador",
+      copy: "Copiar",
+      copied: "Copiado",
+      thenBefore: "Después abre",
+      thenAfter: "en el móvil y escanea el QR.",
+      exampleLabel: "Ejemplo, en el cursor",
+      examples: [
+        "añade un reintento cuando el relay corte el socket",
+        "renombra el token de emparejamiento a clave de sesión y actualiza los tests",
+        "me parece bien, lo publicamos después de comer",
+      ],
+    },
+    how: {
+      title: "Se configura una vez. Después, solo susurra.",
+      steps: [
+        {
+          title: "Ejecuta mumb en tu ordenador",
+          body: "Arranca un servicio en segundo plano, sin ventana ni icono en el Dock, y muestra un código QR en la terminal.",
+        },
+        {
+          title: "Escanea el QR con el móvil",
+          body: "El móvil y el ordenador intercambian claves (ECDH P-256). A partir de ahí, el audio se cifra con AES-256-GCM antes de salir del móvil.",
+        },
+        {
+          title: "Mantén y susurra",
+          body: "Acerca el móvil a unos 3 cm de la boca y mantén el botón, como una nota de voz. Al soltar, el texto se pega en tu cursor, con Enter si lo quieres.",
+        },
+      ],
+    },
+    measurements: {
+      title: "Los auriculares son para escuchar. El móvil, para susurrar.",
+      body: "En modo llamada, los auriculares Bluetooth pasan a una banda estrecha y su puerta de ruido corta la voz baja. El micrófono del propio móvil, cerca de la boca, conserva el susurro.",
+      caption: "Relación señal/ruido de un susurro en nuestras propias grabaciones. Más alto es más claro.",
+      gated: "Cortado",
+      rows: [
+        { label: "Auriculares Bluetooth (modo llamada, puerta de ruido)", value: null, note: "−120 dB" },
+        { label: "Micro de cable de 3,5 mm", value: 1.4 },
+        { label: "Micrófonos del MacBook Pro", value: 17.8 },
+        { label: "Micro del móvil con el DSP de Mumb", value: 29.9, highlight: true },
+      ],
+    },
+    privacy: {
+      title: "Tu audio solo se puede leer en tu propio ordenador.",
+      rows: [
+        {
+          term: "Móvil",
+          text: "Graba el audio en bruto con la supresión de ruido del navegador desactivada, para que no se corten los susurros, y lo cifra.",
+        },
+        {
+          term: "Red",
+          text: "Va directo por tu red local o Tailscale. En el Wi-Fi de un café o con 4G pasa por un relay que solo ve tramas cifradas.",
+        },
+        {
+          term: "Ordenador",
+          text: "Descifra, filtra para voz susurrada (paso alto a 180 Hz, realce de 1,2 a 5,5 kHz), transcribe con whisper.cpp en Metal en unos 0,3 s y pega en el cursor. Después restaura tu portapapeles.",
+        },
+        {
+          term: "Opcional",
+          text: "Un modelo local Qwen2.5 1.5B quita las muletillas. Enter automático envía la línea por ti.",
+        },
+      ],
+    },
+    plans: {
+      title: "Gratis en tu propio equipo. Pro está en camino.",
+      free: {
+        name: "Código abierto",
+        price: "0 $",
+        status: "Disponible",
+        items: [
+          "Transcripción local con whisper.cpp en Metal",
+          "DSP para susurros y limpieza local opcional",
+          "Conexión directa por red local o Tailscale",
+          "Relay de Cloudflare que puedes alojar tú",
+        ],
+        cta: "Ver el comando",
+      },
+      pro: {
+        name: "Pro",
+        status: "Previsto",
+        note: "Aún no disponible. Sin precio.",
+        items: [
+          "Transcripción gestionada para portátiles antiguos",
+          "Cambiar entre varios ordenadores",
+          "App nativa para iOS y Android con botón físico",
+        ],
+      },
+    },
+    close: {
+      title: "Tu próximo prompt puede ser un susurro.",
+      openApp: "Abre la app en el móvil",
+    },
+    footer: {
+      tagline: "Dictado privado por susurros, del móvil a tu cursor.",
+    },
+  },
+} as const;

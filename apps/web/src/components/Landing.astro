@@ -1,0 +1,1128 @@
+---
+import Base from "../layouts/Base.astro";
+import { INSTALL_COMMAND, landing, type Lang } from "../i18n/landing";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const c = landing[lang];
+const site = "https://mumb.sh";
+const home = lang === "en" ? "/" : "/es/";
+const maxSnr = 29.9;
+
+const scenes = [
+  { id: "start", q: 1, label: c.nav.start },
+  { id: "how", q: 2, label: c.nav.how },
+  { id: "measurements", q: 3, label: c.nav.measurements },
+  { id: "privacy", q: 4, label: c.nav.privacy },
+  { id: "plans", q: 5, label: c.nav.plans },
+];
+---
+
+<Base
+  title={c.meta.title}
+  description={c.meta.description}
+  lang={lang}
+  alternates={[
+    { lang: "en", href: `${site}/` },
+    { lang: "es", href: `${site}/es/` },
+    { lang: "x-default", href: `${site}/` },
+  ]}
+>
+  <div class="book">
+    <header class="wing on-blue">
+      <a class="wordmark" href={home}>Mumb</a>
+
+      <nav class="cue-nav" aria-label={c.nav.label}>
+        <ol>
+          {
+            scenes.map((s) => (
+              <li>
+                <a href={`#${s.id}`} data-nav={s.id}>
+                  <span class="cue-nav-q tabular">Q{s.q}</span>
+                  <span>{s.label}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+      </nav>
+
+      <div class="wing-actions">
+        <a class="btn btn-paper" href="/app">{c.nav.openApp}</a>
+        <div class="lang-switch" role="group" aria-label={c.nav.language}>
+          <a href="/" hreflang="en" lang="en" aria-current={lang === "en" ? "page" : undefined}>EN</a>
+          <a href="/es/" hreflang="es" lang="es" aria-current={lang === "es" ? "page" : undefined}>ES</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="stage">
+    <main class="sheet">
+      <section id="start" class="scene hero" data-scene>
+        <div class="script">
+          <div class="cue-row">
+            <span class="cue-aside" aria-hidden="true">
+              <span class="q tabular">Q1</span>
+              <span class="cue-mark" data-state="stby">{c.cue.stby}</span>
+            </span>
+            <h1>
+              <span class="h1-line">{c.hero.line1}</span>{" "}<span class="h1-line landed">{c.hero.line2}</span>
+            </h1>
+          </div>
+
+          <p class="lede">{c.hero.sub}</p>
+
+          <div class="cue-row go-row">
+            <span class="cue-aside" aria-hidden="true">
+              <span class="cue-mark" data-state="go">{c.cue.go}</span>
+            </span>
+            <div class="command">
+              <span class="command-prompt" aria-hidden="true">$</span>
+              <code class="command-text">{INSTALL_COMMAND}</code>
+              <button
+                class="command-copy"
+                type="button"
+                data-copy={INSTALL_COMMAND}
+                data-copied={c.hero.copied}
+                data-copy-label={c.hero.copy}
+              >
+                {c.hero.copy}
+              </button>
+            </div>
+          </div>
+          <p class="then">
+            {c.hero.commandLabel}. {c.hero.thenBefore}{" "}<a href="/app">mumb.sh/app</a>{" "}{c.hero.thenAfter}
+          </p>
+          <span class="visually-hidden" aria-live="polite" data-copy-status></span>
+
+          <figure class="example">
+            <figcaption>{c.hero.exampleLabel}</figcaption>
+            <div class="example-line">
+              <span class="example-prompt" aria-hidden="true">&rsaquo;</span>
+              <span class="example-text" data-examples={JSON.stringify(c.hero.examples)}>{c.hero.examples[0]}</span><span
+                class="caret"
+                aria-hidden="true"></span>
+            </div>
+          </figure>
+        </div>
+      </section>
+
+      <section id="how" class="scene" data-scene>
+        <div class="script">
+          <div class="cue-row">
+            <span class="cue-aside" aria-hidden="true">
+              <span class="q tabular">Q2</span>
+              <span class="cue-mark" data-state="stby" data-cue data-go={c.cue.go}>{c.cue.stby}</span>
+            </span>
+            <h2>{c.how.title}</h2>
+          </div>
+          <ol class="steps">
+            {
+              c.how.steps.map((step, i) => (
+                <li>
+                  <span class="step-n tabular" aria-hidden="true">{i + 1}</span>
+                  <div>
+                    <h3>{step.title}</h3>
+                    <p>{step.body}</p>
+                  </div>
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+      </section>
+
+      <section id="measurements" class="scene" data-scene>
+        <div class="script">
+          <div class="cue-row">
+            <span class="cue-aside" aria-hidden="true">
+              <span class="q tabular">Q3</span>
+              <span class="cue-mark" data-state="stby" data-cue data-go={c.cue.go}>{c.cue.stby}</span>
+            </span>
+            <h2>{c.measurements.title}</h2>
+          </div>
+          <p class="body">{c.measurements.body}</p>
+          <ul class="bars">
+            {
+              c.measurements.rows.map((row) => (
+                <li class:list={["bar-row", { highlight: "highlight" in row && row.highlight }]}>
+                  <span class="bar-label">{row.label}</span>
+                  <span class="bar-track" aria-hidden="true">
+                    {row.value !== null && (
+                      <span class="bar-fill" style={`--w: ${((row.value / maxSnr) * 100).toFixed(1)}%`} />
+                    )}
+                  </span>
+                  <span class="bar-value tabular">
+                    {row.value === null ? (
+                      <>
+                        {c.measurements.gated}
+                        <span class="bar-note">{"note" in row ? row.note : ""}</span>
+                      </>
+                    ) : (
+                      `${lang === "es" ? String(row.value).replace(".", ",") : row.value} dB`
+                    )}
+                  </span>
+                </li>
+              ))
+            }
+          </ul>
+          <p class="caption">{c.measurements.caption}</p>
+        </div>
+      </section>
+
+      <section id="privacy" class="scene" data-scene>
+        <div class="script">
+          <div class="cue-row">
+            <span class="cue-aside" aria-hidden="true">
+              <span class="q tabular">Q4</span>
+              <span class="cue-mark" data-state="stby" data-cue data-go={c.cue.go}>{c.cue.stby}</span>
+            </span>
+            <h2>{c.privacy.title}</h2>
+          </div>
+          <dl class="spec">
+            {
+              c.privacy.rows.map((row) => (
+                <div class="spec-row">
+                  <dt>{row.term}</dt>
+                  <dd>{row.text}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+      </section>
+
+      <section id="plans" class="scene" data-scene>
+        <div class="script">
+          <div class="cue-row">
+            <span class="cue-aside" aria-hidden="true">
+              <span class="q tabular">Q5</span>
+              <span class="cue-mark" data-state="stby" data-cue data-go={c.cue.go}>{c.cue.stby}</span>
+            </span>
+            <h2>{c.plans.title}</h2>
+          </div>
+          <div class="plans">
+            <article class="plan">
+              <header class="plan-head">
+                <h3>{c.plans.free.name}</h3>
+                <span class="plan-status go">{c.plans.free.status}</span>
+              </header>
+              <p class="plan-price tabular">{c.plans.free.price}</p>
+              <ul class="plan-list">
+                {c.plans.free.items.map((item) => <li>{item}</li>)}
+              </ul>
+              <a class="btn btn-blue" href="#start">{c.plans.free.cta}</a>
+            </article>
+            <article class="plan reserved">
+              <header class="plan-head">
+                <h3>{c.plans.pro.name}</h3>
+                <span class="plan-status">{c.plans.pro.status}</span>
+              </header>
+              <p class="plan-note">{c.plans.pro.note}</p>
+              <ul class="plan-list">
+                {c.plans.pro.items.map((item) => <li>{item}</li>)}
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+      <section class="close on-blue">
+        <div class="close-inner">
+          <h2>{c.close.title}</h2>
+          <div class="command command-on-blue">
+            <span class="command-prompt" aria-hidden="true">$</span>
+            <code class="command-text">{INSTALL_COMMAND}</code>
+            <button
+              class="command-copy"
+              type="button"
+              data-copy={INSTALL_COMMAND}
+              data-copied={c.hero.copied}
+              data-copy-label={c.hero.copy}
+            >
+              {c.hero.copy}
+            </button>
+          </div>
+          <a class="close-link" href="/app">{c.close.openApp}</a>
+        </div>
+        <footer class="footer">
+          <p><span class="footer-name">Mumb</span> {c.footer.tagline}</p>
+          <div class="lang-switch" role="group" aria-label={c.nav.language}>
+            <a href="/" hreflang="en" lang="en" aria-current={lang === "en" ? "page" : undefined}>English</a>
+            <a href="/es/" hreflang="es" lang="es" aria-current={lang === "es" ? "page" : undefined}>Español</a>
+          </div>
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // Copy the install command.
+    const status = document.querySelector<HTMLElement>("[data-copy-status]");
+    document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((btn) => {
+      let timer = 0;
+      btn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(btn.dataset.copy ?? "");
+        } catch {
+          return;
+        }
+        btn.textContent = btn.dataset.copied ?? "";
+        btn.classList.add("copied");
+        if (status) status.textContent = btn.dataset.copied ?? "";
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          btn.textContent = btn.dataset.copyLabel ?? "";
+          btn.classList.remove("copied");
+        }, 1800);
+      });
+    });
+
+    // Cues fire as each scene arrives: STBY turns to GO.
+    const marks = document.querySelectorAll<HTMLElement>("[data-cue]");
+    const navLinks = document.querySelectorAll<HTMLAnchorElement>("[data-nav]");
+    if ("IntersectionObserver" in window) {
+      const cueObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            const mark = entry.target as HTMLElement;
+            mark.dataset.state = "go";
+            mark.textContent = mark.dataset.go ?? mark.textContent;
+            cueObserver.unobserve(mark);
+          }
+        },
+        { rootMargin: "0px 0px -30% 0px" },
+      );
+      marks.forEach((m) => cueObserver.observe(m));
+
+      const navObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            const id = (entry.target as HTMLElement).id;
+            navLinks.forEach((link) => {
+              if (link.dataset.nav === id) link.setAttribute("aria-current", "location");
+              else link.removeAttribute("aria-current");
+            });
+          }
+        },
+        { rootMargin: "-45% 0px -50% 0px" },
+      );
+      document.querySelectorAll<HTMLElement>("[data-scene]").forEach((s) => navObserver.observe(s));
+    }
+
+    // The example line: dictated text typing at a caret.
+    const exampleEl = document.querySelector<HTMLElement>("[data-examples]");
+    if (exampleEl && !reduceMotion) {
+      const examples: string[] = JSON.parse(exampleEl.dataset.examples ?? "[]");
+      const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+      let index = 0;
+      const run = async () => {
+        await wait(2600);
+        for (;;) {
+          const current = exampleEl.textContent ?? "";
+          for (let n = current.length; n >= 0; n -= 3) {
+            exampleEl.textContent = current.slice(0, Math.max(0, n));
+            await wait(14);
+          }
+          index = (index + 1) % examples.length;
+          const next = examples[index] ?? "";
+          await wait(380);
+          for (let n = 1; n <= next.length; n++) {
+            exampleEl.textContent = next.slice(0, n);
+            await wait(next[n - 1] === " " ? 70 : 34);
+          }
+          await wait(2600);
+        }
+      };
+      void run();
+    }
+  </script>
+
+  <style>
+    .book {
+      --wing-w: 17.5rem;
+      --margin-w: 8rem;
+      --gutter: 2.75rem;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      grid-template-columns: var(--wing-w) minmax(0, 76rem) minmax(0, 1fr);
+      background: var(--blue);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      :global(html) {
+        scroll-behavior: smooth;
+      }
+    }
+
+    /* Wing: the prompt corner under worklight. */
+    .wing {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5rem;
+      padding: 2rem 1.75rem 1.75rem;
+      background: var(--blue);
+      color: #ffffff;
+    }
+    .wordmark {
+      font-family: var(--font-script);
+      font-weight: 700;
+      font-size: 2rem;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      color: #ffffff;
+      text-decoration: none;
+    }
+    .cue-nav {
+      flex: 1;
+    }
+    .cue-nav ol {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-bottom: 1px solid var(--blue-rule);
+    }
+    .cue-nav a {
+      display: grid;
+      grid-template-columns: 2.5rem 1fr;
+      align-items: baseline;
+      padding: 0.8rem 0;
+      border-top: 1px solid var(--blue-rule);
+      color: var(--blue-ink);
+      text-decoration: none;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      transition: color 0.2s var(--ease-out);
+    }
+    .cue-nav a:hover,
+    .cue-nav a[aria-current] {
+      color: #ffffff;
+    }
+    .cue-nav a[aria-current] .cue-nav-q {
+      background: #ffffff;
+      color: var(--blue);
+    }
+    .cue-nav-q {
+      justify-self: start;
+      padding: 0.15rem 0.3rem;
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      transition:
+        background-color 0.2s var(--ease-out),
+        color 0.2s var(--ease-out);
+    }
+    .wing-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+    .lang-switch {
+      display: flex;
+      gap: 1rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+    }
+    .lang-switch a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+      min-width: 2rem;
+      color: var(--blue-ink);
+      text-decoration: none;
+    }
+    .lang-switch a:hover {
+      color: #ffffff;
+    }
+    .lang-switch a[aria-current] {
+      color: #ffffff;
+      text-decoration: underline;
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 0.3em;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 3rem;
+      padding: 0 1.25rem;
+      border: 1.5px solid transparent;
+      font-family: var(--font-sans);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition:
+        background-color 0.2s var(--ease-out),
+        color 0.2s var(--ease-out),
+        transform 0.12s var(--ease-out);
+    }
+    .btn:active {
+      transform: translateY(1px);
+    }
+    .btn-paper {
+      background: var(--paper);
+      color: var(--ink);
+      border-color: var(--paper);
+    }
+    .btn-paper:hover {
+      background: #ffffff;
+    }
+    .btn-blue {
+      background: var(--blue);
+      color: #ffffff;
+      border-color: var(--blue);
+    }
+    .btn-blue:hover {
+      background: var(--blue-deep);
+      border-color: var(--blue-deep);
+    }
+
+    /* The sheet: one ruled page laid on the worklight blue. */
+    .stage {
+      min-width: 0;
+    }
+    .sheet {
+      background: var(--paper);
+      min-width: 0;
+      margin: 1.5rem clamp(1.5rem, 3vw, 3rem) 0 0;
+    }
+    .scene {
+      position: relative;
+      padding-left: var(--margin-w);
+      border-top: 1px solid var(--rule);
+      scroll-margin-top: 0;
+    }
+    .scene::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--margin-w);
+      border-left: 1px solid var(--rule);
+    }
+    .hero {
+      border-top: 0;
+    }
+    .script {
+      padding: 6rem var(--gutter) 6.5rem;
+      max-width: 60rem;
+    }
+    .hero .script {
+      padding-top: 5.5rem;
+      padding-bottom: 5.5rem;
+    }
+
+    .cue-row {
+      position: relative;
+    }
+    .cue-aside {
+      position: absolute;
+      top: 0.35em;
+      right: 100%;
+      width: calc(var(--margin-w) - 1.25rem + var(--gutter));
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--graphite);
+    }
+    .cue-aside::after {
+      content: "";
+      flex: 1;
+      min-width: 0.75rem;
+      border-top: 1px solid var(--rule);
+      margin-right: 0.75rem;
+    }
+    .go-row .cue-aside {
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    .go-row .cue-aside::after {
+      border-top-color: var(--go);
+      margin-right: 0;
+    }
+    .q {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--graphite);
+    }
+
+    h1 {
+      font-family: var(--font-script);
+      font-weight: 700;
+      font-size: clamp(2.25rem, 1.05rem + 3.2vw, 3.875rem);
+      line-height: 1.06;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+    .h1-line {
+      display: block;
+      text-wrap: balance;
+    }
+    .landed {
+      color: var(--blue);
+    }
+    .lede {
+      margin-top: 1.75rem;
+      max-width: 38em;
+      font-size: 1.1875rem;
+      line-height: 1.55;
+      color: var(--graphite);
+    }
+
+    .go-row {
+      margin-top: 2.5rem;
+      max-width: 34rem;
+    }
+    .command {
+      display: flex;
+      align-items: stretch;
+      min-height: 3.75rem;
+      border: 1.5px solid var(--ink);
+      background: var(--paper);
+    }
+    .command-prompt {
+      display: flex;
+      align-items: center;
+      padding-left: 1.125rem;
+      font-family: var(--font-script);
+      font-size: 1.25rem;
+      color: var(--graphite);
+    }
+    .command-text {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      padding: 0 0.75rem;
+      font-family: var(--font-script);
+      font-weight: 700;
+      font-size: 1.375rem;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow-x: auto;
+    }
+    .command-copy {
+      min-width: 6.5rem;
+      padding: 0 1.25rem;
+      border: 0;
+      border-left: 1.5px solid var(--ink);
+      background: var(--blue);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      transition: background-color 0.2s var(--ease-out);
+    }
+    .command-copy:hover {
+      background: var(--blue-deep);
+    }
+    .command-copy.copied {
+      background: var(--go);
+    }
+    .then {
+      margin-top: 1rem;
+      font-size: 0.9375rem;
+      line-height: 1.5;
+      color: var(--graphite);
+    }
+    .then a {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .then a:hover {
+      color: var(--blue);
+    }
+
+    .example {
+      margin: 2.75rem 0 0;
+      max-width: 42rem;
+      border-top: 1px solid var(--rule);
+      padding-top: 1rem;
+    }
+    .example figcaption {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--graphite);
+    }
+    .example-line {
+      margin-top: 0.75rem;
+      min-height: 1.6em;
+      font-family: var(--font-script);
+      font-size: 1.125rem;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+    .example-prompt {
+      margin-right: 0.6rem;
+      color: var(--blue);
+      font-weight: 700;
+    }
+    .caret {
+      display: inline-block;
+      width: 0.6em;
+      height: 1.15em;
+      margin-left: 2px;
+      vertical-align: -0.2em;
+      background: var(--blue);
+      animation: blink 1.1s steps(1) infinite;
+    }
+    @keyframes blink {
+      50% {
+        opacity: 0;
+      }
+    }
+
+    /* Scenes */
+    h2 {
+      font-family: var(--font-script);
+      font-weight: 700;
+      font-size: clamp(1.75rem, 1.2rem + 1.5vw, 2.5rem);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      max-width: 22em;
+      color: var(--ink);
+    }
+    .body {
+      margin-top: 1.5rem;
+      max-width: 62ch;
+      font-size: 1.0625rem;
+      line-height: 1.6;
+      color: var(--graphite);
+    }
+
+    .steps {
+      list-style: none;
+      margin: 3rem 0 0;
+      padding: 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    .steps li {
+      display: grid;
+      grid-template-columns: 3.25rem minmax(0, 1fr);
+      gap: 1rem;
+      padding: 1.75rem 0;
+      border-top: 1px solid var(--rule);
+    }
+    .step-n {
+      display: grid;
+      place-items: center;
+      width: 2.25rem;
+      height: 2.25rem;
+      border: 1.5px solid var(--ink);
+      font-family: var(--font-script);
+      font-weight: 700;
+      font-size: 1.125rem;
+    }
+    .steps h3 {
+      font-size: 1.1875rem;
+      font-weight: 600;
+      line-height: 1.3;
+      padding-top: 0.3rem;
+    }
+    .steps p {
+      margin-top: 0.5rem;
+      max-width: 60ch;
+      font-size: 1.0625rem;
+      line-height: 1.6;
+      color: var(--graphite);
+    }
+
+    .bars {
+      list-style: none;
+      margin: 3rem 0 0;
+      padding: 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) 6.5rem;
+      align-items: center;
+      gap: 1.5rem;
+      padding: 1.1rem 0;
+      border-top: 1px solid var(--rule);
+      font-size: 0.9375rem;
+      color: var(--graphite);
+    }
+    .bar-row.highlight {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .bar-track {
+      position: relative;
+      height: 0.875rem;
+      border: 1px solid var(--rule);
+      background: var(--paper);
+    }
+    .bar-fill {
+      position: absolute;
+      inset: -1px auto -1px -1px;
+      width: var(--w);
+      background: var(--graphite);
+    }
+    .highlight .bar-fill {
+      background: var(--blue);
+    }
+    .bar-value {
+      text-align: right;
+      font-family: var(--font-script);
+      font-size: 1.0625rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .highlight .bar-value {
+      color: var(--blue);
+    }
+    .bar-note {
+      display: block;
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--graphite);
+    }
+    .caption {
+      margin-top: 1rem;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      color: var(--graphite);
+    }
+
+    .spec {
+      margin: 3rem 0 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    .spec-row {
+      display: grid;
+      grid-template-columns: 9rem minmax(0, 1fr);
+      gap: 1.5rem;
+      padding: 1.5rem 0;
+      border-top: 1px solid var(--rule);
+    }
+    .spec dt {
+      padding-top: 0.2rem;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+    .spec dd {
+      margin: 0;
+      max-width: 62ch;
+      font-size: 1.0625rem;
+      line-height: 1.6;
+      color: var(--graphite);
+    }
+
+    .plans {
+      margin-top: 3rem;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem;
+      align-items: stretch;
+    }
+    .plan {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      padding: 1.75rem;
+      border: 1.5px solid var(--ink);
+      background: var(--paper);
+    }
+    .plan.reserved {
+      border-style: dashed;
+      border-color: var(--graphite);
+      background: var(--paper-2);
+    }
+    .plan-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .plan h3 {
+      white-space: nowrap;
+      font-family: var(--font-script);
+      font-weight: 700;
+      font-size: 1.5rem;
+      letter-spacing: -0.01em;
+    }
+    .plan-status {
+      padding: 0.3rem 0.5rem;
+      border: 1.5px solid var(--graphite);
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--graphite);
+      white-space: nowrap;
+    }
+    .plan-status.go {
+      border-color: var(--go);
+      background: var(--go);
+      color: #ffffff;
+    }
+    .plan-price {
+      font-family: var(--font-script);
+      font-weight: 700;
+      font-size: 3rem;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+    .plan-note {
+      font-size: 1rem;
+      line-height: 1.5;
+      color: var(--graphite);
+    }
+    .plan-list {
+      list-style: none;
+      margin: 0 0 auto;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      font-size: 1rem;
+      line-height: 1.45;
+    }
+    .plan-list li {
+      display: grid;
+      grid-template-columns: 1.25rem minmax(0, 1fr);
+    }
+    .plan-list li::before {
+      content: "";
+      width: 0.45rem;
+      height: 0.45rem;
+      margin-top: 0.5em;
+      background: var(--blue);
+    }
+    .reserved .plan-list {
+      color: var(--graphite);
+    }
+    .reserved .plan-list li::before {
+      background: transparent;
+      border: 1.5px solid var(--graphite);
+    }
+    .plan .btn {
+      align-self: flex-start;
+    }
+
+    /* Close: the worklight field. */
+    .close {
+      background: var(--blue);
+      color: #ffffff;
+    }
+    .close-inner {
+      padding: 6rem var(--gutter) 5rem calc(var(--margin-w) + var(--gutter));
+      max-width: 68rem;
+    }
+    .close h2 {
+      color: #ffffff;
+      max-width: 16em;
+    }
+    .command-on-blue {
+      margin-top: 2.25rem;
+      max-width: 34rem;
+      border-color: var(--paper);
+    }
+    .command-on-blue .command-copy {
+      background: var(--ink);
+      border-left-color: var(--paper);
+    }
+    .command-on-blue .command-copy:hover {
+      background: var(--graphite);
+    }
+    .command-on-blue .command-copy.copied {
+      background: var(--go);
+    }
+    .close-link {
+      display: inline-block;
+      margin-top: 1.5rem;
+      font-weight: 600;
+      color: #ffffff;
+    }
+    .close-link:hover {
+      color: var(--blue-ink);
+    }
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem 2rem;
+      padding: 1.5rem var(--gutter) 2rem calc(var(--margin-w) + var(--gutter));
+      border-top: 1px solid var(--blue-rule);
+      font-size: 0.875rem;
+      color: var(--blue-ink);
+    }
+    .footer-name {
+      font-family: var(--font-script);
+      font-weight: 700;
+      color: #ffffff;
+      margin-right: 0.5rem;
+    }
+    .footer .lang-switch {
+      letter-spacing: 0;
+      font-weight: 500;
+    }
+
+    /* Tablet: the wing folds into a top bar. */
+    @media (max-width: 1023px) {
+      .book {
+        --margin-w: 6rem;
+        --gutter: 2rem;
+        grid-template-columns: minmax(0, 1fr);
+        background: var(--paper);
+      }
+      .sheet {
+        margin: 0;
+      }
+      .wing {
+        position: static;
+        height: auto;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.875rem 1.25rem;
+      }
+      .wordmark {
+        font-size: 1.625rem;
+      }
+      .cue-nav {
+        display: none;
+      }
+      .wing-actions {
+        flex-direction: row-reverse;
+        align-items: center;
+        gap: 1.25rem;
+      }
+      .wing .btn {
+        min-height: 2.75rem;
+        padding: 0 1rem;
+        font-size: 0.875rem;
+      }
+    }
+
+    /* Phone: a narrow cue rail with upright marks. */
+    @media (max-width: 639px) {
+      .book {
+        --margin-w: 2.5rem;
+        --gutter: 1.25rem;
+      }
+      .wing {
+        padding: 0.75rem 1rem;
+      }
+      .wing-actions {
+        gap: 0.875rem;
+      }
+      .script {
+        padding: 3.5rem var(--gutter) 4rem;
+      }
+      .hero .script {
+        padding-top: 2.75rem;
+        padding-bottom: 3.5rem;
+      }
+      .cue-aside {
+        top: 0;
+        width: var(--margin-w);
+        right: calc(100% + var(--gutter));
+        justify-content: center;
+      }
+      .cue-aside::after,
+      .cue-aside .q {
+        display: none;
+      }
+      .cue-aside .cue-mark {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        height: auto;
+        width: 1.9em;
+        min-width: 0;
+        padding: 0.6em 0;
+      }
+      .go-row .cue-aside {
+        top: 50%;
+        transform: translateY(-50%);
+      }
+      .lede {
+        font-size: 1.0625rem;
+        margin-top: 1.25rem;
+      }
+      .go-row {
+        margin-top: 2rem;
+      }
+      .command {
+        min-height: 3.5rem;
+      }
+      .command-prompt {
+        padding-left: 0.875rem;
+      }
+      .command-text {
+        font-size: 1.1875rem;
+        padding: 0 0.5rem;
+      }
+      .command-copy {
+        min-width: 5.25rem;
+        padding: 0 0.875rem;
+      }
+      .example-line {
+        font-size: 1rem;
+      }
+      .steps li {
+        grid-template-columns: 2.75rem minmax(0, 1fr);
+        gap: 0.75rem;
+      }
+      .bar-row {
+        grid-template-columns: minmax(0, 1fr) 5.5rem;
+        gap: 0.5rem 1rem;
+      }
+      .bar-label {
+        grid-column: 1 / -1;
+      }
+      .spec-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.4rem;
+      }
+      .plans {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .plan {
+        padding: 1.375rem;
+      }
+      .close-inner {
+        padding: 4rem var(--gutter) 3.5rem calc(var(--margin-w) + var(--gutter));
+      }
+      .footer {
+        padding: 1.25rem var(--gutter) 1.75rem calc(var(--margin-w) + var(--gutter));
+      }
+    }
+
+    @media (max-width: 380px) {
+      .wing .btn {
+        padding: 0 0.75rem;
+      }
+      .wing-actions .lang-switch {
+        gap: 0.625rem;
+      }
+    }
+  </style>
+</Base>

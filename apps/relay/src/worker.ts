@@ -20,7 +20,7 @@ const CORS_HEADERS: Record<string, string> = {
 
 /**
  * Durable Object using Cloudflare WebSocket Hibernation API.
- * One isolated RelayRoom per `hostId` — scales horizontally to millions of pairs
+ * One isolated RelayRoom per `hostId`, so it scales horizontally to millions of pairs
  * while paying ~0 compute during idle periods.
  *
  * Strictly zero-knowledge for E2EE mode: only inspects `type`, `hostId`, and `deviceId`,

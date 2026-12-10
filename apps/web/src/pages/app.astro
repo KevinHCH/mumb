@@ -2,58 +2,101 @@
 import Base from "../layouts/Base.astro";
 ---
 
-<Base title="Mumb App — Push to Whisper">
-  <div class="app-shell">
-    <header class="app-header">
-      <a href="/" class="app-brand">Mumb</a>
-      <div id="status-pill" class="pill warn">
-        <span class="dot"></span>
-        <span id="status-text">Initializing...</span>
+<Base
+  title="Mumb · Push to whisper"
+  description="Hold to whisper. Mumb encrypts the audio on your phone and your computer pastes the text at the cursor."
+>
+  <div class="app">
+    <header class="bar on-blue">
+      <a href="/" class="wordmark" data-i18n-label="home" aria-label="Mumb home">Mumb</a>
+      <div class="bar-end">
+        <div id="status-pill" class="pill warn" data-state="warn" role="status">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="status-text">Starting</span>
+        </div>
+        <div class="ui-lang" role="group" data-i18n-label="language" aria-label="Interface language">
+          <button type="button" data-ui-lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-ui-lang="es" aria-pressed="false">ES</button>
+        </div>
       </div>
     </header>
 
-    <div class="card host-row">
-      <div>
-        <div id="host-name" class="host-name">Not paired</div>
-        <div id="host-sub" class="host-sub">Scan the QR from your Mac daemon to connect</div>
-      </div>
-      <button id="unpair-btn" class="small-btn" style="display:none" type="button">Unpair</button>
-    </div>
+    <main class="main">
+      <p class="desktop-note" data-i18n="desktopNote">This screen is made for your phone. Open mumb.sh/app there to whisper.</p>
+      <section class="host">
+        <div class="host-text">
+          <div id="host-name" class="host-name">Not paired</div>
+          <div id="host-sub" class="host-sub">Run this on your computer, then scan the QR it prints.</div>
+          <code id="host-cmd" class="host-cmd">bunx mumb</code>
+        </div>
+        <button id="unpair-btn" class="text-btn" type="button" hidden data-i18n="unpair">Unpair</button>
+      </section>
 
-    <div class="controls-row">
-      <div class="seg" id="lang-seg">
-        <button data-lang="auto" class="active" type="button">Auto</button>
-        <button data-lang="es" type="button">ES</button>
-        <button data-lang="en" type="button">EN</button>
-      </div>
-      <div class="toggles">
-        <button id="cleanup-btn" class="toggle-btn active" type="button">✨ AI: ON</button>
-        <button id="auto-enter-btn" class="toggle-btn" type="button">⏎ Enter: OFF</button>
-      </div>
-    </div>
+      <section class="settings">
+        <div class="setting">
+          <span class="setting-label" id="dictation-label" data-i18n="dictation">Dictation</span>
+          <div class="seg" id="lang-seg" role="group" aria-labelledby="dictation-label">
+            <button data-lang="auto" class="active" type="button" aria-pressed="true" data-i18n="auto">Auto</button>
+            <button data-lang="es" type="button" aria-pressed="false">ES</button>
+            <button data-lang="en" type="button" aria-pressed="false">EN</button>
+          </div>
+        </div>
+        <div class="toggles">
+          <button id="cleanup-btn" class="toggle-btn active" type="button" aria-pressed="true">
+            <span class="toggle-box" aria-hidden="true"></span>
+            <span class="toggle-label" data-i18n="cleanup">AI cleanup</span>
+            <span class="toggle-state">On</span>
+          </button>
+          <button id="auto-enter-btn" class="toggle-btn" type="button" aria-pressed="false">
+            <span class="toggle-box" aria-hidden="true"></span>
+            <span class="toggle-label" data-i18n="autoEnter">Auto Enter</span>
+            <span class="toggle-state">Off</span>
+          </button>
+        </div>
+      </section>
 
-    <div class="ptt-wrap">
-      <button id="ptt-btn" class="ptt-btn" disabled type="button">
-        <span class="icon">🎙️</span>
-        <span id="ptt-label">Hold to whisper</span>
-      </button>
-      <div class="meter"><div id="meter-fill" class="meter-fill"></div></div>
-      <div id="transcript-box" class="transcript-box empty">
-        Hold your phone 3 cm from your mouth and whisper. Text lands at your cursor.
-      </div>
-    </div>
+      <section class="ptt-area">
+        <button id="ptt-btn" class="ptt-btn" disabled type="button">
+          <span class="ptt-cue" aria-hidden="true">
+            <span class="cue-mark ptt-cue-stby" data-i18n="cueStby">Stby</span>
+            <span class="cue-mark ptt-cue-go" data-i18n="cueGo">Go</span>
+          </span>
+          <svg class="ptt-icon" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" fill="none" stroke="currentColor" stroke-width="1.75"></rect>
+            <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7" fill="none" stroke="currentColor" stroke-width="1.75"></path>
+          </svg>
+          <span id="ptt-label" class="ptt-label">Hold to whisper</span>
+          <span class="meter" aria-hidden="true"><span id="meter-fill" class="meter-fill"></span></span>
+        </button>
+      </section>
 
-    <div class="card text-box">
-      <input id="text-input" type="text" placeholder="Or send encrypted text directly to cursor..." />
-      <div class="btn-row">
-        <button id="send-paste" class="action-btn" disabled type="button">Paste</button>
-        <button id="send-enter" class="action-btn primary" disabled type="button">Paste + Enter</button>
-      </div>
-    </div>
+      <section class="line">
+        <div id="transcript-box" class="transcript-box empty" aria-live="polite">
+          Hold the phone about 3 cm from your mouth and whisper. The text appears at your cursor.
+        </div>
+      </section>
 
-    <div class="card">
-      <div id="log" class="log">Waiting for E2EE connection...</div>
-    </div>
+      <section class="type">
+        <label class="setting-label" for="text-input" data-i18n="typeLabel">Send typed text</label>
+        <input
+          id="text-input"
+          type="text"
+          autocomplete="off"
+          enterkeyhint="send"
+          placeholder="Type something to send to the cursor"
+          data-i18n-placeholder="typePlaceholder"
+        />
+        <div class="btn-row">
+          <button id="send-paste" class="action-btn" disabled type="button" data-i18n="paste">Paste</button>
+          <button id="send-enter" class="action-btn primary" disabled type="button" data-i18n="pasteEnter">Paste and Enter</button>
+        </div>
+      </section>
+
+      <details class="activity">
+        <summary data-i18n="activity">Activity</summary>
+        <div id="log" class="log">Waiting for an encrypted connection.</div>
+      </details>
+    </main>
   </div>
 
   <script>
@@ -61,232 +104,535 @@ import Base from "../layouts/Base.astro";
   </script>
 
   <style>
-    .app-shell {
+    .app {
+      min-height: 100vh;
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      padding: max(18px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom));
-      gap: 14px;
-      max-width: 480px;
-      margin: 0 auto;
+      background: var(--paper);
     }
-    .app-header {
+
+    /* Bar: the worklight strip. */
+    .bar {
+      position: sticky;
+      top: 0;
+      z-index: 2;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 0.75rem;
+      padding: max(0.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0.75rem
+        max(1rem, env(safe-area-inset-left));
+      background: var(--blue);
+      color: #ffffff;
     }
-    .app-brand {
-      font-size: 20px;
+    .wordmark {
+      font-family: var(--font-script);
       font-weight: 700;
+      font-size: 1.5rem;
+      line-height: 1;
       letter-spacing: -0.02em;
-      color: var(--text);
+      color: #ffffff;
       text-decoration: none;
     }
+    .bar-end {
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+      min-width: 0;
+    }
+
+    /* Connection status as a cue light: the text always names the state. */
     .pill {
-      font-size: 12px;
-      font-weight: 600;
-      padding: 6px 11px;
-      border-radius: 999px;
-      background: var(--surface);
-      box-shadow: var(--shadow-pill);
-      color: var(--muted);
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 0.5rem;
+      min-width: 0;
+      min-height: 2.75rem;
+      padding: 0 0.25rem;
+      background: transparent;
+      color: #ffffff;
+      font-size: 0.8125rem;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-    .pill.ok .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
-    .pill.ok { color: var(--text); }
-    .pill.err .dot { background: #f87171; }
-    .pill.warn .dot { background: #fbbf24; }
+    #status-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dot {
+      flex: none;
+      width: 0.75rem;
+      height: 0.75rem;
+      border: 2px solid var(--blue-ink);
+    }
+    .pill.ok .dot {
+      background: var(--go-light);
+      border-color: var(--go-light);
+    }
+    .pill.warn .dot {
+      border-color: var(--stby-light);
+    }
+    .pill.err .dot {
+      background: var(--stby-light);
+      border-color: var(--stby-light);
+    }
 
-    .card {
-      background: var(--surface);
-      box-shadow: var(--shadow-card);
-      border-radius: 16px;
-      padding: 13px 15px;
-    }
-    .host-row {
+    .ui-lang {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
+      border: 1.5px solid var(--blue-rule);
     }
-    .host-name { font-weight: 600; font-size: 15px; }
-    .host-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .ui-lang button {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+      padding: 0 0.375rem;
+      border: 0;
+      background: transparent;
+      color: var(--blue-ink);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+    .ui-lang button[aria-pressed="true"] {
+      background: #ffffff;
+      color: var(--blue);
+    }
 
-    .controls-row {
+    .main {
+      flex: 1;
+      width: 100%;
+      max-width: 32rem;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding: 0 max(1rem, env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom))
+        max(1rem, env(safe-area-inset-left));
+    }
+    .main > section,
+    .main > details {
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .host {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
+      gap: 1rem;
+      padding: 1.125rem 0;
+    }
+    .host-text {
+      min-width: 0;
+    }
+    .host-name {
+      font-family: var(--font-script);
+      font-weight: 700;
+      font-size: 1.25rem;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+    }
+    .host-sub {
+      margin-top: 0.25rem;
+      font-size: 0.875rem;
+      line-height: 1.4;
+      color: var(--graphite);
+      overflow-wrap: anywhere;
+    }
+    .host-cmd {
+      display: inline-block;
+      margin-top: 0.625rem;
+      padding: 0.375rem 0.625rem;
+      border: 1.5px solid var(--ink);
+      font-family: var(--font-script);
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--ink);
+      user-select: all;
+      -webkit-user-select: all;
+    }
+    .host-cmd[hidden] {
+      display: none;
+    }
+    .desktop-note {
+      display: none;
+    }
+    .text-btn {
+      flex: none;
+      min-height: 2.75rem;
+      padding: 0 0.875rem;
+      border: 1.5px solid var(--ink);
+      background: transparent;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    .text-btn:hover {
+      background: var(--ink);
+      color: var(--paper);
+    }
+    .text-btn[hidden] {
+      display: none;
+    }
+
+    .settings {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      padding: 1.125rem 0;
+    }
+    .setting {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .setting-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--graphite);
     }
     .seg {
       display: inline-flex;
-      background: #0d0f16;
-      box-shadow: var(--shadow-pill);
-      border-radius: 12px;
-      padding: 4px;
-      gap: 2px;
+      border: 1.5px solid var(--ink);
     }
     .seg button {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-size: 12px;
+      min-width: 3.25rem;
+      min-height: 2.75rem;
+      padding: 0 0.75rem;
+      border: 0;
+      border-left: 1.5px solid var(--ink);
+      background: var(--paper);
+      font-size: 0.875rem;
       font-weight: 600;
-      min-height: 34px;
-      padding: 0 12px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: transform 0.12s ease, background-color 0.15s ease, color 0.15s ease;
+      transition:
+        background-color 0.15s var(--ease-out),
+        color 0.15s var(--ease-out);
     }
-    .seg button:active { transform: scale(0.96); }
-    .seg button.active { background: #242942; color: var(--text); }
-    .toggles { display: inline-flex; gap: 6px; }
+    .seg button:first-child {
+      border-left: 0;
+    }
+    .seg button.active {
+      background: var(--ink);
+      color: var(--paper);
+    }
+    .toggles {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.625rem;
+    }
     .toggle-btn {
-      border: none;
-      background: #0d0f16;
-      box-shadow: var(--shadow-pill);
-      color: var(--muted);
-      font-size: 12px;
-      font-weight: 600;
-      min-height: 40px;
-      padding: 0 12px;
-      border-radius: 10px;
-      cursor: pointer;
-      transition: transform 0.12s ease, background-color 0.15s ease, color 0.15s ease;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.625rem;
+      min-height: 3rem;
+      padding: 0 0.75rem;
+      border: 1.5px solid var(--rule-strong);
+      background: var(--paper);
+      text-align: left;
+      transition: border-color 0.15s var(--ease-out);
     }
-    .toggle-btn:active { transform: scale(0.96); }
     .toggle-btn.active {
-      background: var(--accent-soft);
-      box-shadow: 0 0 0 1px rgba(115, 147, 255, 0.45);
-      color: var(--text);
+      border-color: var(--ink);
+    }
+    .toggle-box {
+      width: 1rem;
+      height: 1rem;
+      border: 1.5px solid var(--graphite);
+      background: var(--paper);
+      transition:
+        background-color 0.15s var(--ease-out),
+        border-color 0.15s var(--ease-out);
+    }
+    .toggle-btn.active .toggle-box {
+      border-color: var(--blue);
+      background: var(--blue);
+    }
+    .toggle-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+    .toggle-state {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--graphite);
+    }
+    .toggle-btn.active .toggle-state {
+      color: var(--blue);
     }
 
-    .ptt-wrap {
+    /* The push-to-whisper cue: blue when ready, standby red while held. */
+    .ptt-area {
       flex: 1;
       display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      padding: 6px 0;
+      padding: 1.125rem 0;
     }
     .ptt-btn {
-      width: 204px;
-      height: 204px;
-      border-radius: 50%;
-      border: none;
-      box-shadow:
-        0 0 0 1px rgba(255, 255, 255, 0.08),
-        0 16px 40px -12px rgba(0, 0, 0, 0.8);
-      background: radial-gradient(circle at 35% 30%, #242942, #12141e);
-      color: var(--text);
-      font-size: 16px;
-      font-weight: 600;
+      position: relative;
+      flex: 1;
+      min-height: 16rem;
+      min-height: clamp(13rem, 38dvh, 20rem);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      cursor: pointer;
+      gap: 0.875rem;
+      padding: 1.5rem;
+      border: 1.5px solid var(--blue);
+      background: var(--blue);
+      color: #ffffff;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
       touch-action: none;
-      transition: transform 0.12s ease, box-shadow 0.15s ease;
+      transition:
+        background-color 0.18s var(--ease-out),
+        border-color 0.18s var(--ease-out),
+        transform 0.12s var(--ease-out);
     }
-    .ptt-btn .icon { font-size: 42px; }
+    .ptt-btn:not(:disabled):hover {
+      background: var(--blue-deep);
+      border-color: var(--blue-deep);
+    }
+    .ptt-btn:focus-visible {
+      outline-color: var(--ink);
+    }
+    .ptt-label {
+      font-family: var(--font-script);
+      font-weight: 700;
+      font-size: 1.625rem;
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+      text-align: center;
+    }
     .ptt-btn.recording {
-      transform: scale(0.96);
-      box-shadow:
-        0 0 0 2px var(--accent),
-        0 0 0 14px rgba(115, 147, 255, 0.16),
-        0 0 36px rgba(115, 147, 255, 0.35);
-      background: radial-gradient(circle at 35% 30%, #31417a, #171d36);
+      background: var(--stby);
+      border-color: var(--stby);
+      transform: scale(0.985);
     }
-    .ptt-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ptt-btn:disabled {
+      cursor: not-allowed;
+      background: var(--paper-2);
+      border: 1.5px dashed var(--graphite);
+      color: var(--graphite);
+    }
+    .ptt-cue {
+      position: absolute;
+      top: 1rem;
+      left: 1rem;
+      display: flex;
+    }
+    .ptt-cue .cue-mark {
+      display: none;
+      color: #ffffff;
+      border-color: #ffffff;
+    }
+    .recording .ptt-cue-stby {
+      display: inline-flex;
+    }
+    .sent:not(.recording) .ptt-cue-go {
+      display: inline-flex;
+      background: #ffffff;
+      color: var(--blue);
+    }
     .meter {
-      width: 210px;
-      height: 6px;
-      border-radius: 999px;
-      background: #1f2332;
-      overflow: hidden;
+      position: absolute;
+      left: 1.5rem;
+      right: 1.5rem;
+      bottom: 1.5rem;
+      height: 0.375rem;
+      background: rgba(255, 255, 255, 0.22);
+      opacity: 0;
+      transition: opacity 0.18s var(--ease-out);
+    }
+    .recording .meter {
+      opacity: 1;
     }
     .meter-fill {
+      display: block;
       height: 100%;
       width: 0%;
-      background: var(--accent);
+      background: #ffffff;
       transition: width 0.05s linear;
     }
-    .transcript-box {
-      width: 100%;
-      min-height: 54px;
-      background: var(--surface);
-      box-shadow: var(--shadow-card);
-      border-radius: 14px;
-      padding: 12px 14px;
-      font-size: 15px;
-      line-height: 1.4;
-      color: var(--text);
+
+    .line {
+      padding: 1.125rem 0;
     }
-    .transcript-box.empty { color: var(--muted); font-size: 13px; }
+    .transcript-box {
+      min-height: 5.5rem;
+      padding: 1rem;
+      border: 1.5px solid var(--ink);
+      background: var(--paper);
+      font-family: var(--font-script);
+      font-size: 1.125rem;
+      line-height: 1.45;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+    .transcript-box.empty {
+      border-color: var(--rule);
+      font-family: var(--font-sans);
+      font-size: 0.9375rem;
+      line-height: 1.5;
+      color: var(--graphite);
+    }
     :global(.transcript-raw) {
-      margin-top: 6px;
-      font-size: 11px;
-      color: var(--muted);
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-      padding-top: 5px;
+      margin-top: 0.75rem;
+      padding-top: 0.625rem;
+      border-top: 1px solid var(--rule);
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      line-height: 1.45;
+      color: var(--graphite);
     }
 
-    .text-box { display: flex; flex-direction: column; gap: 8px; }
-    .text-box input {
+    .type {
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+      padding: 1.125rem 0;
+    }
+    .type input {
       width: 100%;
-      background: #0d0f16;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 10px;
-      padding: 10px 12px;
-      color: var(--text);
-      font-size: 14px;
+      min-height: 3rem;
+      padding: 0 0.875rem;
+      border: 1.5px solid var(--rule-strong);
+      background: var(--paper);
+      font-size: 1rem;
+      color: var(--ink);
       outline: none;
+      transition: border-color 0.15s var(--ease-out);
     }
-    .text-box input:focus { border-color: var(--accent); }
-    .btn-row { display: flex; gap: 8px; }
+    .type input::placeholder {
+      color: var(--graphite);
+    }
+    .type input:focus {
+      border-color: var(--blue);
+      outline: 1.5px solid var(--blue);
+      outline-offset: -3px;
+    }
+    .btn-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.625rem;
+    }
     .action-btn {
-      flex: 1;
-      min-height: 40px;
-      padding: 0 12px;
-      border-radius: 10px;
-      border: none;
-      box-shadow: var(--shadow-pill);
-      background: #1e2230;
-      color: var(--text);
-      font-size: 13px;
+      min-height: 3rem;
+      padding: 0 0.75rem;
+      border: 1.5px solid var(--ink);
+      background: var(--paper);
+      font-size: 0.9375rem;
       font-weight: 600;
-      cursor: pointer;
-      transition: transform 0.12s ease;
+      transition:
+        background-color 0.15s var(--ease-out),
+        color 0.15s var(--ease-out),
+        transform 0.12s var(--ease-out);
     }
-    .action-btn:active { transform: scale(0.96); }
-    .action-btn.primary { background: var(--accent); color: #090b12; }
-    .small-btn {
-      min-height: 36px;
-      padding: 0 10px;
-      border-radius: 8px;
-      border: none;
-      box-shadow: var(--shadow-pill);
-      background: transparent;
-      color: var(--muted);
-      font-size: 12px;
+    .action-btn:not(:disabled):hover {
+      background: var(--ink);
+      color: var(--paper);
+    }
+    .action-btn.primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+    .action-btn.primary:not(:disabled):hover {
+      background: var(--blue-deep);
+      border-color: var(--blue-deep);
+    }
+    .action-btn:not(:disabled):active,
+    .seg button:active,
+    .toggle-btn:active,
+    .text-btn:active {
+      transform: translateY(1px);
+    }
+    .action-btn:disabled {
+      cursor: not-allowed;
+      background: var(--paper-2);
+      border-color: var(--rule);
+      color: var(--rule-strong);
+    }
+
+    .activity {
+      padding: 0.875rem 0 0;
+      border-bottom: 0 !important;
+    }
+    .activity summary {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: 2.75rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--graphite);
       cursor: pointer;
+      list-style: none;
+    }
+    .activity summary::-webkit-details-marker {
+      display: none;
+    }
+    .activity summary::before {
+      content: "";
+      width: 0.4rem;
+      height: 0.4rem;
+      border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      transform: rotate(-45deg);
+      transition: transform 0.15s var(--ease-out);
+    }
+    .activity[open] summary::before {
+      transform: rotate(45deg);
     }
     .log {
-      font-size: 11px;
-      color: var(--muted);
-      line-height: 1.45;
-      max-height: 78px;
+      max-height: 7.5rem;
       overflow-y: auto;
+      padding: 0.25rem 0 0.5rem;
+      font-family: var(--font-script);
+      font-size: 0.8125rem;
+      line-height: 1.5;
       white-space: pre-wrap;
+      color: var(--graphite);
+    }
+
+    @media (min-width: 640px) {
+      .main {
+        padding-top: 1.5rem;
+      }
+
+      .bar {
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+      }
+    }
+
+    /* Only on a desk: a mouse-driven screen is not the phone this page is for. */
+    @media (hover: hover) and (pointer: fine) {
+      .desktop-note {
+        display: block;
+        margin-top: 1.5rem;
+        padding: 0.875rem 1rem;
+        border: 1.5px solid var(--blue);
+        font-size: 0.9375rem;
+        line-height: 1.45;
+        color: var(--ink);
+      }
+    }
+
+    @media (max-width: 359px) {
+      .toggles {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .ui-lang button {
+        min-width: 2.25rem;
+      }
     }
   </style>
 </Base>

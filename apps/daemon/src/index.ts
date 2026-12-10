@@ -69,7 +69,7 @@ async function main() {
   if (pairedCount === 0 || process.argv.includes("--pair")) {
     await printPairingQr(daemon);
   } else {
-    console.log(`\n🔗 Tu móvil ya está emparejado — recarga ${daemon.lanBaseUrl}`);
+    console.log(`\n🔗 Tu móvil ya está emparejado. Recarga ${daemon.lanBaseUrl}`);
     console.log("   (o pulsa [p] + Enter para generar un nuevo QR)\n");
   }
 

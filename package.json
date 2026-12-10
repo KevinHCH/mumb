@@ -1,0 +1,13 @@
+{
+  "name": "subvox",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "daemon": "bun run apps/daemon/src/index.ts",
+    "relay": "bun run apps/relay/src/index.ts",
+    "test:e2ee": "bun test"
+  }
+}

@@ -136,18 +136,18 @@ cd apps/api && bunx cf build && bunx cf deploy --prebuilt
 2. **Set Worker secrets on `mumb-api`:**
    ```bash
    # Required for Better Auth sessions & salted IP hashing:
-   openssl rand -base64 32 | bunx cf workers secrets put BETTER_AUTH_SECRET --worker mumb-api
-   # Optional Turnstile (protects anonymous demo on /api/transcribe):
-   bunx cf workers secrets put TURNSTILE_SECRET_KEY --worker mumb-api
+   bunx cf workers secrets update BETTER_AUTH_SECRET --worker mumb-api --type secret_text --text "$(openssl rand -base64 32)"
+   # Turnstile (protects anonymous demo on /api/transcribe):
+   bunx cf workers secrets update TURNSTILE_SECRET_KEY --worker mumb-api --type secret_text --text "<turnstile-secret>"
    # Optional Polar.sh Pro billing:
-   bunx cf workers secrets put POLAR_ACCESS_TOKEN --worker mumb-api
-   bunx cf workers secrets put POLAR_WEBHOOK_SECRET --worker mumb-api
-   bunx cf workers secrets put POLAR_PRO_PRODUCT_ID --worker mumb-api
+   bunx cf workers secrets update POLAR_ACCESS_TOKEN --worker mumb-api --type secret_text --text "<polar-token>"
+   bunx cf workers secrets update POLAR_WEBHOOK_SECRET --worker mumb-api --type secret_text --text "<polar-webhook-secret>"
+   bunx cf workers secrets update POLAR_PRO_PRODUCT_ID --worker mumb-api --type secret_text --text "<polar-pro-product-id>"
    # Optional OAuth providers:
-   bunx cf workers secrets put GITHUB_CLIENT_ID --worker mumb-api
-   bunx cf workers secrets put GITHUB_CLIENT_SECRET --worker mumb-api
-   bunx cf workers secrets put GOOGLE_CLIENT_ID --worker mumb-api
-   bunx cf workers secrets put GOOGLE_CLIENT_SECRET --worker mumb-api
+   bunx cf workers secrets update GITHUB_CLIENT_ID --worker mumb-api --type secret_text --text "<github-id>"
+   bunx cf workers secrets update GITHUB_CLIENT_SECRET --worker mumb-api --type secret_text --text "<github-secret>"
+   bunx cf workers secrets update GOOGLE_CLIENT_ID --worker mumb-api --type secret_text --text "<google-id>"
+   bunx cf workers secrets update GOOGLE_CLIENT_SECRET --worker mumb-api --type secret_text --text "<google-secret>"
    ```
 3. **Set public web variable for Turnstile** (in GitHub Repository Variables or local `.env` before `bun run web:build`):
    - `PUBLIC_TURNSTILE_SITE_KEY`: Turnstile widget site key for `mumb.sh`.

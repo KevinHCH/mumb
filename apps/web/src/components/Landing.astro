@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import ThemeToggle from "./ThemeToggle.astro";
-import { INSTALL_COMMAND, landing, type Lang } from "../i18n/landing";
+import { landing, type Lang } from "../i18n/landing";
 
 interface Props {
   lang: Lang;
@@ -32,7 +32,8 @@ const scenes = [
     { lang: "x-default", href: `${site}/` },
   ]}
 >
-  <div class="book">
+  <div class="desk-frame">
+    <div class="book">
     <header class="wing">
       <a class="wordmark" href={home}>Mumb</a>
 
@@ -83,19 +84,24 @@ const scenes = [
             <span class="cue-aside" aria-hidden="true">
               <span class="cue-mark" data-state="go">{c.cue.go}</span>
             </span>
-            <div class="command">
-              <span class="command-prompt" aria-hidden="true">$</span>
-              <code class="command-text">{INSTALL_COMMAND}</code>
-              <button
-                class="command-copy"
-                type="button"
-                data-copy={INSTALL_COMMAND}
-                data-copied={c.hero.copied}
-                data-copy-label={c.hero.copy}
-                data-copy-fallback={c.hero.copyFallback}
-              >
-                {c.hero.copy}
-              </button>
+            <div class="prompt-box">
+              <div class="prompt-head">
+                <span class="prompt-label">{c.hero.promptLabel}</span>
+                <button
+                  class="command-copy"
+                  type="button"
+                  data-copy={c.hero.promptText}
+                  data-copied={c.hero.copied}
+                  data-copy-label={c.hero.copy}
+                  data-copy-fallback={c.hero.copyFallback}
+                >
+                  {c.hero.copy}
+                </button>
+              </div>
+              <div class="prompt-body">
+                <span class="prompt-caret" aria-hidden="true">&rsaquo;</span>
+                <p class="prompt-text">{c.hero.promptText}</p>
+              </div>
             </div>
           </div>
           <p class="then">
@@ -239,19 +245,24 @@ const scenes = [
       <section class="close">
         <div class="close-inner">
           <h2>{c.close.title}</h2>
-          <div class="command command-close">
-            <span class="command-prompt" aria-hidden="true">$</span>
-            <code class="command-text">{INSTALL_COMMAND}</code>
-            <button
-              class="command-copy"
-              type="button"
-              data-copy={INSTALL_COMMAND}
-              data-copied={c.hero.copied}
-              data-copy-label={c.hero.copy}
-              data-copy-fallback={c.hero.copyFallback}
-            >
-              {c.hero.copy}
-            </button>
+          <div class="prompt-box prompt-box-close">
+            <div class="prompt-head">
+              <span class="prompt-label">{c.hero.promptLabel}</span>
+              <button
+                class="command-copy"
+                type="button"
+                data-copy={c.hero.promptText}
+                data-copied={c.hero.copied}
+                data-copy-label={c.hero.copy}
+                data-copy-fallback={c.hero.copyFallback}
+              >
+                {c.hero.copy}
+              </button>
+            </div>
+            <div class="prompt-body">
+              <span class="prompt-caret" aria-hidden="true">&rsaquo;</span>
+              <p class="prompt-text">{c.hero.promptText}</p>
+            </div>
           </div>
           <a class="close-link" href="/app">{c.close.openApp}</a>
         </div>
@@ -263,6 +274,7 @@ const scenes = [
           </div>
         </footer>
       </section>
+    </div>
     </div>
   </div>
 
@@ -277,8 +289,8 @@ const scenes = [
         try {
           await navigator.clipboard.writeText(btn.dataset.copy ?? "");
         } catch {
-          // No clipboard access: select the command so the visitor can copy it by hand.
-          const text = btn.closest(".command")?.querySelector(".command-text");
+          // No clipboard access: select the prompt text so the visitor can copy it by hand.
+          const text = btn.closest(".prompt-box")?.querySelector(".prompt-text");
           if (text) {
             const range = document.createRange();
             range.selectNodeContents(text);
@@ -368,14 +380,21 @@ const scenes = [
   </script>
 
   <style>
+    .desk-frame {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--desk);
+    }
     .book {
       --wing-w: 17.5rem;
       --margin-w: 8rem;
       --gutter: 2.75rem;
+      max-width: 84rem;
+      margin: 0 auto;
       min-height: 100vh;
       min-height: 100dvh;
       display: grid;
-      grid-template-columns: var(--wing-w) minmax(0, 76rem) minmax(0, 1fr);
+      grid-template-columns: var(--wing-w) minmax(0, 1fr);
       background: var(--desk);
     }
 
@@ -515,7 +534,7 @@ const scenes = [
     .sheet {
       background: var(--sheet);
       min-width: 0;
-      margin: 1.5rem clamp(1.5rem, 3vw, 3rem) 0 0;
+      margin: 1.5rem 1.75rem 0 0;
       border: 1px solid var(--rule);
     }
     .scene {
@@ -536,7 +555,7 @@ const scenes = [
     }
     .script {
       padding: 6rem var(--gutter) 6.5rem;
-      max-width: 60rem;
+      max-width: 56rem;
     }
     .hero .script {
       padding-top: 5.5rem;
@@ -564,8 +583,7 @@ const scenes = [
       margin-right: 0.5rem;
     }
     .go-row .cue-aside {
-      top: 50%;
-      transform: translateY(-50%);
+      top: 0.7rem;
     }
     .go-row .cue-aside::after {
       border-top-color: var(--text);
@@ -601,47 +619,68 @@ const scenes = [
 
     .go-row {
       margin-top: 2.5rem;
-      max-width: 34rem;
+      max-width: 48rem;
     }
-    .command {
-      display: flex;
-      align-items: stretch;
-      min-height: 3.5rem;
+    .prompt-box {
       border: 1px solid var(--text);
       background: var(--sheet);
     }
-    .command-prompt {
+    .prompt-head {
       display: flex;
-      align-items: center;
-      padding-left: 1rem;
-      font-size: 1.125rem;
-      color: var(--muted);
+      align-items: stretch;
+      justify-content: space-between;
+      min-height: 3rem;
+      border-bottom: 1px solid var(--rule);
+      background: var(--surface);
     }
-    .command-text {
-      flex: 1;
-      min-width: 0;
+    .prompt-label {
       display: flex;
       align-items: center;
-      padding: 0 0.75rem;
-      font-family: var(--font-mono);
+      padding: 0 1rem;
+      font-size: 0.75rem;
       font-weight: 700;
-      font-size: 1.125rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
       color: var(--text);
-      white-space: nowrap;
-      overflow-x: auto;
+    }
+    .prompt-body {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0.625rem;
+      padding: 1rem 1.125rem;
+    }
+    .prompt-caret {
+      font-size: 1rem;
+      line-height: 1.6;
+      color: var(--muted);
+      user-select: none;
+    }
+    .prompt-text {
+      font-family: var(--font-mono);
+      font-size: 0.9375rem;
+      line-height: 1.6;
+      color: var(--text);
+      text-wrap: pretty;
     }
     .command-copy {
-      min-width: 6.5rem;
+      flex: none;
+      min-width: 8.5rem;
       padding: 0 1.25rem;
       border: 0;
       border-left: 1px solid var(--text);
       background: var(--primary);
       color: var(--on-primary);
       font-size: 0.875rem;
-      transition: background-color 0.2s var(--ease-out);
+      transition:
+        background-color 0.2s var(--ease-out),
+        color 0.2s var(--ease-out),
+        transform 0.12s var(--ease-out);
     }
     .command-copy:hover {
       background: var(--primary-hover);
+    }
+    .command-copy:active {
+      transform: scale(0.96);
     }
     .command-copy.copied {
       background: var(--bg);
@@ -662,7 +701,7 @@ const scenes = [
 
     .example {
       margin: 2.75rem 0 0;
-      max-width: 42rem;
+      max-width: 48rem;
       border-top: 1px solid var(--rule);
       padding-top: 1rem;
     }
@@ -674,7 +713,8 @@ const scenes = [
     }
     .example-line {
       margin-top: 0.75rem;
-      min-height: 1.6em;
+      height: 3.2em;
+      overflow: hidden;
       font-size: 1rem;
       line-height: 1.55;
       color: var(--text);
@@ -933,9 +973,9 @@ const scenes = [
     .close h2 {
       max-width: 18em;
     }
-    .command-close {
+    .prompt-box-close {
       margin-top: 2.25rem;
-      max-width: 34rem;
+      max-width: 48rem;
     }
     .close-link {
       display: inline-flex;
@@ -1056,8 +1096,8 @@ const scenes = [
         padding: 0.6em 0;
       }
       .go-row .cue-aside {
-        top: 50%;
-        transform: translateY(-50%);
+        top: 0;
+        transform: none;
       }
       .lede {
         font-size: 1rem;
@@ -1066,19 +1106,24 @@ const scenes = [
       .go-row {
         margin-top: 2rem;
       }
-      .command-prompt {
-        padding-left: 0.875rem;
+      .prompt-label {
+        padding: 0 0.75rem;
+        font-size: 0.6875rem;
       }
-      .command-text {
-        font-size: 1rem;
-        padding: 0 0.5rem;
+      .prompt-body {
+        padding: 0.875rem;
+      }
+      .prompt-text {
+        font-size: 0.875rem;
       }
       .command-copy {
-        min-width: 5.25rem;
+        min-width: 6.5rem;
         padding: 0 0.875rem;
+        font-size: 0.8125rem;
       }
       .example-line {
         font-size: 1rem;
+        height: 4.8em;
       }
       .steps li {
         grid-template-columns: 2.75rem minmax(0, 1fr);

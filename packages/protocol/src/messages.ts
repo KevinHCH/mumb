@@ -78,6 +78,7 @@ export type ClientToHostMessage =
       language?: "auto" | "es" | "en";
       autoEnter?: boolean;
       cleanup?: boolean;
+      paste?: boolean;
     };
 
 export type HostToClientMessage =

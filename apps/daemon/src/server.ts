@@ -411,7 +411,8 @@ export class MumbDaemon {
 
             let detail = `Transcrito (${timingLabel})`;
             let status: "ok" | "error" = "ok";
-            if (this.opts.enablePaste) {
+            const shouldPaste = this.opts.enablePaste && inner.paste !== false;
+            if (shouldPaste) {
               const res = await pasteAtCursor(finalText, { autoEnter: inner.autoEnter });
               if (res.ok) {
                 detail = inner.autoEnter

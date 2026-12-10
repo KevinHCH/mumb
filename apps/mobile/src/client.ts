@@ -33,6 +33,7 @@ interface StoredHost {
 const IDENTITY_KEY = "mumb_identity_v1";
 const HOST_KEY = "mumb_host_v1";
 const PREFS_KEY = "mumb_prefs_v1";
+const CLOUD_TRANSCRIBE_URL = "https://relay.mumb.sh/api/transcribe";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const statusPill = $<HTMLDivElement>("status-pill");
@@ -41,19 +42,31 @@ const hostNameEl = $<HTMLDivElement>("host-name");
 const hostSubEl = $<HTMLDivElement>("host-sub");
 const unpairBtn = $<HTMLButtonElement>("unpair-btn");
 const langSeg = $<HTMLDivElement>("lang-seg");
+const outputSeg = document.getElementById("output-seg") as HTMLDivElement | null;
 const cleanupBtn = $<HTMLButtonElement>("cleanup-btn");
 const autoEnterBtn = $<HTMLButtonElement>("auto-enter-btn");
+const pttArea = document.getElementById("ptt-area") as HTMLElement | null;
+const pttStage = document.getElementById("ptt-stage") as HTMLElement | null;
 const pttBtn = $<HTMLButtonElement>("ptt-btn");
 const pttLabel = $<HTMLSpanElement>("ptt-label");
-const meterFill = $<HTMLDivElement>("meter-fill");
-const transcriptBox = $<HTMLDivElement>("transcript-box");
+const pttHint = document.getElementById("ptt-hint") as HTMLSpanElement | null;
+const pttTimer = document.getElementById("ptt-timer") as HTMLSpanElement | null;
+const pttControls = document.getElementById("ptt-controls") as HTMLElement | null;
+const pttStopBtn = document.getElementById("ptt-stop-btn") as HTMLButtonElement | null;
+const pttCancelBtn = document.getElementById("ptt-cancel-btn") as HTMLButtonElement | null;
+const meterFill = document.getElementById("meter-fill") as HTMLSpanElement | null;
+const transcriptBox = $<HTMLTextAreaElement>("transcript-box");
+const transcriptRawEl = document.getElementById("transcript-raw") as HTMLDivElement | null;
+const transcriptBadge = document.getElementById("transcript-badge") as HTMLSpanElement | null;
+const transcriptCopyBtn = document.getElementById("transcript-copy") as HTMLButtonElement | null;
+const transcriptClearBtn = document.getElementById("transcript-clear") as HTMLButtonElement | null;
 const textInput = $<HTMLInputElement>("text-input");
 const sendPasteBtn = $<HTMLButtonElement>("send-paste");
 const sendEnterBtn = $<HTMLButtonElement>("send-enter");
 const logEl = $<HTMLDivElement>("log");
-const hostCmdEl = document.getElementById("host-cmd");
 
 let selectedLang: "auto" | "es" | "en" = "auto";
+let selectedOutput: "cursor" | "web" = "cursor";
 let cleanupEnabled = true;
 let autoEnterEnabled = false;
 
@@ -62,6 +75,9 @@ function loadPrefs() {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
     if (saved.lang === "auto" || saved.lang === "es" || saved.lang === "en") {
       selectedLang = saved.lang;
+    }
+    if (saved.output === "cursor" || saved.output === "web") {
+      selectedOutput = saved.output;
     }
     if (typeof saved.cleanup === "boolean") {
       cleanupEnabled = saved.cleanup;
@@ -78,7 +94,12 @@ function loadPrefs() {
 function savePrefs() {
   localStorage.setItem(
     PREFS_KEY,
-    JSON.stringify({ lang: selectedLang, cleanup: cleanupEnabled, autoEnter: autoEnterEnabled }),
+    JSON.stringify({
+      lang: selectedLang,
+      output: selectedOutput,
+      cleanup: cleanupEnabled,
+      autoEnter: autoEnterEnabled,
+    }),
   );
 }
 
@@ -99,8 +120,15 @@ function renderPrefs() {
     btn.classList.toggle("active", active);
     btn.setAttribute("aria-pressed", String(active));
   });
+  outputSeg?.querySelectorAll("button").forEach((btn) => {
+    const active = btn.dataset.output === selectedOutput;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
   renderToggle(cleanupBtn, cleanupEnabled, "cleanup");
   renderToggle(autoEnterBtn, autoEnterEnabled, "autoEnter");
+  autoEnterBtn.disabled = selectedOutput === "web";
+  renderTranscriptUi();
 }
 
 langSeg.addEventListener("click", (e) => {
@@ -108,6 +136,15 @@ langSeg.addEventListener("click", (e) => {
   const lang = target?.dataset.lang as "auto" | "es" | "en" | undefined;
   if (!lang) return;
   selectedLang = lang;
+  savePrefs();
+  renderPrefs();
+});
+
+outputSeg?.addEventListener("click", (e) => {
+  const target = (e.target as HTMLElement).closest("button");
+  const output = target?.dataset.output as "cursor" | "web" | undefined;
+  if (!output) return;
+  selectedOutput = output;
   savePrefs();
   renderPrefs();
 });
@@ -150,12 +187,112 @@ function renderStatus() {
   setStatus(lastStatus.state, lastStatus.key, lastStatus.vars, lastStatus.suffix);
 }
 
-function renderTranscriptPlaceholder() {
-  if (transcriptBox.classList.contains("empty")) transcriptBox.textContent = t("transcriptEmpty");
+let hostConnected = false;
+
+function isPairedConnected(): boolean {
+  return Boolean(hostConnected && ws && ws.readyState === WebSocket.OPEN && sharedKey && currentHost?.paired);
 }
 
-function renderPttLabel() {
-  pttLabel.textContent = isRecording ? t("releaseToSend") : t("holdToWhisper");
+function renderTranscriptUi() {
+  const paired = isPairedConnected();
+  const hasText = transcriptBox.value.trim().length > 0;
+  transcriptBox.placeholder = paired ? t("transcriptEmpty") : t("transcriptEmptyUnpaired");
+  transcriptBox.classList.toggle("empty", !hasText);
+
+  if (transcriptBadge) {
+    transcriptBadge.hidden = false;
+    transcriptBadge.textContent = !paired
+      ? t("transcriptBadgeCloud")
+      : selectedOutput === "web"
+        ? t("transcriptBadgeWeb")
+        : t("transcriptBadgeCursor");
+  }
+  if (transcriptCopyBtn) {
+    transcriptCopyBtn.hidden = !hasText;
+    if (!transcriptCopyBtn.classList.contains("copied")) {
+      transcriptCopyBtn.textContent = t("copy");
+    }
+  }
+  if (transcriptClearBtn) {
+    transcriptClearBtn.hidden = !hasText;
+    transcriptClearBtn.textContent = t("clear");
+  }
+}
+
+function appendOrSetTranscript(text: string, raw?: string, forceAppend = false) {
+  const clean = text.trim();
+  if (!clean) return;
+
+  if ((forceAppend || selectedOutput === "web") && transcriptBox.value.trim()) {
+    transcriptBox.value = `${transcriptBox.value.trimEnd()}\n${clean}`;
+  } else {
+    transcriptBox.value = clean;
+  }
+
+  if (transcriptRawEl) {
+    if (raw && raw.trim() && raw.trim() !== clean) {
+      transcriptRawEl.hidden = false;
+      transcriptRawEl.textContent = `${t("raw")}: ${raw.trim()}`;
+    } else {
+      transcriptRawEl.hidden = true;
+      transcriptRawEl.textContent = "";
+    }
+  }
+  renderTranscriptUi();
+}
+
+function formatElapsed(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+}
+
+const isDesktopPointer = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+function renderPttUi() {
+  const recording = isRecording;
+  const locked = recording && recordMode === "locked";
+  const desktop = isDesktopPointer();
+
+  pttBtn.classList.toggle("recording", recording);
+  pttBtn.classList.toggle("locked", locked);
+  pttBtn.classList.toggle("busy", isTranscribingCloud);
+  pttArea?.classList.toggle("is-recording", recording);
+  pttArea?.classList.toggle("is-locked", locked);
+  pttBtn.setAttribute("aria-pressed", String(recording));
+
+  if (locked) {
+    pttBtn.setAttribute("aria-label", t("stop"));
+    pttLabel.textContent = t("recording");
+    if (pttHint) pttHint.textContent = desktop ? t("pressStopToSend") : t("tapStopToSend");
+  } else if (recording) {
+    pttBtn.setAttribute("aria-label", t("releaseToSend"));
+    pttLabel.textContent = t("recording");
+    if (pttHint) pttHint.textContent = t("releaseToSend");
+  } else if (isTranscribingCloud) {
+    pttBtn.setAttribute("aria-label", t("transcribing"));
+    pttLabel.textContent = t("transcribing");
+    if (pttHint) pttHint.textContent = "";
+  } else {
+    pttBtn.setAttribute("aria-label", t("holdToWhisper"));
+    pttLabel.textContent = t("holdToWhisper");
+    if (pttHint) {
+      pttHint.textContent = lastInlineError
+        ? lastInlineError
+        : desktop
+          ? t("desktopHint")
+          : t("doubleTapHint");
+    }
+  }
+
+  if (pttTimer) {
+    pttTimer.hidden = !recording;
+    if (!recording) pttTimer.textContent = "0:00";
+  }
+  if (pttControls) {
+    pttControls.hidden = !locked;
+  }
 }
 
 function renderAll() {
@@ -163,8 +300,8 @@ function renderAll() {
   renderPrefs();
   renderStatus();
   updateHostCard();
-  renderPttLabel();
-  renderTranscriptPlaceholder();
+  renderPttUi();
+  renderTranscriptUi();
   if (logEl.dataset.empty !== "false") logEl.textContent = t("waiting");
 }
 
@@ -176,9 +313,13 @@ document.querySelectorAll<HTMLButtonElement>("[data-ui-lang]").forEach((btn) => 
 });
 
 function setControlsEnabled(enabled: boolean) {
-  pttBtn.disabled = !enabled;
+  hostConnected = enabled;
+  // Voice circle always works: paired uses local E2EE Whisper + AI cleanup; unpaired falls back to browser dictation.
+  pttBtn.disabled = false;
   sendPasteBtn.disabled = !enabled;
   sendEnterBtn.disabled = !enabled;
+  renderPttUi();
+  renderTranscriptUi();
 }
 
 async function getOrCreateIdentity(): Promise<StoredIdentity> {
@@ -191,7 +332,11 @@ async function getOrCreateIdentity(): Promise<StoredIdentity> {
       ? "iPad"
       : /Android/.test(ua)
         ? "Android"
-        : "Mobile Browser";
+        : /Macintosh|Mac OS/.test(ua)
+          ? "Mac Browser"
+          : /Windows/.test(ua)
+            ? "Windows Browser"
+            : "Browser";
   const identity: StoredIdentity = {
     deviceId: `dev_${randomToken(8)}`,
     deviceName,
@@ -238,13 +383,11 @@ function updateHostCard() {
   if (!currentHost) {
     hostNameEl.textContent = t("pairTitle");
     hostSubEl.textContent = t("notPairedHint");
-    if (hostCmdEl) hostCmdEl.hidden = false;
     unpairBtn.hidden = true;
     unpairBtn.style.display = "none";
     return;
   }
   hostNameEl.textContent = currentHost.hostName;
-  if (hostCmdEl) hostCmdEl.hidden = true;
   hostSubEl.textContent = currentHost.paired ? t("pairedSub", { id: currentHost.hostId }) : t("pairing");
   unpairBtn.hidden = false;
   unpairBtn.style.display = "";
@@ -361,14 +504,7 @@ function connectSocket(useRelay = false) {
           log(t("logConnected", { host: inner.hostName, ms: rtt }));
         } else if (inner.kind === "ack") {
           if (inner.transcript) {
-            transcriptBox.classList.remove("empty");
-            transcriptBox.textContent = inner.transcript;
-            if (inner.rawTranscript && inner.rawTranscript !== inner.transcript) {
-              const rawDiv = document.createElement("div");
-              rawDiv.className = "transcript-raw";
-              rawDiv.textContent = `${t("raw")}: ${inner.rawTranscript}`;
-              transcriptBox.appendChild(rawDiv);
-            }
+            appendOrSetTranscript(inner.transcript, inner.rawTranscript);
           }
           log(`${inner.status === "ok" ? "OK" : "!"}  ${inner.detail ?? "OK"} (${inner.latencyMs ?? 0} ms)`);
         }
@@ -386,18 +522,136 @@ function connectSocket(useRelay = false) {
   });
 }
 
-// --- Raw Whisper Mic Capture (noiseSuppression/AGC OFF so whispers aren't gated!) ---
+// --- Unified Raw Mic Capture (Paired: local E2EE Whisper | Unpaired: Cloudflare Workers AI Whisper) ---
+type RecordMode = "none" | "hold" | "locked";
+
+const DOUBLE_TAP_WINDOW_MS = 380;
+const HOLD_THRESHOLD_MS = 260;
+
 let audioCtx: AudioContext | null = null;
 let mediaStream: MediaStream | null = null;
 let processor: ScriptProcessorNode | null = null;
 let pcmChunks: Float32Array[] = [];
 let isRecording = false;
+let isTranscribingCloud = false;
+let lastInlineError: string | null = null;
+let recordMode: RecordMode = "none";
+let recordingUsingDaemon = false;
 let recordSampleRate = 48000;
+let recordStartedAt = 0;
+let timerInterval: number | null = null;
+let sessionSeq = 0;
+let pointerDownAt = 0;
+let lastTapReleaseAt = 0;
+let activePointerId: number | null = null;
+let pendingShortTapTimer: number | null = null;
 
-async function startRecording() {
-  if (isRecording || pttBtn.disabled) return;
+function encodeWav16(pcm16: Int16Array, sampleRate: number): Blob {
+  const dataBytes = pcm16.byteLength;
+  const buffer = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(buffer);
+  const writeStr = (off: number, str: string) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+  };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + dataBytes, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true); // PCM chunk size
+  view.setUint16(20, 1, true); // PCM format
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); // byte rate
+  view.setUint16(32, 2, true); // block align
+  view.setUint16(34, 16, true); // bits per sample
+  writeStr(36, "data");
+  view.setUint32(40, dataBytes, true);
+  new Uint8Array(buffer, 44).set(new Uint8Array(pcm16.buffer, pcm16.byteOffset, pcm16.byteLength));
+  return new Blob([buffer], { type: "audio/wav" });
+}
+
+function updateAudioVisuals(normLevel: number) {
+  const clamped = Math.max(0, Math.min(1, normLevel));
+  if (pttStage) {
+    pttStage.style.setProperty("--level", clamped.toFixed(3));
+    const tNow = performance.now() / 160;
+    const weights = [0.65, 0.92, 1.0, 0.88, 0.6];
+    for (let i = 0; i < 5; i++) {
+      const wave = 0.75 + 0.25 * Math.sin(tNow + i * 1.15);
+      const bar = Math.max(0.18, Math.min(1, 0.18 + clamped * weights[i]! * wave * 0.95));
+      pttStage.style.setProperty(`--b${i + 1}`, bar.toFixed(3));
+    }
+  }
+  if (meterFill) {
+    meterFill.style.width = `${Math.round(clamped * 100)}%`;
+  }
+}
+
+function resetAudioVisuals() {
+  if (pttStage) {
+    pttStage.style.setProperty("--level", "0");
+    for (let i = 1; i <= 5; i++) pttStage.style.setProperty(`--b${i}`, "0.22");
+  }
+  if (meterFill) meterFill.style.width = "0%";
+}
+
+function startRecordingTimer() {
+  stopRecordingTimer();
+  recordStartedAt = performance.now();
+  if (pttTimer) pttTimer.textContent = "0:00";
+  timerInterval = window.setInterval(() => {
+    if (pttTimer && isRecording) {
+      pttTimer.textContent = formatElapsed(performance.now() - recordStartedAt);
+    }
+  }, 200);
+}
+
+function stopRecordingTimer() {
+  if (timerInterval !== null) {
+    window.clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
+
+async function cleanupAudioResources() {
+  stopRecordingTimer();
+  resetAudioVisuals();
+
+  processor?.disconnect();
+  mediaStream?.getTracks().forEach((tr) => tr.stop());
+  const ctx = audioCtx;
+  processor = null;
+  mediaStream = null;
+  audioCtx = null;
+  if (ctx) {
+    try {
+      await ctx.close();
+    } catch {
+      // ignore
+    }
+  }
+}
+
+async function startRecording(mode: "hold" | "locked") {
+  if (isRecording) {
+    if (mode === "locked" && recordMode !== "locked") {
+      recordMode = "locked";
+      renderPttUi();
+    }
+    return;
+  }
+
+  const seq = ++sessionSeq;
+  lastInlineError = null;
+  recordingUsingDaemon = isPairedConnected();
+  recordMode = mode;
+  isRecording = true;
+  pcmChunks = [];
+  renderPttUi();
+  startRecordingTimer();
+
   try {
-    mediaStream = await navigator.mediaDevices.getUserMedia({
+    const stream = await navigator.mediaDevices.getUserMedia({
       audio: {
         echoCancellation: false,
         noiseSuppression: false,
@@ -405,47 +659,113 @@ async function startRecording() {
         channelCount: 1,
       },
     });
-    const AudioContextCtor = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (seq !== sessionSeq || !isRecording) {
+      stream.getTracks().forEach((tr) => tr.stop());
+      return;
+    }
+    mediaStream = stream;
+    const AudioContextCtor =
+      window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     audioCtx = new AudioContextCtor();
     recordSampleRate = audioCtx.sampleRate;
     const source = audioCtx.createMediaStreamSource(mediaStream);
     processor = audioCtx.createScriptProcessor(4096, 1, 1);
-    pcmChunks = [];
-    isRecording = true;
 
     processor.onaudioprocess = (e) => {
-      if (!isRecording) return;
+      if (!isRecording || seq !== sessionSeq) return;
       const input = e.inputBuffer.getChannelData(0);
       pcmChunks.push(new Float32Array(input));
       let sum = 0;
       for (let i = 0; i < input.length; i++) sum += input[i]! * input[i]!;
       const db = 20 * Math.log10(Math.sqrt(sum / input.length) + 1e-12);
-      const pct = Math.max(0, Math.min(100, (db + 65) * 1.8));
-      meterFill.style.width = `${pct}%`;
+      const norm = Math.max(0, Math.min(1, (db + 62) / 48));
+      updateAudioVisuals(norm);
     };
 
     source.connect(processor);
     processor.connect(audioCtx.destination);
-    pttBtn.classList.add("recording");
-    renderPttLabel();
   } catch (err) {
-    log(t("logMicError", { error: (err as Error).message }));
+    if (seq !== sessionSeq) return;
+    lastInlineError = t("logMicError", { error: (err as Error).message });
+    log(lastInlineError);
+    await abortRecording(true);
+  }
+}
+
+async function abortRecording(silent: boolean) {
+  sessionSeq++;
+  const wasRecording = isRecording;
+  isRecording = false;
+  recordMode = "none";
+  await cleanupAudioResources();
+  pcmChunks = [];
+  renderPttUi();
+  if (wasRecording && !silent) {
+    log(t("logRecordingCancelled"));
+  }
+}
+
+async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number) {
+  const durationSec = (pcm16.length / sampleRate).toFixed(1);
+  const langLabel = selectedLang === "auto" ? t("auto") : selectedLang.toUpperCase();
+  const wavBlob = encodeWav16(pcm16, sampleRate);
+  const form = new FormData();
+  form.append("file", wavBlob, "whisper.wav");
+  form.append("language", selectedLang);
+
+  isTranscribingCloud = true;
+  lastInlineError = null;
+  renderPttUi();
+  log(t("logCloudTranscribing", { s: durationSec, lang: langLabel }));
+
+  try {
+    const res = await fetch(CLOUD_TRANSCRIBE_URL, {
+      method: "POST",
+      body: form,
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      text?: string;
+      error?: string;
+      latencyMs?: number;
+    };
+
+    if (res.status === 429) {
+      lastInlineError = t("cloudRateLimit");
+      log(lastInlineError);
+      return;
+    }
+    if (!res.ok) {
+      lastInlineError = t("cloudError", { error: data.error ?? `HTTP ${res.status}` });
+      log(lastInlineError);
+      return;
+    }
+
+    const text = (data.text ?? "").trim();
+    if (!text) {
+      lastInlineError = t("cloudNoSpeech");
+      log(lastInlineError);
+      return;
+    }
+
+    appendOrSetTranscript(text, undefined, true);
+    log(t("logCloudDone", { ms: data.latencyMs ?? 0 }));
+  } catch (err) {
+    lastInlineError = t("cloudError", { error: (err as Error).message });
+    log(lastInlineError);
+  } finally {
+    isTranscribingCloud = false;
+    renderPttUi();
   }
 }
 
 async function stopRecording() {
   if (!isRecording) return;
+  sessionSeq++;
+  const usedDaemon = recordingUsingDaemon;
   isRecording = false;
-  pttBtn.classList.remove("recording");
-  renderPttLabel();
-  meterFill.style.width = "0%";
-
-  processor?.disconnect();
-  mediaStream?.getTracks().forEach((t) => t.stop());
-  await audioCtx?.close();
-  processor = null;
-  mediaStream = null;
-  audioCtx = null;
+  recordMode = "none";
+  await cleanupAudioResources();
+  renderPttUi();
 
   const totalLen = pcmChunks.reduce((acc, c) => acc + c.length, 0);
   if (totalLen < recordSampleRate * 0.2) {
@@ -470,29 +790,199 @@ async function stopRecording() {
     pcm16[i] = Math.round(s * 32767);
   }
 
+  if (!usedDaemon) {
+    await transcribeWithCloudWhisper(pcm16, targetSr);
+    return;
+  }
+
   pttBtn.classList.add("sent");
   window.setTimeout(() => pttBtn.classList.remove("sent"), 1200);
 
   const bytes = new Uint8Array(pcm16.buffer);
-  log(t("logTranscribing", { s: (outLen / targetSr).toFixed(1), lang: selectedLang === "auto" ? t("auto") : selectedLang.toUpperCase() }));
+  const pasteAtCursor = selectedOutput === "cursor";
+  log(
+    t("logTranscribing", {
+      s: (outLen / targetSr).toFixed(1),
+      lang: selectedLang === "auto" ? t("auto") : selectedLang.toUpperCase(),
+    }),
+  );
   await sendEncrypted({
     kind: "audio",
     id: randomToken(6),
     sampleRate: targetSr,
     pcm16Base64: toBase64Url(bytes),
     language: selectedLang,
-    autoEnter: autoEnterEnabled,
+    autoEnter: pasteAtCursor && autoEnterEnabled,
     cleanup: cleanupEnabled,
+    paste: pasteAtCursor,
   });
 }
 
 pttBtn.addEventListener("pointerdown", (e) => {
+  if (pttBtn.disabled) return;
+  if (e.button !== 0 && e.pointerType === "mouse") return;
   e.preventDefault();
-  pttBtn.setPointerCapture(e.pointerId);
-  void startRecording();
+
+  if (pendingShortTapTimer !== null) {
+    window.clearTimeout(pendingShortTapTimer);
+    pendingShortTapTimer = null;
+  }
+
+  // Tapping the circle while in hands-free locked mode stops & sends.
+  if (isRecording && recordMode === "locked") {
+    void stopRecording();
+    return;
+  }
+
+  const now = performance.now();
+  // Second tap within window -> hands-free locked recording until Stop is pressed.
+  if (lastTapReleaseAt > 0 && now - lastTapReleaseAt <= DOUBLE_TAP_WINDOW_MS) {
+    lastTapReleaseAt = 0;
+    activePointerId = null;
+    void startRecording("locked");
+    return;
+  }
+
+  // First press -> start Push-to-Talk hold immediately.
+  pointerDownAt = now;
+  activePointerId = e.pointerId;
+  try {
+    pttBtn.setPointerCapture(e.pointerId);
+  } catch {
+    // ignore
+  }
+  void startRecording("hold");
 });
-pttBtn.addEventListener("pointerup", () => void stopRecording());
-pttBtn.addEventListener("pointercancel", () => void stopRecording());
+
+function handlePointerEnd(e: PointerEvent, cancelled: boolean) {
+  if (recordMode === "locked") return;
+  if (activePointerId === null || e.pointerId !== activePointerId) return;
+  activePointerId = null;
+
+  if (cancelled) {
+    void abortRecording(true);
+    return;
+  }
+
+  const heldMs = performance.now() - pointerDownAt;
+  if (heldMs < HOLD_THRESHOLD_MS) {
+    // Quick tap: abort quietly and listen briefly for a second tap (double-tap to lock).
+    lastTapReleaseAt = performance.now();
+    void abortRecording(true);
+    pendingShortTapTimer = window.setTimeout(() => {
+      pendingShortTapTimer = null;
+      if (!isRecording && lastTapReleaseAt > 0) {
+        lastTapReleaseAt = 0;
+        log(t("logTooShort"));
+      }
+    }, DOUBLE_TAP_WINDOW_MS);
+    return;
+  }
+
+  lastTapReleaseAt = 0;
+  void stopRecording();
+}
+
+pttBtn.addEventListener("pointerup", (e) => handlePointerEnd(e, false));
+pttBtn.addEventListener("pointercancel", (e) => handlePointerEnd(e, true));
+
+// Keyboard support:
+// - Enter on the mic button toggles hands-free recording.
+// - Global Space (outside inputs/other controls): hold for PTT, tap to toggle hands-free.
+// - Escape cancels an active recording.
+pttBtn.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || pttBtn.disabled) return;
+  e.preventDefault();
+  if (isRecording) void stopRecording();
+  else void startRecording("locked");
+});
+
+let spaceDownAt = 0;
+let spaceStoppedRecording = false;
+
+function isInteractiveNonPtt(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target === pttBtn || pttBtn.contains(target)) return false;
+  return Boolean(
+    target.closest("input, textarea, select, [contenteditable], button, a, summary"),
+  );
+}
+
+window.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "Escape" && isRecording) {
+    e.preventDefault();
+    spaceDownAt = 0;
+    void abortRecording(false);
+    return;
+  }
+  if (e.code !== "Space") return;
+  if (pttBtn.disabled || isInteractiveNonPtt(e.target)) return;
+  e.preventDefault();
+  if (e.repeat) return;
+
+  if (isRecording) {
+    spaceStoppedRecording = true;
+    spaceDownAt = 0;
+    void stopRecording();
+    return;
+  }
+  spaceStoppedRecording = false;
+  spaceDownAt = performance.now();
+  void startRecording("hold");
+});
+
+window.addEventListener("keyup", (e) => {
+  if (e.code !== "Space") return;
+  if (spaceStoppedRecording) {
+    spaceStoppedRecording = false;
+    return;
+  }
+  if (spaceDownAt === 0) return;
+  const heldMs = performance.now() - spaceDownAt;
+  spaceDownAt = 0;
+  if (!isRecording) return;
+
+  if (heldMs < HOLD_THRESHOLD_MS) {
+    recordMode = "locked";
+    renderPttUi();
+  } else {
+    void stopRecording();
+  }
+});
+
+pttStopBtn?.addEventListener("click", () => void stopRecording());
+pttCancelBtn?.addEventListener("click", () => void abortRecording(false));
+
+transcriptBox.addEventListener("input", () => {
+  renderTranscriptUi();
+});
+
+transcriptCopyBtn?.addEventListener("click", async () => {
+  const text = transcriptBox.value.trim();
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    transcriptCopyBtn.textContent = t("copied");
+    transcriptCopyBtn.classList.add("copied");
+    window.setTimeout(() => {
+      transcriptCopyBtn.classList.remove("copied");
+      transcriptCopyBtn.textContent = t("copy");
+    }, 1600);
+  } catch {
+    transcriptBox.focus();
+    transcriptBox.select();
+  }
+});
+
+transcriptClearBtn?.addEventListener("click", () => {
+  transcriptBox.value = "";
+  if (transcriptRawEl) {
+    transcriptRawEl.hidden = true;
+    transcriptRawEl.textContent = "";
+  }
+  renderTranscriptUi();
+});
 
 async function sendText(autoEnter: boolean) {
   const val = textInput.value.trim();
@@ -553,6 +1043,7 @@ async function boot() {
 
   updateHostCard();
   if (!currentHost) {
+    setControlsEnabled(false);
     setStatus("warn", "notPaired");
     return;
   }

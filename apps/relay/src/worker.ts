@@ -2,8 +2,41 @@ import { DurableObject } from "cloudflare:workers";
 import type { WireMessage } from "@mumb/protocol";
 
 export interface RelayEnv {
+  AI?: Ai;
+  TRANSCRIBE_LIMITER?: RateLimit;
   GROQ_API_KEY?: string;
   MUMB_PRO_TOKEN?: string;
+}
+
+const MAX_AUDIO_BYTES = 4 * 1024 * 1024; // 4 MB (~2 min of 16 kHz mono WAV)
+
+function isAllowedOrigin(origin: string | null): boolean {
+  if (!origin) return true;
+  if (origin === "https://mumb.sh" || origin === "https://www.mumb.sh") return true;
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
+  if (/^https:\/\/[a-z0-9-]+\.mumb\.sh$/.test(origin)) return true;
+  return false;
+}
+
+function corsHeadersFor(request: Request): Record<string, string> {
+  const origin = request.headers.get("origin");
+  const allowOrigin = origin && isAllowedOrigin(origin) ? origin : "https://mumb.sh";
+  return {
+    "access-control-allow-origin": allowOrigin,
+    "access-control-allow-methods": "GET, POST, OPTIONS",
+    "access-control-allow-headers": "content-type, authorization",
+    vary: "Origin",
+  };
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  const chunkSize = 0x8000;
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const chunk = bytes.subarray(i, Math.min(bytes.length, i + chunkSize));
+    binary += String.fromCharCode(...chunk);
+  }
+  return btoa(binary);
 }
 
 interface WorkerExports {
@@ -165,31 +198,134 @@ export class RelayRoom extends DurableObject<RelayEnv> {
 }
 
 /**
- * Optional managed Pro Cloud STT endpoint backed by Groq whisper-large-v3-turbo ($0.04/hr).
- * Lets Pro users dictate without installing local models on older laptops.
+ * Web preview & managed cloud STT endpoint backed by Cloudflare Workers AI
+ * (@cf/openai/whisper-large-v3-turbo), with per-IP rate limiting.
  */
 async function handleCloudTranscribe(request: Request, env: RelayEnv): Promise<Response> {
-  if (!env.GROQ_API_KEY) {
-    return Response.json(
-      { error: "Managed cloud transcription is not configured on this relay." },
-      { status: 503, headers: CORS_HEADERS },
-    );
+  const cors = corsHeadersFor(request);
+  const origin = request.headers.get("origin");
+  if (origin && !isAllowedOrigin(origin)) {
+    return Response.json({ error: "Origin not allowed" }, { status: 403, headers: cors });
   }
 
   if (env.MUMB_PRO_TOKEN) {
     const auth = request.headers.get("authorization") ?? "";
     if (auth !== `Bearer ${env.MUMB_PRO_TOKEN}`) {
-      return Response.json({ error: "Unauthorized" }, { status: 401, headers: CORS_HEADERS });
+      return Response.json({ error: "Unauthorized" }, { status: 401, headers: cors });
+    }
+  }
+
+  // Per-IP rate limit to protect Workers AI quota.
+  if (env.TRANSCRIBE_LIMITER) {
+    const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+    const { success } = await env.TRANSCRIBE_LIMITER.limit({ key: `tr:${ip}` });
+    if (!success) {
+      return Response.json(
+        { error: "Rate limit exceeded. Wait a moment or pair your computer for unlimited local Whisper." },
+        { status: 429, headers: cors },
+      );
     }
   }
 
   const incoming = await request.formData();
   const file = incoming.get("file");
   if (!file || !(file instanceof File)) {
-    return Response.json({ error: "Missing audio file" }, { status: 400, headers: CORS_HEADERS });
+    return Response.json({ error: "Missing audio file" }, { status: 400, headers: cors });
+  }
+  if (file.size === 0) {
+    return Response.json({ error: "Empty audio file" }, { status: 400, headers: cors });
+  }
+  if (file.size > MAX_AUDIO_BYTES) {
+    return Response.json({ error: "Audio clip too long (max 4 MB)." }, { status: 413, headers: cors });
   }
 
   const language = String(incoming.get("language") ?? "auto");
+  const t0 = Date.now();
+
+  if (env.AI) {
+    const rawBuf = await file.arrayBuffer();
+    try {
+      // Primary: Deepgram Nova-3 on Cloudflare Workers AI (binary stream, sub-second, smart_format).
+      const novaInput: {
+        audio: { body: ReadableStream; contentType: string };
+        smart_format: boolean;
+        punctuate: boolean;
+        language?: string;
+      } = {
+        audio: {
+          body: new Response(rawBuf).body!,
+          contentType: file.type || "audio/wav",
+        },
+        smart_format: true,
+        punctuate: true,
+      };
+      if (language === "es" || language === "en") {
+        novaInput.language = language;
+      } else {
+        novaInput.language = "multi";
+      }
+
+      const novaRes = await env.AI.run("@cf/deepgram/nova-3", novaInput);
+      const transcript =
+        novaRes.results?.channels?.[0]?.alternatives?.[0]?.transcript?.trim() ?? "";
+
+      return Response.json(
+        {
+          text: transcript,
+          language: language === "auto" ? "multi" : language,
+          latencyMs: Date.now() - t0,
+          provider: "cf-deepgram-nova-3",
+        },
+        { headers: cors },
+      );
+    } catch (novaErr) {
+      // Fallback to Whisper Large V3 Turbo if Nova-3 rejects or fails.
+      try {
+        const base64Audio = bytesToBase64(new Uint8Array(rawBuf));
+        const input: {
+          audio: string;
+          task: string;
+          vad_filter: boolean;
+          condition_on_previous_text: boolean;
+          language?: string;
+        } = {
+          audio: base64Audio,
+          task: "transcribe",
+          vad_filter: false,
+          condition_on_previous_text: false,
+        };
+        if (language === "es" || language === "en") {
+          input.language = language;
+        }
+
+        const result = await env.AI.run("@cf/openai/whisper-large-v3-turbo", input);
+        return Response.json(
+          {
+            text: (result.text ?? "").trim(),
+            language: result.transcription_info?.language,
+            latencyMs: Date.now() - t0,
+            provider: "cf-whisper-large-v3-turbo",
+          },
+          { headers: cors },
+        );
+      } catch (err) {
+        return Response.json(
+          {
+            error: `Workers AI transcription error: ${(err as Error).message} (nova-3: ${(novaErr as Error).message})`,
+          },
+          { status: 502, headers: cors },
+        );
+      }
+    }
+  }
+
+  if (!env.GROQ_API_KEY) {
+    return Response.json(
+      { error: "Cloud transcription is not configured on this relay." },
+      { status: 503, headers: cors },
+    );
+  }
+
   const groqForm = new FormData();
   groqForm.append("file", file, "whisper.wav");
   groqForm.append("model", "whisper-large-v3-turbo");
@@ -199,7 +335,6 @@ async function handleCloudTranscribe(request: Request, env: RelayEnv): Promise<R
     groqForm.append("language", language);
   }
 
-  const t0 = Date.now();
   const groqRes = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
     method: "POST",
     headers: { authorization: `Bearer ${env.GROQ_API_KEY}` },
@@ -210,7 +345,7 @@ async function handleCloudTranscribe(request: Request, env: RelayEnv): Promise<R
     const detail = await groqRes.text();
     return Response.json(
       { error: `Groq upstream error (${groqRes.status})`, detail },
-      { status: 502, headers: CORS_HEADERS },
+      { status: 502, headers: cors },
     );
   }
 
@@ -221,16 +356,17 @@ async function handleCloudTranscribe(request: Request, env: RelayEnv): Promise<R
       latencyMs: Date.now() - t0,
       provider: "groq-whisper-large-v3-turbo",
     },
-    { headers: CORS_HEADERS },
+    { headers: cors },
   );
 }
 
 export default {
   async fetch(request: Request, env: RelayEnv, ctx: WorkerCtx): Promise<Response> {
     const url = new URL(request.url);
+    const cors = corsHeadersFor(request);
 
     if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
+      return new Response(null, { status: 204, headers: cors });
     }
 
     if (url.pathname === "/health") {
@@ -238,9 +374,10 @@ export default {
         {
           ok: true,
           service: "mumb-relay",
-          cloudTranscribeEnabled: Boolean(env.GROQ_API_KEY),
+          cloudTranscribeEnabled: Boolean(env.AI || env.GROQ_API_KEY),
+          provider: env.AI ? "cf-deepgram-nova-3" : env.GROQ_API_KEY ? "groq" : null,
         },
-        { headers: CORS_HEADERS },
+        { headers: cors },
       );
     }
 

@@ -5,7 +5,7 @@ import ThemeToggle from "../components/ThemeToggle.astro";
 
 <Base
   title="Mumb · Push to whisper"
-  description="Hold to whisper. Mumb encrypts the audio on your phone and your computer pastes the text at the cursor."
+  description="Hold to whisper or double-tap for hands-free dictation. Mumb transcribes locally and pastes at your cursor."
 >
   <div class="app">
     <header class="bar">
@@ -24,12 +24,10 @@ import ThemeToggle from "../components/ThemeToggle.astro";
     </header>
 
     <main class="main">
-      <p class="desktop-note" data-i18n="desktopNote">This screen is made for your phone. Open mumb.sh/app there to whisper.</p>
       <section class="host">
         <div class="host-text">
-          <div id="host-name" class="host-name">Pair this phone</div>
-          <div id="host-sub" class="host-sub">Run this on your computer, then scan the QR it prints.</div>
-          <code id="host-cmd" class="host-cmd"><span class="host-cmd-prompt" aria-hidden="true">$</span> bunx mumb</code>
+          <div id="host-name" class="host-name">Connect a computer</div>
+          <div id="host-sub" class="host-sub">Start Mumb on your computer and scan the QR to send text straight to your cursor.</div>
         </div>
         <button id="unpair-btn" class="text-btn" type="button" hidden data-i18n="unpair">Unpair</button>
       </section>
@@ -41,6 +39,13 @@ import ThemeToggle from "../components/ThemeToggle.astro";
             <button data-lang="auto" class="active" type="button" aria-pressed="true" data-i18n="auto">Auto</button>
             <button data-lang="es" type="button" aria-pressed="false">ES</button>
             <button data-lang="en" type="button" aria-pressed="false">EN</button>
+          </div>
+        </div>
+        <div class="setting">
+          <span class="setting-label" id="output-label" data-i18n="output">Output</span>
+          <div class="seg" id="output-seg" role="group" aria-labelledby="output-label">
+            <button data-output="cursor" class="active" type="button" aria-pressed="true" data-i18n="outputCursor">Cursor</button>
+            <button data-output="web" type="button" aria-pressed="false" data-i18n="outputWeb">Web</button>
           </div>
         </div>
         <div class="toggles">
@@ -57,25 +62,75 @@ import ThemeToggle from "../components/ThemeToggle.astro";
         </div>
       </section>
 
-      <section class="ptt-area">
-        <button id="ptt-btn" class="ptt-btn" disabled type="button">
-          <span class="ptt-cue" aria-hidden="true">
-            <span class="cue-mark ptt-cue-stby" data-i18n="cueStby">Stby</span>
-            <span class="cue-mark ptt-cue-go" data-i18n="cueGo">Go</span>
-          </span>
-          <svg class="ptt-icon" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
-            <rect x="9" y="3" width="6" height="11" fill="none" stroke="currentColor" stroke-width="1.75"></rect>
-            <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7" fill="none" stroke="currentColor" stroke-width="1.75"></path>
-          </svg>
-          <span id="ptt-label" class="ptt-label">Hold to whisper</span>
-          <span class="meter" aria-hidden="true"><span id="meter-fill" class="meter-fill"></span></span>
-        </button>
+      <section id="ptt-area" class="ptt-area">
+        <div id="ptt-stage" class="ptt-stage" style="--level: 0; --b1: 0.22; --b2: 0.22; --b3: 0.22; --b4: 0.22; --b5: 0.22;">
+          <span class="ptt-ring ptt-ring-outer" aria-hidden="true"></span>
+          <span class="ptt-ring ptt-ring-inner" aria-hidden="true"></span>
+          <button
+            id="ptt-btn"
+            class="ptt-btn"
+            type="button"
+            aria-label="Hold to whisper"
+            aria-pressed="false"
+          >
+            <span class="ptt-icons" aria-hidden="true">
+              <span class="ptt-icon-slot ptt-icon-mic">
+                <svg viewBox="0 0 24 24" width="34" height="34">
+                  <rect x="9" y="3" width="6" height="11" fill="none" stroke="currentColor" stroke-width="1.75"></rect>
+                  <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7" fill="none" stroke="currentColor" stroke-width="1.75"></path>
+                </svg>
+              </span>
+              <span class="ptt-icon-slot ptt-icon-wave">
+                <span class="wave-bar" style="--bar: var(--b1);"></span>
+                <span class="wave-bar" style="--bar: var(--b2);"></span>
+                <span class="wave-bar" style="--bar: var(--b3);"></span>
+                <span class="wave-bar" style="--bar: var(--b4);"></span>
+                <span class="wave-bar" style="--bar: var(--b5);"></span>
+              </span>
+              <span class="ptt-icon-slot ptt-icon-stop">
+                <span class="stop-glyph"></span>
+              </span>
+            </span>
+          </button>
+        </div>
+
+        <div class="ptt-meta">
+          <div class="ptt-status-row">
+            <span class="rec-dot" aria-hidden="true"></span>
+            <span id="ptt-label" class="ptt-label">Hold to whisper</span>
+            <span id="ptt-timer" class="ptt-timer tabular" hidden>0:00</span>
+          </div>
+          <span id="ptt-hint" class="ptt-hint">Double-tap to lock</span>
+        </div>
+
+        <div id="ptt-controls" class="ptt-controls" hidden>
+          <button id="ptt-stop-btn" class="stop-btn" type="button">
+            <span class="stop-btn-icon" aria-hidden="true"></span>
+            <span data-i18n="stop">Stop</span>
+          </button>
+          <button id="ptt-cancel-btn" class="cancel-btn" type="button" data-i18n="cancel">Cancel</button>
+        </div>
       </section>
 
       <section class="line">
-        <div id="transcript-box" class="transcript-box empty" aria-live="polite">
-          Hold the phone about 3 cm from your mouth and whisper. The text appears at your cursor.
+        <div class="line-head">
+          <div class="line-title-group">
+            <label class="setting-label" for="transcript-box" data-i18n="transcriptTitle">Transcript</label>
+            <span id="transcript-badge" class="line-badge">Cloud AI · Whisper</span>
+          </div>
+          <div class="line-actions">
+            <button id="transcript-clear" class="copy-mini subtle" type="button" hidden data-i18n="clear">Clear</button>
+            <button id="transcript-copy" class="copy-mini" type="button" hidden data-i18n="copy">Copy</button>
+          </div>
         </div>
+        <textarea
+          id="transcript-box"
+          class="transcript-box empty"
+          rows="4"
+          aria-live="polite"
+          placeholder="Speak to transcribe with Whisper right here. Pair your computer for 100% local private dictation and cursor paste."
+        ></textarea>
+        <div id="transcript-raw" class="transcript-raw" hidden></div>
       </section>
 
       <section class="type">
@@ -234,28 +289,6 @@ import ThemeToggle from "../components/ThemeToggle.astro";
       color: var(--muted);
       overflow-wrap: anywhere;
     }
-    .host-cmd {
-      display: block;
-      margin-top: 0.75rem;
-      padding: 0.625rem 0 0;
-      border-top: 1px solid var(--rule);
-      font-family: var(--font-mono);
-      font-weight: 700;
-      font-size: 1rem;
-      color: var(--text);
-      user-select: all;
-      -webkit-user-select: all;
-    }
-    .host-cmd-prompt {
-      font-weight: 400;
-      color: var(--muted);
-    }
-    .host-cmd[hidden] {
-      display: none;
-    }
-    .desktop-note {
-      display: none;
-    }
     .text-btn {
       flex: none;
       min-height: 2.75rem;
@@ -333,6 +366,10 @@ import ThemeToggle from "../components/ThemeToggle.astro";
     .toggle-btn.active {
       border-color: var(--text);
     }
+    .toggle-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
     .toggle-box {
       width: 0.875rem;
       height: 0.875rem;
@@ -361,23 +398,58 @@ import ThemeToggle from "../components/ThemeToggle.astro";
       font-weight: 700;
     }
 
-    /* Push to whisper: solid when ready, red while held. */
+    /* Circular Push-to-Whisper / Double-tap Hands-free control */
     .ptt-area {
       flex: 1;
-      display: flex;
-      padding: 1.125rem 0;
-    }
-    .ptt-btn {
-      position: relative;
-      flex: 1;
-      min-height: 16rem;
-      min-height: clamp(13rem, 38dvh, 20rem);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 0.875rem;
-      padding: 1.5rem;
+      gap: 1rem;
+      padding: 1.375rem 0 1.25rem;
+    }
+    .ptt-stage {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: clamp(11.5rem, 48vw, 13.75rem);
+      height: clamp(11.5rem, 48vw, 13.75rem);
+    }
+    .ptt-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50% !important;
+      border: 1px solid var(--rule);
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.86);
+      transition:
+        opacity 0.22s var(--ease-out),
+        transform 0.1s linear,
+        border-color 0.22s var(--ease-out);
+    }
+    .ptt-ring-inner {
+      inset: 0.55rem;
+    }
+    .is-recording .ptt-ring-inner {
+      border-color: var(--rec);
+      opacity: 0.65;
+      transform: scale(calc(0.96 + var(--level, 0) * 0.14));
+    }
+    .is-recording .ptt-ring-outer {
+      border-color: var(--rec);
+      opacity: calc(0.18 + var(--level, 0) * 0.32);
+      transform: scale(calc(0.98 + var(--level, 0) * 0.22));
+    }
+    .ptt-btn {
+      position: relative;
+      z-index: 1;
+      width: clamp(8.75rem, 36vw, 10.5rem);
+      height: clamp(8.75rem, 36vw, 10.5rem);
+      border-radius: 50% !important;
+      display: grid;
+      place-items: center;
+      padding: 0;
       border: 1px solid var(--primary);
       background: var(--primary);
       color: var(--on-primary);
@@ -386,25 +458,28 @@ import ThemeToggle from "../components/ThemeToggle.astro";
       -webkit-touch-callout: none;
       touch-action: none;
       transition:
-        background-color 0.18s var(--ease-out),
-        border-color 0.18s var(--ease-out),
-        transform 0.12s var(--ease-out);
+        background-color 0.2s var(--ease-out),
+        border-color 0.2s var(--ease-out),
+        color 0.2s var(--ease-out),
+        transform 0.15s var(--ease-out);
     }
     .ptt-btn:not(:disabled):hover {
       background: var(--primary-hover);
       border-color: var(--primary-hover);
     }
-    .ptt-label {
-      font-size: 1.375rem;
-      line-height: 1.2;
-      letter-spacing: -0.03em;
-      text-align: center;
+    .ptt-btn:not(:disabled):active {
+      transform: scale(0.96);
     }
     .ptt-btn.recording {
       background: var(--rec);
       border-color: var(--rec);
       color: var(--on-state);
-      transform: scale(0.985);
+    }
+    .ptt-btn.recording:not(.locked) {
+      transform: scale(0.96);
+    }
+    .ptt-btn.busy {
+      opacity: 0.72;
     }
     .ptt-btn:disabled {
       cursor: not-allowed;
@@ -412,73 +487,277 @@ import ThemeToggle from "../components/ThemeToggle.astro";
       border: 1px dashed var(--rule-strong);
       color: var(--muted);
     }
-    .ptt-cue {
+    .ptt-btn:focus-visible {
+      border-radius: 50% !important;
+      outline: 2px solid var(--text);
+      outline-offset: 6px;
+    }
+
+    /* Contextual icon transitions inside the circle (scale + opacity + blur) */
+    .ptt-icons {
+      position: relative;
+      width: 3rem;
+      height: 3rem;
+      display: grid;
+      place-items: center;
+    }
+    .ptt-icon-slot {
       position: absolute;
-      top: 1rem;
-      left: 1rem;
+      inset: 0;
       display: flex;
-    }
-    .ptt-cue .cue-mark {
-      display: none;
-      color: currentColor;
-      border-color: currentColor;
-    }
-    .recording .ptt-cue-stby {
-      display: inline-flex;
-    }
-    .sent:not(.recording) .ptt-cue-go {
-      display: inline-flex;
-      background: var(--on-primary);
-      color: var(--primary);
-      border-color: var(--on-primary);
-    }
-    .meter {
-      position: absolute;
-      left: 1.5rem;
-      right: 1.5rem;
-      bottom: 1.5rem;
-      height: 0.375rem;
-      background: color-mix(in srgb, currentColor 25%, transparent);
+      align-items: center;
+      justify-content: center;
       opacity: 0;
-      transition: opacity 0.18s var(--ease-out);
+      transform: scale(0.25);
+      filter: blur(4px);
+      transition:
+        opacity 0.26s cubic-bezier(0.2, 0, 0, 1),
+        transform 0.26s cubic-bezier(0.2, 0, 0, 1),
+        filter 0.26s cubic-bezier(0.2, 0, 0, 1);
+      pointer-events: none;
     }
-    .recording .meter {
+    .ptt-btn:not(.recording) .ptt-icon-mic {
       opacity: 1;
+      transform: scale(1);
+      filter: blur(0px);
     }
-    .meter-fill {
-      display: block;
-      height: 100%;
-      width: 0%;
+    .ptt-btn.recording:not(.locked) .ptt-icon-wave {
+      opacity: 1;
+      transform: scale(1);
+      filter: blur(0px);
+    }
+    .ptt-btn.recording.locked .ptt-icon-stop {
+      opacity: 1;
+      transform: scale(1);
+      filter: blur(0px);
+    }
+
+    /* Live voice equalizer bars (OpenAI-style) */
+    .ptt-icon-wave {
+      gap: 0.3125rem;
+    }
+    .wave-bar {
+      width: 0.25rem;
+      height: 2.35rem;
       background: currentColor;
-      transition: width 0.05s linear;
+      transform-origin: center;
+      transform: scaleY(var(--bar, 0.22));
+      transition: transform 0.08s linear;
+    }
+
+    /* Crisp geometric Stop square inside the circle for hands-free mode */
+    .stop-glyph {
+      width: 1.5rem;
+      height: 1.5rem;
+      background: currentColor;
+    }
+
+    .ptt-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.3rem;
+      text-align: center;
+    }
+    .ptt-status-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: 1.5rem;
+    }
+    .rec-dot {
+      display: none;
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50% !important;
+      background: var(--rec);
+      animation: rec-blink 1.1s steps(1) infinite;
+    }
+    .is-recording .rec-dot {
+      display: inline-block;
+    }
+    @keyframes rec-blink {
+      50% {
+        opacity: 0.25;
+      }
+    }
+    .ptt-label {
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .ptt-timer {
+      font-size: 0.9375rem;
+      color: var(--rec);
+      font-weight: 700;
+    }
+    .ptt-timer[hidden] {
+      display: none;
+    }
+    .ptt-hint {
+      font-size: 0.8125rem;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+
+    .ptt-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.625rem;
+      width: 100%;
+    }
+    .ptt-controls[hidden] {
+      display: none;
+    }
+    .stop-btn,
+    .cancel-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      min-height: 2.875rem;
+      padding: 0 1.375rem;
+      font-size: 0.875rem;
+      font-weight: 700;
+      transition:
+        background-color 0.15s var(--ease-out),
+        color 0.15s var(--ease-out),
+        border-color 0.15s var(--ease-out),
+        transform 0.12s var(--ease-out);
+    }
+    .stop-btn {
+      border: 1px solid var(--rec);
+      background: var(--rec);
+      color: var(--on-state);
+    }
+    .stop-btn-icon {
+      width: 0.6875rem;
+      height: 0.6875rem;
+      background: currentColor;
+    }
+    .cancel-btn {
+      border: 1px solid var(--rule-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-weight: 400;
+    }
+    .cancel-btn:hover {
+      border-color: var(--text);
+      background: var(--text);
+      color: var(--bg);
+    }
+    .stop-btn:active,
+    .cancel-btn:active {
+      transform: scale(0.96);
     }
 
     .line {
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
       padding: 1.125rem 0;
     }
-    .transcript-box {
-      min-height: 5.5rem;
-      padding: 1rem;
+    .line-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      min-height: 2.25rem;
+    }
+    .line-title-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 0;
+    }
+    .line-badge {
+      padding: 0.2rem 0.45rem;
+      border: 1px solid var(--rule-strong);
+      font-size: 0.6875rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .line-badge[hidden] {
+      display: none;
+    }
+    .line-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .copy-mini {
+      min-height: 2.5rem;
+      min-width: 4.5rem;
+      padding: 0 0.75rem;
       border: 1px solid var(--text);
       background: var(--bg);
-      font-size: 1.0625rem;
+      color: var(--text);
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      transition:
+        background-color 0.15s var(--ease-out),
+        color 0.15s var(--ease-out),
+        border-color 0.15s var(--ease-out),
+        transform 0.12s var(--ease-out);
+    }
+    .copy-mini.subtle {
+      border-color: var(--rule-strong);
+      color: var(--muted);
+    }
+    .copy-mini:hover,
+    .copy-mini.copied {
+      border-color: var(--text);
+      background: var(--text);
+      color: var(--bg);
+    }
+    .copy-mini:active {
+      transform: scale(0.96);
+    }
+    .copy-mini[hidden] {
+      display: none;
+    }
+    .transcript-box {
+      width: 100%;
+      min-height: 6.5rem;
+      padding: 0.875rem 1rem;
+      border: 1px solid var(--text);
+      background: var(--bg);
+      font-family: var(--font-mono);
+      font-size: 1rem;
       line-height: 1.55;
       color: var(--text);
-      overflow-wrap: anywhere;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.15s var(--ease-out);
     }
-    .transcript-box.empty {
-      border-color: var(--rule);
+    .transcript-box::placeholder {
       font-size: 0.875rem;
       line-height: 1.6;
       color: var(--muted);
     }
-    :global(.transcript-raw) {
-      margin-top: 0.75rem;
-      padding-top: 0.625rem;
-      border-top: 1px solid var(--rule);
+    .transcript-box.empty {
+      border-color: var(--rule);
+    }
+    .transcript-box:focus {
+      border-color: var(--text);
+      outline: 1px solid var(--text);
+      outline-offset: -2px;
+    }
+    .transcript-raw {
+      padding: 0.5rem 0 0;
       font-size: 0.8125rem;
       line-height: 1.5;
       color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+    .transcript-raw[hidden] {
+      display: none;
     }
 
     .type {
@@ -597,20 +876,6 @@ import ThemeToggle from "../components/ThemeToggle.astro";
       .bar {
         padding-left: 1.5rem;
         padding-right: 1.5rem;
-      }
-    }
-
-    /* Only on a desk: a mouse-driven screen is not the phone this page is for. */
-    @media (hover: hover) and (pointer: fine) {
-      .desktop-note {
-        display: block;
-        margin-top: 1.5rem;
-        padding: 0.875rem 1rem;
-        border: 1px solid var(--text);
-        background: var(--surface);
-        font-size: 0.8125rem;
-        line-height: 1.55;
-        color: var(--text);
       }
     }
 

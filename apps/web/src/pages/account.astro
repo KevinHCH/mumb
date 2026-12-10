@@ -1,0 +1,745 @@
+---
+import Base from "../layouts/Base.astro";
+import ThemeToggle from "../components/ThemeToggle.astro";
+
+const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
+---
+
+<Base
+  title="Mumb · Account"
+  description="Sign in to Mumb for cloud transcription quota, Pro billing via Polar, and synced access."
+>
+  <div class="app" data-api-url={apiUrl}>
+    <header class="bar">
+      <a href="/" class="wordmark" aria-label="Mumb home">Mumb</a>
+      <div class="bar-end">
+        <a href="/app" class="nav-chip" data-acct-i18n="openApp">Dictate</a>
+        <div class="ui-lang" role="group" aria-label="Interface language">
+          <button type="button" data-ui-lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-ui-lang="es" aria-pressed="false">ES</button>
+        </div>
+        <ThemeToggle label="Switch between light and dark" />
+      </div>
+    </header>
+
+    <main class="main">
+      <section id="loading-view" class="panel">
+        <p class="muted" data-acct-i18n="loading">Checking session...</p>
+      </section>
+
+      <section id="auth-view" class="panel" hidden>
+        <div class="panel-head">
+          <h1 data-acct-i18n="authTitle">Account</h1>
+          <p class="muted" data-acct-i18n="authSub">
+            Sign in for monthly cloud Whisper quota and Pro billing. Local daemon dictation is always free and requires no account.
+          </p>
+        </div>
+
+        <div class="seg" role="tablist" aria-label="Authentication mode">
+          <button id="tab-signin" type="button" class="active" aria-selected="true" data-acct-i18n="signIn">
+            Sign in
+          </button>
+          <button id="tab-signup" type="button" aria-selected="false" data-acct-i18n="createAccount">
+            Create account
+          </button>
+        </div>
+
+        <form id="auth-form" class="form">
+          <label id="name-field" class="field" hidden>
+            <span class="field-label" data-acct-i18n="nameLabel">Name</span>
+            <input id="input-name" type="text" autocomplete="name" placeholder="Alex" />
+          </label>
+          <label class="field">
+            <span class="field-label" data-acct-i18n="emailLabel">Email</span>
+            <input id="input-email" type="email" autocomplete="email" required placeholder="you@domain.com" />
+          </label>
+          <label class="field">
+            <span class="field-label" data-acct-i18n="passwordLabel">Password</span>
+            <input
+              id="input-password"
+              type="password"
+              autocomplete="current-password"
+              required
+              minlength="8"
+              placeholder="Minimum 8 characters"
+            />
+          </label>
+
+          <p id="auth-error" class="error" role="alert" hidden></p>
+
+          <button id="auth-submit" class="btn primary" type="submit" data-acct-i18n="signIn">Sign in</button>
+        </form>
+
+        <div id="oauth-row" class="oauth-row" hidden>
+          <span class="field-label" data-acct-i18n="orContinue">Or continue with</span>
+          <div class="btn-row">
+            <button id="oauth-github" class="btn" type="button" hidden>GitHub</button>
+            <button id="oauth-google" class="btn" type="button" hidden>Google</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="account-view" class="panel" hidden>
+        <div class="panel-head">
+          <div class="head-row">
+            <h1 id="acct-name">Account</h1>
+            <span id="acct-plan" class="plan-chip">Free</span>
+          </div>
+          <p id="acct-email" class="muted"></p>
+        </div>
+
+        <p id="upgraded-banner" class="banner" hidden data-acct-i18n="upgradedBanner">
+          Subscription updated. Your Pro cloud quota is active.
+        </p>
+
+        <div class="usage-box">
+          <div class="usage-head">
+            <span class="field-label" data-acct-i18n="cloudUsage">Cloud dictation this month</span>
+            <span id="usage-nums" class="usage-nums tabular">0 / 5 min</span>
+          </div>
+          <div class="bar-track" aria-hidden="true">
+            <div id="usage-fill" class="bar-fill" style="width: 0%;"></div>
+          </div>
+          <p class="muted small" data-acct-i18n="localUnlimited">
+            Local daemon dictation with whisper.cpp is always unlimited and private.
+          </p>
+        </div>
+
+        <p id="billing-error" class="error" role="alert" hidden></p>
+
+        <div class="actions">
+          <button id="upgrade-btn" class="btn primary" type="button" hidden data-acct-i18n="upgradePro">
+            Upgrade to Pro
+          </button>
+          <button id="portal-btn" class="btn" type="button" hidden data-acct-i18n="manageBilling">
+            Manage billing
+          </button>
+          <a href="/app" class="btn" data-acct-i18n="openDictation">Open dictation</a>
+          <button id="signout-btn" class="btn subtle" type="button" data-acct-i18n="signOut">Sign out</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    type Lang = "en" | "es";
+    const LANG_KEY = "mumb_ui_lang_v1";
+
+    const dict = {
+      en: {
+        openApp: "Dictate",
+        loading: "Checking session...",
+        authTitle: "Account",
+        authSub:
+          "Sign in for monthly cloud transcription quota and Pro billing. Local daemon dictation is always free and requires no account.",
+        signIn: "Sign in",
+        createAccount: "Create account",
+        nameLabel: "Name",
+        emailLabel: "Email",
+        passwordLabel: "Password",
+        orContinue: "Or continue with",
+        upgradedBanner: "Subscription updated. Your Pro cloud quota is active.",
+        cloudUsage: "Cloud dictation this month",
+        localUnlimited: "Local daemon dictation with whisper.cpp is always unlimited and private.",
+        upgradePro: "Upgrade to Pro",
+        manageBilling: "Manage billing",
+        openDictation: "Open dictation",
+        signOut: "Sign out",
+        freePlan: "Free",
+        proPlan: "Pro",
+        authFailed: "Could not complete authentication.",
+        apiOffline: "Could not reach api.mumb.sh right now.",
+        billingFailed: "Could not open Polar checkout or billing portal.",
+      },
+      es: {
+        openApp: "Dictar",
+        loading: "Comprobando sesión...",
+        authTitle: "Cuenta",
+        authSub:
+          "Inicia sesión para tener cuota mensual de dictado en la nube y plan Pro. El dictado con el daemon local es siempre gratis y sin cuenta.",
+        signIn: "Iniciar sesión",
+        createAccount: "Crear cuenta",
+        nameLabel: "Nombre",
+        emailLabel: "Email",
+        passwordLabel: "Contraseña",
+        orContinue: "O continúa con",
+        upgradedBanner: "Suscripción actualizada. Tu cuota Pro en la nube ya está activa.",
+        cloudUsage: "Dictado en la nube este mes",
+        localUnlimited: "El dictado local con whisper.cpp es siempre ilimitado y privado.",
+        upgradePro: "Pasar a Pro",
+        manageBilling: "Gestionar suscripción",
+        openDictation: "Abrir dictado",
+        signOut: "Cerrar sesión",
+        freePlan: "Gratis",
+        proPlan: "Pro",
+        authFailed: "No se pudo completar el acceso.",
+        apiOffline: "No se pudo conectar con api.mumb.sh ahora mismo.",
+        billingFailed: "No se pudo abrir la pasarela de Polar.",
+      },
+    } as const;
+
+    type Key = keyof typeof dict.en;
+
+    function detectLang(): Lang {
+      try {
+        const saved = localStorage.getItem(LANG_KEY);
+        if (saved === "en" || saved === "es") return saved;
+      } catch {}
+      return (navigator.language || "en").toLowerCase().startsWith("es") ? "es" : "en";
+    }
+
+    let lang: Lang = detectLang();
+    const tr = (k: Key) => dict[lang][k];
+
+    const appEl = document.querySelector<HTMLElement>(".app")!;
+    const apiUrl = (appEl.dataset.apiUrl || "https://api.mumb.sh").replace(/\/$/, "");
+
+    const loadingView = document.getElementById("loading-view")!;
+    const authView = document.getElementById("auth-view")!;
+    const accountView = document.getElementById("account-view")!;
+    const tabSignin = document.getElementById("tab-signin") as HTMLButtonElement;
+    const tabSignup = document.getElementById("tab-signup") as HTMLButtonElement;
+    const nameField = document.getElementById("name-field")!;
+    const inputName = document.getElementById("input-name") as HTMLInputElement;
+    const inputEmail = document.getElementById("input-email") as HTMLInputElement;
+    const inputPassword = document.getElementById("input-password") as HTMLInputElement;
+    const authForm = document.getElementById("auth-form") as HTMLFormElement;
+    const authSubmit = document.getElementById("auth-submit") as HTMLButtonElement;
+    const authError = document.getElementById("auth-error")!;
+    const oauthRow = document.getElementById("oauth-row")!;
+    const oauthGithub = document.getElementById("oauth-github") as HTMLButtonElement;
+    const oauthGoogle = document.getElementById("oauth-google") as HTMLButtonElement;
+
+    const acctName = document.getElementById("acct-name")!;
+    const acctEmail = document.getElementById("acct-email")!;
+    const acctPlan = document.getElementById("acct-plan")!;
+    const upgradedBanner = document.getElementById("upgraded-banner")!;
+    const usageNums = document.getElementById("usage-nums")!;
+    const usageFill = document.getElementById("usage-fill")!;
+    const billingError = document.getElementById("billing-error")!;
+    const upgradeBtn = document.getElementById("upgrade-btn") as HTMLButtonElement;
+    const portalBtn = document.getElementById("portal-btn") as HTMLButtonElement;
+    const signoutBtn = document.getElementById("signout-btn") as HTMLButtonElement;
+
+    let mode: "signin" | "signup" = "signin";
+
+    function applyLang() {
+      document.documentElement.lang = lang;
+      document.querySelectorAll<HTMLElement>("[data-acct-i18n]").forEach((el) => {
+        el.textContent = tr(el.dataset.acctI18n as Key);
+      });
+      document.querySelectorAll<HTMLButtonElement>("[data-ui-lang]").forEach((btn) => {
+        btn.setAttribute("aria-pressed", String(btn.dataset.uiLang === lang));
+      });
+      authSubmit.textContent = mode === "signin" ? tr("signIn") : tr("createAccount");
+    }
+
+    document.querySelectorAll<HTMLButtonElement>("[data-ui-lang]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        lang = btn.dataset.uiLang as Lang;
+        try {
+          localStorage.setItem(LANG_KEY, lang);
+        } catch {}
+        applyLang();
+      });
+    });
+
+    function setMode(next: "signin" | "signup") {
+      mode = next;
+      tabSignin.classList.toggle("active", next === "signin");
+      tabSignup.classList.toggle("active", next === "signup");
+      tabSignin.setAttribute("aria-selected", String(next === "signin"));
+      tabSignup.setAttribute("aria-selected", String(next === "signup"));
+      nameField.hidden = next === "signin";
+      inputName.required = next === "signup";
+      inputPassword.autocomplete = next === "signin" ? "current-password" : "new-password";
+      authSubmit.textContent = next === "signin" ? tr("signIn") : tr("createAccount");
+      authError.hidden = true;
+    }
+
+    tabSignin.addEventListener("click", () => setMode("signin"));
+    tabSignup.addEventListener("click", () => setMode("signup"));
+
+    function formatQuota(usedSec: number, limitSec: number): string {
+      const usedMin = (usedSec / 60).toFixed(1);
+      if (limitSec >= 3600) {
+        const limitHr = (limitSec / 3600).toFixed(0);
+        return `${usedMin} min / ${limitHr} h`;
+      }
+      const limitMin = Math.round(limitSec / 60);
+      return `${usedMin} / ${limitMin} min`;
+    }
+
+    interface MeResponse {
+      authenticated: boolean;
+      user: { id: string; name: string; email: string } | null;
+      plan: "anon" | "free" | "pro";
+      quota: { used: number; limit: number; remaining: number };
+      features: { github: boolean; google: boolean; polar: boolean; turnstile: boolean };
+    }
+
+    async function loadMe() {
+      loadingView.hidden = false;
+      authView.hidden = true;
+      accountView.hidden = true;
+      try {
+        const res = await fetch(`${apiUrl}/api/me`, { credentials: "include" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as MeResponse;
+
+        loadingView.hidden = true;
+        if (!data.authenticated || !data.user) {
+          authView.hidden = false;
+          const hasSocial = data.features.github || data.features.google;
+          oauthRow.hidden = !hasSocial;
+          oauthGithub.hidden = !data.features.github;
+          oauthGoogle.hidden = !data.features.google;
+          return;
+        }
+
+        accountView.hidden = false;
+        acctName.textContent = data.user.name || data.user.email;
+        acctEmail.textContent = data.user.email;
+        const isPro = data.plan === "pro";
+        acctPlan.textContent = isPro ? tr("proPlan") : tr("freePlan");
+        acctPlan.classList.toggle("pro", isPro);
+
+        const pct = data.quota.limit > 0 ? Math.min(100, (data.quota.used / data.quota.limit) * 100) : 0;
+        usageNums.textContent = formatQuota(data.quota.used, data.quota.limit);
+        usageFill.style.width = `${pct.toFixed(1)}%`;
+
+        upgradeBtn.hidden = isPro || !data.features.polar;
+        portalBtn.hidden = !isPro || !data.features.polar;
+        upgradedBanner.hidden = !new URLSearchParams(location.search).has("upgraded");
+      } catch {
+        loadingView.hidden = true;
+        authView.hidden = false;
+        authError.hidden = false;
+        authError.textContent = tr("apiOffline");
+      }
+    }
+
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      authError.hidden = true;
+      authSubmit.disabled = true;
+      try {
+        const endpoint = mode === "signin" ? "/api/auth/sign-in/email" : "/api/auth/sign-up/email";
+        const body =
+          mode === "signin"
+            ? { email: inputEmail.value.trim(), password: inputPassword.value }
+            : {
+                name: inputName.value.trim(),
+                email: inputEmail.value.trim(),
+                password: inputPassword.value,
+              };
+        const res = await fetch(`${apiUrl}${endpoint}`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
+        if (!res.ok) {
+          authError.hidden = false;
+          authError.textContent = data.message || data.error || tr("authFailed");
+          return;
+        }
+        await loadMe();
+      } catch {
+        authError.hidden = false;
+        authError.textContent = tr("apiOffline");
+      } finally {
+        authSubmit.disabled = false;
+      }
+    });
+
+    async function startOAuth(provider: "github" | "google") {
+      authError.hidden = true;
+      try {
+        const res = await fetch(`${apiUrl}/api/auth/sign-in/social`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            provider,
+            callbackURL: `${location.origin}/account`,
+          }),
+        });
+        const data = (await res.json().catch(() => ({}))) as { url?: string; message?: string };
+        if (data.url) {
+          location.href = data.url;
+          return;
+        }
+        authError.hidden = false;
+        authError.textContent = data.message || tr("authFailed");
+      } catch {
+        authError.hidden = false;
+        authError.textContent = tr("apiOffline");
+      }
+    }
+
+    oauthGithub.addEventListener("click", () => void startOAuth("github"));
+    oauthGoogle.addEventListener("click", () => void startOAuth("google"));
+
+    upgradeBtn.addEventListener("click", async () => {
+      billingError.hidden = true;
+      upgradeBtn.disabled = true;
+      try {
+        const res = await fetch(`${apiUrl}/api/auth/checkout`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ slug: "pro" }),
+        });
+        const data = (await res.json().catch(() => ({}))) as { url?: string; message?: string };
+        if (res.ok && data.url) {
+          location.href = data.url;
+          return;
+        }
+        billingError.hidden = false;
+        billingError.textContent = data.message || tr("billingFailed");
+      } catch {
+        billingError.hidden = false;
+        billingError.textContent = tr("billingFailed");
+      } finally {
+        upgradeBtn.disabled = false;
+      }
+    });
+
+    portalBtn.addEventListener("click", async () => {
+      billingError.hidden = true;
+      portalBtn.disabled = true;
+      try {
+        const res = await fetch(`${apiUrl}/api/auth/customer/portal`, {
+          method: "GET",
+          credentials: "include",
+        });
+        const data = (await res.json().catch(() => ({}))) as { url?: string; message?: string };
+        if (res.ok && data.url) {
+          location.href = data.url;
+          return;
+        }
+        billingError.hidden = false;
+        billingError.textContent = data.message || tr("billingFailed");
+      } catch {
+        billingError.hidden = false;
+        billingError.textContent = tr("billingFailed");
+      } finally {
+        portalBtn.disabled = false;
+      }
+    });
+
+    signoutBtn.addEventListener("click", async () => {
+      signoutBtn.disabled = true;
+      try {
+        await fetch(`${apiUrl}/api/auth/sign-out`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: "{}",
+        });
+      } finally {
+        signoutBtn.disabled = false;
+        await loadMe();
+      }
+    });
+
+    applyLang();
+    void loadMe();
+  </script>
+
+  <style>
+    .app {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+    .bar {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: max(0.5rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0.5rem
+        max(1rem, env(safe-area-inset-left));
+      background: var(--surface);
+      border-bottom: 1px solid var(--rule);
+    }
+    .wordmark {
+      font-weight: 700;
+      font-size: 1.375rem;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      text-decoration: none;
+    }
+    .bar-end {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .nav-chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+      padding: 0 0.75rem;
+      border: 1px solid var(--rule-strong);
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition:
+        background-color 0.15s var(--ease-out),
+        color 0.15s var(--ease-out);
+    }
+    .nav-chip:hover {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+    .ui-lang {
+      display: flex;
+      border: 1px solid var(--rule-strong);
+    }
+    .ui-lang button {
+      min-width: 2.75rem;
+      min-height: 2.625rem;
+      padding: 0 0.375rem;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+    }
+    .ui-lang button[aria-pressed="true"] {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    .main {
+      flex: 1;
+      width: 100%;
+      max-width: 30rem;
+      margin: 0 auto;
+      padding: 2rem 1rem 3rem;
+    }
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    .panel[hidden] {
+      display: none;
+    }
+    .panel-head {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    h1 {
+      font-size: 1.75rem;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+    .muted {
+      font-size: 0.875rem;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+    .small {
+      font-size: 0.8125rem;
+    }
+    .seg {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border: 1px solid var(--text);
+    }
+    .seg button {
+      min-height: 2.875rem;
+      border: 0;
+      border-left: 1px solid var(--text);
+      background: var(--bg);
+      font-size: 0.875rem;
+      transition:
+        background-color 0.15s var(--ease-out),
+        color 0.15s var(--ease-out);
+    }
+    .seg button:first-child {
+      border-left: 0;
+    }
+    .seg button.active {
+      background: var(--text);
+      color: var(--bg);
+    }
+    .form {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .field[hidden] {
+      display: none;
+    }
+    .field-label {
+      font-size: 0.75rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .field input {
+      width: 100%;
+      min-height: 3rem;
+      padding: 0 0.875rem;
+      border: 1px solid var(--rule-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+    }
+    .field input:focus {
+      border-color: var(--text);
+      outline: 1px solid var(--text);
+      outline-offset: -2px;
+    }
+    .oauth-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--rule);
+    }
+    .oauth-row[hidden] {
+      display: none;
+    }
+    .btn-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.625rem;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 3rem;
+      padding: 0 1.25rem;
+      border: 1px solid var(--text);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.875rem;
+      text-decoration: none;
+      transition:
+        background-color 0.15s var(--ease-out),
+        color 0.15s var(--ease-out),
+        transform 0.12s var(--ease-out);
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--text);
+      color: var(--bg);
+    }
+    .btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+    .btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn.primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+      color: var(--on-primary);
+    }
+    .btn.subtle {
+      border-color: var(--rule-strong);
+      color: var(--muted);
+    }
+    .btn[hidden] {
+      display: none;
+    }
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .plan-chip {
+      padding: 0.3rem 0.55rem;
+      border: 1px solid var(--rule-strong);
+      font-size: 0.75rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .plan-chip.pro {
+      border-color: var(--text);
+      background: var(--text);
+      color: var(--bg);
+    }
+    .banner {
+      padding: 0.875rem 1rem;
+      border: 1px solid var(--text);
+      background: var(--surface);
+      font-size: 0.875rem;
+      line-height: 1.5;
+    }
+    .banner[hidden] {
+      display: none;
+    }
+    .error {
+      padding: 0.75rem 0.875rem;
+      border: 1px solid var(--text);
+      background: var(--surface);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      color: var(--text);
+    }
+    .error[hidden] {
+      display: none;
+    }
+    .usage-box {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding: 1.125rem;
+      border: 1px solid var(--rule);
+      background: var(--surface);
+    }
+    .usage-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .usage-nums {
+      font-size: 0.9375rem;
+      font-weight: 700;
+    }
+    .bar-track {
+      height: 0.625rem;
+      border: 1px solid var(--rule-strong);
+      background: var(--bg);
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--text);
+      transition: width 0.25s var(--ease-out);
+    }
+  </style>
+</Base>

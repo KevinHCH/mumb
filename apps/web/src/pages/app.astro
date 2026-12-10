@@ -1,13 +1,16 @@
 ---
 import Base from "../layouts/Base.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
+
+const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
+const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "";
 ---
 
 <Base
   title="Mumb · Push to whisper"
   description="Hold to whisper or double-tap for hands-free dictation. Mumb transcribes locally and pastes at your cursor."
 >
-  <div class="app">
+  <div class="app" data-api-url={apiUrl} data-turnstile-site-key={turnstileSiteKey}>
     <header class="bar">
       <a href="/" class="wordmark" data-i18n-label="home" aria-label="Mumb home">Mumb</a>
       <div class="bar-end">
@@ -15,6 +18,7 @@ import ThemeToggle from "../components/ThemeToggle.astro";
           <span class="dot" aria-hidden="true"></span>
           <span id="status-text">Starting</span>
         </div>
+        <a id="account-link" href="/account" class="account-link">Sign in</a>
         <div class="ui-lang" role="group" data-i18n-label="language" aria-label="Interface language">
           <button type="button" data-ui-lang="en" aria-pressed="true">EN</button>
           <button type="button" data-ui-lang="es" aria-pressed="false">ES</button>
@@ -110,6 +114,8 @@ import ThemeToggle from "../components/ThemeToggle.astro";
           </button>
           <button id="ptt-cancel-btn" class="cancel-btn" type="button" data-i18n="cancel">Cancel</button>
         </div>
+
+        <div id="turnstile-slot" class="turnstile-slot" hidden></div>
       </section>
 
       <section class="line">
@@ -228,6 +234,28 @@ import ThemeToggle from "../components/ThemeToggle.astro";
     }
     .pill.err .dot {
       background: var(--text);
+    }
+    .account-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+      padding: 0 0.625rem;
+      border: 1px solid var(--rule-strong);
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      text-decoration: none;
+      white-space: nowrap;
+      transition:
+        background-color 0.15s var(--ease-out),
+        color 0.15s var(--ease-out),
+        border-color 0.15s var(--ease-out);
+    }
+    .account-link:hover,
+    .account-link.pro {
+      background: var(--text);
+      border-color: var(--text);
+      color: var(--bg);
     }
 
     .ui-lang {
@@ -610,6 +638,16 @@ import ThemeToggle from "../components/ThemeToggle.astro";
       width: 100%;
     }
     .ptt-controls[hidden] {
+      display: none;
+    }
+    .turnstile-slot {
+      width: 100%;
+      max-width: 20rem;
+      display: flex;
+      justify-content: center;
+      margin-top: 0.25rem;
+    }
+    .turnstile-slot[hidden] {
       display: none;
     }
     .stop-btn,

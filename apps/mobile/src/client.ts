@@ -33,7 +33,11 @@ interface StoredHost {
 const IDENTITY_KEY = "mumb_identity_v1";
 const HOST_KEY = "mumb_host_v1";
 const PREFS_KEY = "mumb_prefs_v1";
-const CLOUD_TRANSCRIBE_URL = "https://relay.mumb.sh/api/transcribe";
+
+const appRootEl = document.querySelector<HTMLElement>(".app");
+const API_BASE_URL = (appRootEl?.dataset.apiUrl || "https://api.mumb.sh").replace(/\/$/, "");
+const TURNSTILE_SITE_KEY = appRootEl?.dataset.turnstileSiteKey || "";
+const CLOUD_TRANSCRIBE_URL = `${API_BASE_URL}/api/transcribe`;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const statusPill = $<HTMLDivElement>("status-pill");
@@ -45,6 +49,8 @@ const langSeg = $<HTMLDivElement>("lang-seg");
 const outputSeg = document.getElementById("output-seg") as HTMLDivElement | null;
 const cleanupBtn = $<HTMLButtonElement>("cleanup-btn");
 const autoEnterBtn = $<HTMLButtonElement>("auto-enter-btn");
+const accountLinkEl = document.getElementById("account-link") as HTMLAnchorElement | null;
+const turnstileSlot = document.getElementById("turnstile-slot") as HTMLDivElement | null;
 const pttArea = document.getElementById("ptt-area") as HTMLElement | null;
 const pttStage = document.getElementById("ptt-stage") as HTMLElement | null;
 const pttBtn = $<HTMLButtonElement>("ptt-btn");
@@ -189,6 +195,149 @@ function renderStatus() {
 
 let hostConnected = false;
 
+interface CloudQuota {
+  tier: "anon" | "free" | "pro";
+  unit: "requests" | "seconds";
+  used: number;
+  limit: number;
+  remaining: number;
+  maxClipSec: number;
+}
+interface CloudSessionState {
+  authenticated: boolean;
+  plan: "anon" | "free" | "pro";
+  quota: CloudQuota | null;
+  turnstileRequired: boolean;
+}
+
+let cloudState: CloudSessionState = {
+  authenticated: false,
+  plan: "anon",
+  quota: null,
+  turnstileRequired: Boolean(TURNSTILE_SITE_KEY),
+};
+
+interface TurnstileApi {
+  render(
+    container: HTMLElement,
+    options: {
+      sitekey: string;
+      theme?: "light" | "dark" | "auto";
+      size?: "normal" | "compact" | "flexible";
+      callback?: (token: string) => void;
+      "expired-callback"?: () => void;
+      "error-callback"?: () => void;
+    },
+  ): string;
+  reset(widgetId?: string): void;
+}
+
+let turnstileToken = "";
+let turnstileWidgetId: string | null = null;
+let turnstileScriptLoading = false;
+
+function getTurnstileApi(): TurnstileApi | null {
+  return (window as unknown as { turnstile?: TurnstileApi }).turnstile ?? null;
+}
+
+function renderAccountLink() {
+  if (!accountLinkEl) return;
+  if (!cloudState.authenticated) {
+    accountLinkEl.textContent = t("signIn");
+    accountLinkEl.classList.remove("pro");
+  } else if (cloudState.plan === "pro") {
+    accountLinkEl.textContent = t("pro");
+    accountLinkEl.classList.add("pro");
+  } else {
+    accountLinkEl.textContent = t("account");
+    accountLinkEl.classList.remove("pro");
+  }
+}
+
+function updateTurnstileVisibility() {
+  if (!turnstileSlot) return;
+  const shouldShow = Boolean(
+    TURNSTILE_SITE_KEY && !isPairedConnected() && !cloudState.authenticated && cloudState.turnstileRequired,
+  );
+  turnstileSlot.hidden = !shouldShow;
+  if (!shouldShow) return;
+  if (turnstileWidgetId !== null) return;
+
+  const mount = () => {
+    const api = getTurnstileApi();
+    if (!api || !turnstileSlot || turnstileWidgetId !== null) return;
+    const savedTheme = document.documentElement.dataset.theme;
+    const theme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "auto";
+    turnstileWidgetId = api.render(turnstileSlot, {
+      sitekey: TURNSTILE_SITE_KEY,
+      theme,
+      size: "flexible",
+      callback: (token) => {
+        turnstileToken = token;
+        if (lastInlineError === t("cloudTurnstileRequired")) {
+          lastInlineError = null;
+          renderPttUi();
+        }
+      },
+      "expired-callback": () => {
+        turnstileToken = "";
+      },
+      "error-callback": () => {
+        turnstileToken = "";
+      },
+    });
+  };
+
+  if (getTurnstileApi()) {
+    mount();
+    return;
+  }
+  if (turnstileScriptLoading) return;
+  turnstileScriptLoading = true;
+  const script = document.createElement("script");
+  script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+  script.async = true;
+  script.defer = true;
+  script.onload = () => mount();
+  document.head.appendChild(script);
+}
+
+function resetTurnstileWidget() {
+  turnstileToken = "";
+  const api = getTurnstileApi();
+  if (api && turnstileWidgetId !== null) {
+    try {
+      api.reset(turnstileWidgetId);
+    } catch {
+      // ignore
+    }
+  }
+}
+
+async function fetchCloudSession() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/me`, { credentials: "include" });
+    if (!res.ok) return;
+    const data = (await res.json()) as {
+      authenticated?: boolean;
+      plan?: "anon" | "free" | "pro";
+      quota?: CloudQuota;
+      features?: { turnstile?: boolean };
+    };
+    cloudState = {
+      authenticated: Boolean(data.authenticated),
+      plan: data.plan ?? "anon",
+      quota: data.quota ?? null,
+      turnstileRequired: Boolean(data.features?.turnstile && TURNSTILE_SITE_KEY),
+    };
+    renderAccountLink();
+    renderTranscriptUi();
+    updateTurnstileVisibility();
+  } catch {
+    // API offline or local daemon-only usage
+  }
+}
+
 function isPairedConnected(): boolean {
   return Boolean(hostConnected && ws && ws.readyState === WebSocket.OPEN && sharedKey && currentHost?.paired);
 }
@@ -201,11 +350,22 @@ function renderTranscriptUi() {
 
   if (transcriptBadge) {
     transcriptBadge.hidden = false;
-    transcriptBadge.textContent = !paired
-      ? t("transcriptBadgeCloud")
-      : selectedOutput === "web"
-        ? t("transcriptBadgeWeb")
-        : t("transcriptBadgeCursor");
+    if (paired) {
+      transcriptBadge.textContent =
+        selectedOutput === "web" ? t("transcriptBadgeWeb") : t("transcriptBadgeCursor");
+    } else if (cloudState.plan === "pro") {
+      transcriptBadge.textContent = t("transcriptBadgePro");
+    } else if (cloudState.plan === "free" && cloudState.quota) {
+      const minLeft = (cloudState.quota.remaining / 60).toFixed(1);
+      transcriptBadge.textContent = t("transcriptBadgeFreeQuota", { min: minLeft });
+    } else if (cloudState.quota && cloudState.quota.unit === "requests") {
+      transcriptBadge.textContent = t("transcriptBadgeDemoQuota", {
+        remaining: cloudState.quota.remaining,
+        limit: cloudState.quota.limit,
+      });
+    } else {
+      transcriptBadge.textContent = t("transcriptBadgeCloud");
+    }
   }
   if (transcriptCopyBtn) {
     transcriptCopyBtn.hidden = !hasText;
@@ -299,9 +459,11 @@ function renderAll() {
   applyStaticText();
   renderPrefs();
   renderStatus();
+  renderAccountLink();
   updateHostCard();
   renderPttUi();
   renderTranscriptUi();
+  updateTurnstileVisibility();
   if (logEl.dataset.empty !== "false") logEl.textContent = t("waiting");
 }
 
@@ -314,12 +476,13 @@ document.querySelectorAll<HTMLButtonElement>("[data-ui-lang]").forEach((btn) => 
 
 function setControlsEnabled(enabled: boolean) {
   hostConnected = enabled;
-  // Voice circle always works: paired uses local E2EE Whisper + AI cleanup; unpaired falls back to browser dictation.
+  // Voice circle always works: paired uses local E2EE Whisper + AI cleanup; unpaired uses api.mumb.sh Cloud AI.
   pttBtn.disabled = false;
   sendPasteBtn.disabled = !enabled;
   sendEnterBtn.disabled = !enabled;
   renderPttUi();
   renderTranscriptUi();
+  updateTurnstileVisibility();
 }
 
 async function getOrCreateIdentity(): Promise<StoredIdentity> {
@@ -706,12 +869,23 @@ async function abortRecording(silent: boolean) {
 }
 
 async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number) {
+  if (!cloudState.authenticated && cloudState.turnstileRequired && !turnstileToken) {
+    lastInlineError = t("cloudTurnstileRequired");
+    log(lastInlineError);
+    updateTurnstileVisibility();
+    renderPttUi();
+    return;
+  }
+
   const durationSec = (pcm16.length / sampleRate).toFixed(1);
   const langLabel = selectedLang === "auto" ? t("auto") : selectedLang.toUpperCase();
   const wavBlob = encodeWav16(pcm16, sampleRate);
   const form = new FormData();
   form.append("file", wavBlob, "whisper.wav");
   form.append("language", selectedLang);
+  if (turnstileToken) {
+    form.append("turnstileToken", turnstileToken);
+  }
 
   isTranscribingCloud = true;
   lastInlineError = null;
@@ -721,14 +895,39 @@ async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number)
   try {
     const res = await fetch(CLOUD_TRANSCRIBE_URL, {
       method: "POST",
+      credentials: "include",
       body: form,
     });
     const data = (await res.json().catch(() => ({}))) as {
       text?: string;
+      code?: string;
       error?: string;
       latencyMs?: number;
+      quota?: CloudQuota;
     };
 
+    if (data.quota) {
+      cloudState.quota = data.quota;
+      renderTranscriptUi();
+    }
+
+    if (data.code === "turnstile_required" || data.code === "turnstile_failed") {
+      cloudState.turnstileRequired = Boolean(TURNSTILE_SITE_KEY);
+      lastInlineError = t("cloudTurnstileRequired");
+      log(lastInlineError);
+      updateTurnstileVisibility();
+      return;
+    }
+    if (data.code === "demo_limit_reached") {
+      lastInlineError = t("cloudDemoLimit");
+      log(lastInlineError);
+      return;
+    }
+    if (data.code === "quota_exceeded" || res.status === 402) {
+      lastInlineError = t("cloudQuotaExceeded");
+      log(lastInlineError);
+      return;
+    }
     if (res.status === 429) {
       lastInlineError = t("cloudRateLimit");
       log(lastInlineError);
@@ -753,6 +952,7 @@ async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number)
     lastInlineError = t("cloudError", { error: (err as Error).message });
     log(lastInlineError);
   } finally {
+    resetTurnstileWidget();
     isTranscribingCloud = false;
     renderPttUi();
   }
@@ -1018,6 +1218,7 @@ async function boot() {
   wireThemeToggle();
   loadPrefs();
   renderAll();
+  void fetchCloudSession();
   if (!window.crypto?.subtle) {
     setStatus("err", "needsHttps");
     log(t("logNeedsHttps"));

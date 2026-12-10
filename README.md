@@ -67,6 +67,7 @@ Mumb separates **listening** from **whispering**:
 
 - [x] Research silent speech (River / OpenEarable 2.0) & benchmark real-world whisper hardware (Nothing Ear BT vs 3.5 mm jack vs MEMS array)
 - [x] Validate local Whisper DSP chain on Apple Silicon (`+3.2 dB` SNR gain, accurate Spanish whisper transcription)
-- [ ] **Phase 1 — MVP:** Local daemon + QR pairing + LAN/E2EE relay + mobile PWA + safe macOS clipboard-preserving paste & auto-Enter
-- [ ] **Phase 2 — Multi-Host & Polish:** Switch between paired machines/servers, custom tech vocabulary, optional local LLM cleanup for whisper homophones (`p/b`, `t/d`, `k/g`)
-- [ ] **Phase 3 — Native Mobile & Hardware:** Native iOS/Android client (hardware button push-to-whisper) and optional DIY BLE push-to-whisper clip/ring support
+- [x] **Phase 1 — MVP:** Local daemon + QR pairing + LAN/Cloudflare E2EE relay + hosted Astro PWA (`mumb.sh/app`) + safe macOS clipboard-preserving paste & auto-Enter
+- [x] **Phase 2 — Cleanup & History:** `whisper.cpp` beam search (`-bs 5`, `-sns`), anti-hallucination filter, local `Qwen2.5-1.5B` Metal cleanup with guardrails, local history log (`~/.mumb/history.jsonl`)
+- [ ] **Phase 3 — Native Mobile & Multi-Host:** Native iOS/Android client (hardware button push-to-whisper), switch between paired machines/servers, optional DIY BLE push-to-whisper clip/ring support
+- [ ] **Nice to Have — Managed Cloud STT:** Optional Cloudflare Workers AI (`@cf/openai/whisper-large-v3-turbo` via `bindings.ai()`, ~$0.03/hr + 10k free daily Neurons) for zero-download Pro mode on older laptops

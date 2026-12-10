@@ -12,7 +12,6 @@ import Base from "../layouts/Base.astro";
       <div class="nav-links">
         <a href="#how-it-works">How it works</a>
         <a href="#pricing">Pricing</a>
-        <a href="https://github.com/KevinHCH/mumb" target="_blank" rel="noreferrer">GitHub</a>
         <a href="/app" class="nav-cta">Open App</a>
       </div>
     </nav>
@@ -36,22 +35,8 @@ import Base from "../layouts/Base.astro";
         </p>
 
         <div class="hero-actions stagger stagger-4">
-          <a href="/app" class="btn btn-primary">Launch Mobile PWA</a>
-          <a href="https://github.com/KevinHCH/mumb" target="_blank" rel="noreferrer" class="btn btn-ghost">
-            Star on GitHub
-          </a>
-        </div>
-
-        <div class="cli-card stagger stagger-4">
-          <code id="cli-cmd">git clone https://github.com/KevinHCH/mumb &amp;&amp; cd mumb &amp;&amp; bun install &amp;&amp; bun run daemon</code>
-          <button id="copy-btn" class="copy-btn" aria-label="Copy install command" type="button">
-            <span class="icon-layer icon-copy" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            </span>
-            <span class="icon-layer icon-check" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-            </span>
-          </button>
+          <a href="/app" class="btn btn-primary">Launch Mobile App</a>
+          <a href="#how-it-works" class="btn btn-ghost">How it works</a>
         </div>
       </section>
 
@@ -132,8 +117,8 @@ import Base from "../layouts/Base.astro";
               <li>Optional local Qwen2.5 cleanup with guardrails</li>
               <li>Self-hostable Cloudflare Workers Relay included</li>
             </ul>
-            <a href="https://github.com/KevinHCH/mumb" target="_blank" rel="noreferrer" class="btn btn-ghost full">
-              Clone on GitHub
+            <a href="/app" class="btn btn-ghost full">
+              Open Mobile App
             </a>
           </div>
 
@@ -154,29 +139,13 @@ import Base from "../layouts/Base.astro";
     </main>
 
     <footer class="footer">
-      <span>Mumb · MIT License</span>
+      <span>Mumb · mumb.sh</span>
       <div class="footer-links">
-        <a href="/app">Mobile PWA</a>
-        <a href="https://github.com/KevinHCH/mumb" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="/app">Mobile App</a>
       </div>
     </footer>
   </div>
-
-  <script>
-    const copyBtn = document.getElementById("copy-btn");
-    const cliCmd = document.getElementById("cli-cmd");
-    if (copyBtn && cliCmd) {
-      copyBtn.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(cliCmd.textContent || "");
-          copyBtn.classList.add("copied");
-          setTimeout(() => copyBtn.classList.remove("copied"), 1800);
-        } catch {
-          // ignore
-        }
-      });
-    }
-  </script>
 
   <style>
     .page {

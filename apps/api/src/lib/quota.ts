@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { anonQuota, subscription, usageLedger, type AppDb } from "../db";
 
-export type PlanTier = "anon" | "free" | "pro";
+export type PlanTier = "anon" | "free" | "pro" | "comp";
 
 export const QUOTA_LIMITS = {
   anon: {
@@ -16,6 +16,10 @@ export const QUOTA_LIMITS = {
     monthlySeconds: 10 * 60 * 60, // 10 hours / month cloud STT
     maxClipSec: 120,
   },
+  comp: {
+    monthlySeconds: 1000 * 60 * 60, // Unlimited internal / founder comp
+    maxClipSec: 180,
+  },
 } as const;
 
 export interface QuotaSnapshot {
@@ -26,6 +30,16 @@ export interface QuotaSnapshot {
   remaining: number;
   maxClipSec: number;
   period: string;
+  unlimited?: boolean;
+}
+
+/** Estimated USD cost per audio minute by cloud STT provider. */
+export function estimateProviderCostUsd(provider: string, seconds: number): number {
+  const minutes = Math.max(0, seconds) / 60;
+  if (provider.includes("nova-3")) return minutes * 0.0052;
+  if (provider.includes("groq")) return minutes * 0.00067;
+  if (provider.includes("whisper")) return minutes * 0.0005;
+  return minutes * 0.0052;
 }
 
 export function currentUtcDay(now = new Date()): string {
@@ -36,19 +50,28 @@ export function currentUtcMonth(now = new Date()): string {
   return now.toISOString().slice(0, 7); // YYYY-MM
 }
 
-export async function getUserPlan(db: AppDb, userId: string): Promise<"free" | "pro"> {
+export async function getUserPlan(db: AppDb, userId: string, isAdmin = false): Promise<"free" | "pro" | "comp"> {
+  if (isAdmin) return "comp";
   const row = await db.query.subscription.findFirst({
     where: eq(subscription.userId, userId),
   });
   if (!row) return "free";
+  if (row.plan === "comp" && row.status === "active") {
+    return "comp";
+  }
   if (row.plan === "pro" && (row.status === "active" || row.status === "trialing")) {
     return "pro";
   }
   return "free";
 }
 
-export async function getUserMonthlyQuota(db: AppDb, userId: string, now = new Date()): Promise<QuotaSnapshot> {
-  const tier = await getUserPlan(db, userId);
+export async function getUserMonthlyQuota(
+  db: AppDb,
+  userId: string,
+  opts: { now?: Date; isAdmin?: boolean } = {},
+): Promise<QuotaSnapshot> {
+  const now = opts.now ?? new Date();
+  const tier = await getUserPlan(db, userId, Boolean(opts.isAdmin));
   const month = currentUtcMonth(now);
   const [agg] = await db
     .select({
@@ -59,14 +82,16 @@ export async function getUserMonthlyQuota(db: AppDb, userId: string, now = new D
 
   const used = Number(agg?.totalSec ?? 0);
   const limit = QUOTA_LIMITS[tier].monthlySeconds;
+  const unlimited = tier === "comp";
   return {
     tier,
     unit: "seconds",
     used,
     limit,
-    remaining: Math.max(0, limit - used),
+    remaining: unlimited ? limit : Math.max(0, limit - used),
     maxClipSec: QUOTA_LIMITS[tier].maxClipSec,
     period: month,
+    unlimited,
   };
 }
 

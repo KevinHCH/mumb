@@ -3,6 +3,7 @@ import { cors } from "hono/cors";
 import { createAuth, isAllowedOrigin } from "./auth";
 import { createDb } from "./db";
 import type { ApiEnv } from "./env";
+import { isAdminEmail, recordUserActivity } from "./lib/activity";
 import {
   canonicalizeEmail,
   checkSignupGuards,
@@ -14,6 +15,7 @@ import {
 } from "./lib/email-guard";
 import { getAnonDailyQuota, getUserMonthlyQuota } from "./lib/quota";
 import { hashIp, verifyTurnstileToken } from "./lib/turnstile";
+import { adminRoutes } from "./routes/admin";
 import { handleTranscribe } from "./routes/transcribe";
 
 const app = new Hono<{ Bindings: ApiEnv }>();
@@ -49,9 +51,15 @@ app.get("/api/me", async (c) => {
   };
 
   if (session?.user) {
-    const quota = await getUserMonthlyQuota(db, session.user.id);
+    const isAdmin = isAdminEmail(session.user.email, env.ADMIN_EMAILS);
+    const source = c.req.query("source") || "app";
+    const [quota] = await Promise.all([
+      getUserMonthlyQuota(db, session.user.id, { isAdmin }),
+      recordUserActivity(db, { userId: session.user.id, event: "visit", source }).catch(() => {}),
+    ]);
     return c.json({
       authenticated: true,
+      isAdmin,
       user: {
         id: session.user.id,
         name: session.user.name,
@@ -70,6 +78,7 @@ app.get("/api/me", async (c) => {
 
   return c.json({
     authenticated: false,
+    isAdmin: false,
     user: null,
     plan: "anon",
     quota,
@@ -190,6 +199,13 @@ app.post("/api/auth/sign-up/email", async (c) => {
       ipHash,
       userId: createdUserId,
     });
+    if (createdUserId) {
+      await recordUserActivity(db, {
+        userId: createdUserId,
+        event: "signup",
+        source: "email",
+      }).catch(() => {});
+    }
   }
 
   return res;
@@ -208,6 +224,7 @@ app.on(["GET", "POST"], "/api/auth/*", async (c) => {
   return auth.handler(c.req.raw);
 });
 
+app.route("/api/admin", adminRoutes);
 app.post("/api/transcribe", handleTranscribe);
 
 app.get("/", (c) => c.json({ ok: true }));

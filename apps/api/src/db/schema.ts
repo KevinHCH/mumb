@@ -70,7 +70,7 @@ export const subscription = sqliteTable("subscription", {
   userId: text("user_id")
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
-  plan: text("plan", { enum: ["free", "pro"] }).notNull().default("free"),
+  plan: text("plan", { enum: ["free", "pro", "comp"] }).notNull().default("free"),
   status: text("status", { enum: ["active", "trialing", "past_due", "canceled", "revoked"] })
     .notNull()
     .default("active"),
@@ -125,6 +125,33 @@ export const signupIpQuota = sqliteTable(
   (t) => [primaryKey({ columns: [t.ipHash, t.day] })],
 );
 
+export const userPresence = sqliteTable("user_presence", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  lastLoginAt: integer("last_login_at", { mode: "timestamp" }),
+  lastSeenAt: integer("last_seen_at", { mode: "timestamp" }).notNull(),
+  visitCount: integer("visit_count").notNull().default(1),
+  lastSource: text("last_source").notNull().default("app"),
+});
+
+export const userActivity = sqliteTable(
+  "user_activity",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    event: text("event", { enum: ["signup", "signin", "visit", "transcribe"] }).notNull(),
+    source: text("source").notNull().default("app"),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  },
+  (t) => [
+    index("user_activity_user_idx").on(t.userId),
+    index("user_activity_created_idx").on(t.createdAt),
+  ],
+);
+
 export const schema = {
   user,
   session,
@@ -135,4 +162,6 @@ export const schema = {
   anonQuota,
   signupGuard,
   signupIpQuota,
+  userPresence,
+  userActivity,
 };

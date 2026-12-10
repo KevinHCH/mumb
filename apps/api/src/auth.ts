@@ -4,6 +4,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createDb, schema } from "./db";
 import type { ApiEnv } from "./env";
+import { recordUserActivity } from "./lib/activity";
 import { syncPolarSubscription } from "./lib/billing";
 
 export function isAllowedOrigin(origin: string | null, appOrigin = "https://mumb.sh"): boolean {
@@ -104,8 +105,41 @@ export function createAuth(env: ApiEnv) {
       autoSignIn: true,
     },
     socialProviders,
+    // Persistent 30-day rolling sessions: auto-revalidates and slides expiration on return visits
+    // for both email/password and OAuth (Google/GitHub).
+    session: {
+      expiresIn: 60 * 60 * 24 * 30, // 30 days
+      updateAge: 60 * 60 * 24, // extend session every 24h of activity
+      cookieCache: {
+        enabled: true,
+        maxAge: 60 * 5,
+      },
+    },
+    databaseHooks: {
+      session: {
+        create: {
+          after: async (createdSession) => {
+            try {
+              await recordUserActivity(db, {
+                userId: createdSession.userId,
+                event: "signin",
+                source: "auth",
+              });
+            } catch {
+              // telemetry must never break sign-in
+            }
+          },
+        },
+      },
+    },
     advanced: {
       useSecureCookies: isProdMumb,
+      defaultCookieAttributes: {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: isProdMumb,
+        path: "/",
+      },
       crossSubDomainCookies: isProdMumb
         ? {
             enabled: true,

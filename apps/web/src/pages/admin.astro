@@ -1,0 +1,571 @@
+---
+import Base from "../layouts/Base.astro";
+import ThemeToggle from "../components/ThemeToggle.astro";
+
+const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
+---
+
+<Base title="Mumb · Admin" description="Mumb internal backoffice.">
+  <div class="admin" data-api-url={apiUrl}>
+    <header class="bar">
+      <div class="bar-start">
+        <a href="/" class="wordmark">Mumb</a>
+        <span class="badge">Admin</span>
+      </div>
+      <div class="bar-end">
+        <a href="/app" class="nav-chip">App</a>
+        <a href="/account" class="nav-chip">Account</a>
+        <button id="reload-btn" class="nav-chip" type="button">Reload</button>
+        <ThemeToggle label="Switch between light and dark" />
+      </div>
+    </header>
+
+    <main class="main">
+      <section id="loading-view" class="notice">
+        <p class="muted">Checking admin session...</p>
+      </section>
+
+      <section id="denied-view" class="notice" hidden>
+        <h1>Access restricted</h1>
+        <p class="muted">Sign in with an admin email to access this backoffice.</p>
+        <a href="/account" class="btn primary">Go to Account</a>
+      </section>
+
+      <div id="dash-view" class="dash" hidden>
+        <div class="dash-head">
+          <div>
+            <h1>Backoffice</h1>
+            <p id="dash-month" class="muted">Privacy note: no audio or transcripts are stored.</p>
+          </div>
+        </div>
+
+        <section class="kpis" aria-label="Overview metrics">
+          <article class="kpi">
+            <span class="kpi-label">Users</span>
+            <strong id="kpi-users" class="kpi-val tabular">0</strong>
+            <span id="kpi-users-sub" class="kpi-sub tabular">+0 (7d)</span>
+          </article>
+          <article class="kpi">
+            <span class="kpi-label">Active</span>
+            <strong id="kpi-active" class="kpi-val tabular">0</strong>
+            <span id="kpi-active-sub" class="kpi-sub tabular">24h · 0 (7d)</span>
+          </article>
+          <article class="kpi">
+            <span class="kpi-label">Pro / Comp</span>
+            <strong id="kpi-paid" class="kpi-val tabular">0 / 0</strong>
+            <span class="kpi-sub">Paid · Unlimited</span>
+          </article>
+          <article class="kpi">
+            <span class="kpi-label">Cloud month</span>
+            <strong id="kpi-mins" class="kpi-val tabular">0 min</strong>
+            <span id="kpi-cost" class="kpi-sub tabular">$0.00 est.</span>
+          </article>
+          <article class="kpi">
+            <span class="kpi-label">Anon demo</span>
+            <strong id="kpi-anon" class="kpi-val tabular">0</strong>
+            <span id="kpi-anon-sub" class="kpi-sub tabular">today · 0 (7d)</span>
+          </article>
+        </section>
+
+        <section class="block">
+          <div class="block-head">
+            <h2>Users</h2>
+            <input id="user-search" class="search" type="search" placeholder="Filter by email or name..." />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Auth</th>
+                  <th>Plan</th>
+                  <th>Month usage</th>
+                  <th>Visits</th>
+                  <th>Last seen</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="block">
+          <div class="block-head">
+            <h2>Recent activity</h2>
+            <span class="muted small">Logins, return visits, and transcription timestamps (no text stored)</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Event</th>
+                  <th>Source</th>
+                  <th>User</th>
+                </tr>
+              </thead>
+              <tbody id="activity-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const root = document.querySelector<HTMLElement>(".admin")!;
+    const apiUrl = (root.dataset.apiUrl || "https://api.mumb.sh").replace(/\/$/, "");
+
+    const loadingView = document.getElementById("loading-view")!;
+    const deniedView = document.getElementById("denied-view")!;
+    const dashView = document.getElementById("dash-view")!;
+    const reloadBtn = document.getElementById("reload-btn") as HTMLButtonElement;
+    const searchInput = document.getElementById("user-search") as HTMLInputElement;
+    const usersTbody = document.getElementById("users-tbody")!;
+    const activityTbody = document.getElementById("activity-tbody")!;
+
+    interface AdminUser {
+      id: string;
+      name: string;
+      email: string;
+      isAdmin: boolean;
+      providers: string[];
+      plan: "free" | "pro" | "comp";
+      status: string;
+      monthSeconds: number;
+      monthCostUsd: number;
+      totalSeconds: number;
+      visitCount: number;
+      lastLoginAt: string | null;
+      lastSeenAt: string | null;
+      createdAt: string;
+    }
+
+    interface Overview {
+      month: string;
+      stats: {
+        totalUsers: number;
+        signups24h: number;
+        signups7d: number;
+        active24h: number;
+        active7d: number;
+        proUsers: number;
+        compUsers: number;
+        monthSeconds: number;
+        monthCostUsd: number;
+        anonClipsToday: number;
+        anonClips7d: number;
+        anonEstimatedCost7dUsd: number;
+      };
+      users: AdminUser[];
+      recentActivity: {
+        id: string;
+        email: string;
+        event: string;
+        source: string;
+        createdAt: string;
+      }[];
+    }
+
+    let cachedUsers: AdminUser[] = [];
+
+    function fmtTime(iso: string | null): string {
+      if (!iso) return "never";
+      const d = new Date(iso);
+      const diffMin = Math.floor((Date.now() - d.getTime()) / 60000);
+      if (diffMin < 1) return "just now";
+      if (diffMin < 60) return `${diffMin}m ago`;
+      const diffHr = Math.floor(diffMin / 60);
+      if (diffHr < 24) return `${diffHr}h ago`;
+      const diffDay = Math.floor(diffHr / 24);
+      if (diffDay < 14) return `${diffDay}d ago`;
+      return d.toISOString().slice(0, 10);
+    }
+
+    function fmtMins(sec: number): string {
+      return `${(sec / 60).toFixed(1)} min`;
+    }
+
+    function escapeHtml(s: string): string {
+      return s
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderUsers(filter = "") {
+      const q = filter.trim().toLowerCase();
+      const rows = q
+        ? cachedUsers.filter(
+            (u) => u.email.toLowerCase().includes(q) || u.name.toLowerCase().includes(q),
+          )
+        : cachedUsers;
+
+      usersTbody.innerHTML = rows
+        .map((u) => {
+          const providers = u.providers.length ? u.providers.join(", ") : "email";
+          return `
+            <tr data-user-id="${escapeHtml(u.id)}">
+              <td>
+                <div class="cell-primary">${escapeHtml(u.name || "—")}${u.isAdmin ? ' <span class="mini-chip solid">Admin</span>' : ""}</div>
+                <div class="cell-sub">${escapeHtml(u.email)}</div>
+              </td>
+              <td class="cell-sub">${escapeHtml(providers)}</td>
+              <td>
+                <select class="plan-select" data-plan-select="${escapeHtml(u.id)}" ${u.isAdmin ? "disabled" : ""}>
+                  <option value="free" ${u.plan === "free" ? "selected" : ""}>Free</option>
+                  <option value="pro" ${u.plan === "pro" ? "selected" : ""}>Pro</option>
+                  <option value="comp" ${u.plan === "comp" ? "selected" : ""}>Comp (Unlimited)</option>
+                </select>
+              </td>
+              <td class="tabular">
+                <div class="cell-primary">${fmtMins(u.monthSeconds)}</div>
+                <div class="cell-sub">$${u.monthCostUsd.toFixed(4)} · total ${fmtMins(u.totalSeconds)}</div>
+              </td>
+              <td class="tabular">${u.visitCount}</td>
+              <td class="tabular">
+                <div class="cell-primary">${fmtTime(u.lastSeenAt)}</div>
+                <div class="cell-sub">login: ${fmtTime(u.lastLoginAt)}</div>
+              </td>
+              <td>
+                <button class="row-btn" type="button" data-reset-usage="${escapeHtml(u.id)}">Reset mo</button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    usersTbody.addEventListener("change", async (e) => {
+      const select = (e.target as HTMLElement).closest<HTMLSelectElement>("[data-plan-select]");
+      if (!select) return;
+      const userId = select.dataset.planSelect!;
+      const plan = select.value;
+      select.disabled = true;
+      try {
+        const res = await fetch(`${apiUrl}/api/admin/users/${encodeURIComponent(userId)}/plan`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ plan }),
+        });
+        if (res.ok) await loadOverview();
+      } finally {
+        select.disabled = false;
+      }
+    });
+
+    usersTbody.addEventListener("click", async (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-reset-usage]");
+      if (!btn) return;
+      const userId = btn.dataset.resetUsage!;
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${apiUrl}/api/admin/users/${encodeURIComponent(userId)}/reset-usage`, {
+          method: "POST",
+          credentials: "include",
+        });
+        if (res.ok) await loadOverview();
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    searchInput.addEventListener("input", () => renderUsers(searchInput.value));
+
+    async function loadOverview() {
+      reloadBtn.disabled = true;
+      try {
+        const res = await fetch(`${apiUrl}/api/admin/overview`, { credentials: "include" });
+        if (!res.ok) {
+          loadingView.hidden = true;
+          dashView.hidden = true;
+          deniedView.hidden = false;
+          return;
+        }
+        const data = (await res.json()) as Overview;
+        loadingView.hidden = true;
+        deniedView.hidden = true;
+        dashView.hidden = false;
+
+        document.getElementById("dash-month")!.textContent =
+          `Period ${data.month} · Privacy: no audio or transcript text is ever stored.`;
+        document.getElementById("kpi-users")!.textContent = String(data.stats.totalUsers);
+        document.getElementById("kpi-users-sub")!.textContent =
+          `+${data.stats.signups24h} (24h) · +${data.stats.signups7d} (7d)`;
+        document.getElementById("kpi-active")!.textContent = String(data.stats.active24h);
+        document.getElementById("kpi-active-sub")!.textContent = `24h · ${data.stats.active7d} (7d)`;
+        document.getElementById("kpi-paid")!.textContent = `${data.stats.proUsers} / ${data.stats.compUsers}`;
+        document.getElementById("kpi-mins")!.textContent = fmtMins(data.stats.monthSeconds);
+        document.getElementById("kpi-cost")!.textContent = `$${data.stats.monthCostUsd.toFixed(3)} est.`;
+        document.getElementById("kpi-anon")!.textContent = String(data.stats.anonClipsToday);
+        document.getElementById("kpi-anon-sub")!.textContent =
+          `today · ${data.stats.anonClips7d} (7d, ~$${data.stats.anonEstimatedCost7dUsd.toFixed(3)})`;
+
+        cachedUsers = data.users;
+        renderUsers(searchInput.value);
+
+        activityTbody.innerHTML = data.recentActivity
+          .map(
+            (ev) => `
+              <tr>
+                <td class="tabular cell-sub">${fmtTime(ev.createdAt)}</td>
+                <td><span class="mini-chip ${ev.event === "signup" || ev.event === "signin" ? "solid" : ""}">${escapeHtml(ev.event)}</span></td>
+                <td class="cell-sub">${escapeHtml(ev.source)}</td>
+                <td>${escapeHtml(ev.email)}</td>
+              </tr>
+            `,
+          )
+          .join("");
+      } catch {
+        loadingView.hidden = true;
+        dashView.hidden = true;
+        deniedView.hidden = false;
+      } finally {
+        reloadBtn.disabled = false;
+      }
+    }
+
+    reloadBtn.addEventListener("click", () => void loadOverview());
+    void loadOverview();
+  </script>
+
+  <style>
+    .admin {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+    .bar {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.5rem 1.25rem;
+      background: var(--surface);
+      border-bottom: 1px solid var(--rule);
+    }
+    .bar-start,
+    .bar-end {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .wordmark {
+      font-weight: 700;
+      font-size: 1.375rem;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      text-decoration: none;
+    }
+    .badge {
+      padding: 0.2rem 0.45rem;
+      border: 1px solid var(--text);
+      background: var(--text);
+      color: var(--bg);
+      font-size: 0.6875rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .nav-chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.5rem;
+      padding: 0 0.75rem;
+      border: 1px solid var(--rule-strong);
+      background: transparent;
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition:
+        background-color 0.15s var(--ease-out),
+        color 0.15s var(--ease-out);
+    }
+    .nav-chip:hover {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    .main {
+      width: 100%;
+      max-width: 74rem;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+    .notice {
+      max-width: 28rem;
+      margin: 3rem auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .notice[hidden],
+    .dash[hidden] {
+      display: none;
+    }
+    .dash {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+    h1 {
+      font-size: 1.75rem;
+      letter-spacing: -0.03em;
+    }
+    h2 {
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .muted {
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+    .small {
+      font-size: 0.75rem;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      align-self: flex-start;
+      min-height: 2.875rem;
+      padding: 0 1.25rem;
+      border: 1px solid var(--text);
+      background: var(--primary);
+      color: var(--on-primary);
+      font-size: 0.875rem;
+      text-decoration: none;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+      gap: 0.75rem;
+    }
+    .kpi {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      padding: 1rem;
+      border: 1px solid var(--rule-strong);
+      background: var(--surface);
+    }
+    .kpi-label {
+      font-size: 0.75rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .kpi-val {
+      font-size: 1.625rem;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+    }
+    .kpi-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .block {
+      display: flex;
+      flex-direction: column;
+      gap: 0.875rem;
+    }
+    .block-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .search {
+      min-height: 2.5rem;
+      width: min(100%, 18rem);
+      padding: 0 0.75rem;
+      border: 1px solid var(--rule-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.875rem;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--rule);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+    }
+    th,
+    td {
+      padding: 0.75rem 0.875rem;
+      border-bottom: 1px solid var(--rule);
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: var(--surface);
+    }
+    :global(.cell-primary) {
+      color: var(--text);
+      font-weight: 700;
+    }
+    :global(.cell-sub) {
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+    :global(.mini-chip) {
+      display: inline-block;
+      padding: 0.15rem 0.4rem;
+      border: 1px solid var(--rule-strong);
+      font-size: 0.6875rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    :global(.mini-chip.solid) {
+      border-color: var(--text);
+      background: var(--text);
+      color: var(--bg);
+    }
+    :global(.plan-select) {
+      min-height: 2.25rem;
+      padding: 0 0.5rem;
+      border: 1px solid var(--rule-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+    }
+    :global(.row-btn) {
+      min-height: 2.25rem;
+      padding: 0 0.625rem;
+      border: 1px solid var(--rule-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    :global(.row-btn:hover) {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+  </style>
+</Base>

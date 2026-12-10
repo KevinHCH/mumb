@@ -2,6 +2,7 @@ import type { Context } from "hono";
 import { createAuth } from "../auth";
 import { createDb } from "../db";
 import type { ApiEnv } from "../env";
+import { isAdminEmail, recordUserActivity } from "../lib/activity";
 import { bytesToBase64, estimateAudioDurationSec, MAX_AUDIO_BYTES } from "../lib/audio";
 import {
   getAnonDailyQuota,
@@ -112,9 +113,12 @@ export async function handleTranscribe(c: Context<{ Bindings: ApiEnv }>): Promis
 
   let ipHash: string | null = null;
   let preQuota: QuotaSnapshot;
+  const userIsAdmin = authSession?.user
+    ? isAdminEmail(authSession.user.email, env.ADMIN_EMAILS)
+    : false;
 
   if (authSession?.user) {
-    preQuota = await getUserMonthlyQuota(db, authSession.user.id);
+    preQuota = await getUserMonthlyQuota(db, authSession.user.id, { isAdmin: userIsAdmin });
     if (durationSec > preQuota.maxClipSec) {
       return c.json(
         {
@@ -125,7 +129,7 @@ export async function handleTranscribe(c: Context<{ Bindings: ApiEnv }>): Promis
         413,
       );
     }
-    if (preQuota.remaining <= 0) {
+    if (!preQuota.unlimited && preQuota.remaining <= 0) {
       return c.json(
         {
           code: "quota_exceeded",
@@ -192,7 +196,12 @@ export async function handleTranscribe(c: Context<{ Bindings: ApiEnv }>): Promis
         durationSec,
         provider: stt.provider,
       });
-      updatedQuota = await getUserMonthlyQuota(db, authSession.user.id);
+      await recordUserActivity(db, {
+        userId: authSession.user.id,
+        event: "transcribe",
+        source: "app",
+      }).catch(() => {});
+      updatedQuota = await getUserMonthlyQuota(db, authSession.user.id, { isAdmin: userIsAdmin });
     } else {
       updatedQuota = await recordAnonUsage(db, {
         ipHash: ipHash!,

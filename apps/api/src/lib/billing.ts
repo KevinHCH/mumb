@@ -57,6 +57,14 @@ export async function syncPolarSubscription(
     return { synced: false };
   }
 
+  // Never downgrade an admin-granted comp/unlimited account via Polar webhook.
+  const existing = await db.query.subscription.findFirst({
+    where: eq(subscription.userId, userId),
+  });
+  if (existing?.plan === "comp" && existing.status === "active") {
+    return { synced: true, userId, plan: "pro" };
+  }
+
   const status = normalizeStatus(data.status);
   const plan: "free" | "pro" = status === "active" || status === "trialing" ? "pro" : "free";
   const currentPeriodEnd = parseDate(data.currentPeriodEnd);

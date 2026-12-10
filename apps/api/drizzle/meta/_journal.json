@@ -15,6 +15,13 @@
       "when": 1796933769011,
       "tag": "0001_supreme_chimera",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796935849369,
+      "tag": "0002_strong_juggernaut",
+      "breakpoints": true
     }
   ]
 }

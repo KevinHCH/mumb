@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { isAllowedOrigin } from "./auth";
+import { isAdminEmail } from "./lib/activity";
 import { bytesToBase64, estimateAudioDurationSec } from "./lib/audio";
 import { canonicalizeEmail, domainHasMx, isDisposableEmail } from "./lib/email-guard";
-import { currentUtcDay, currentUtcMonth, QUOTA_LIMITS } from "./lib/quota";
+import { currentUtcDay, currentUtcMonth, estimateProviderCostUsd, QUOTA_LIMITS } from "./lib/quota";
 import { hashIp, verifyTurnstileToken } from "./lib/turnstile";
 
 function makeWav(seconds: number, sampleRate = 16000): ArrayBuffer {
@@ -134,5 +135,13 @@ describe("Mumb API anti-abuse email guards", () => {
       Response.json({ Status: 3 })) as unknown as typeof fetch);
     expect(ok).toBe(true);
     expect(bad).toBe(false);
+  });
+
+  test("parses ADMIN_EMAILS case-insensitively and estimates provider USD cost", () => {
+    expect(isAdminEmail("Kevin@Mumb.sh", "other@x.com, kevin@mumb.sh")).toBe(true);
+    expect(isAdminEmail("stranger@mumb.sh", "kevin@mumb.sh")).toBe(false);
+    expect(isAdminEmail("kevin@mumb.sh", undefined)).toBe(false);
+    expect(estimateProviderCostUsd("cf-deepgram-nova-3", 60)).toBeCloseTo(0.0052, 5);
+    expect(estimateProviderCostUsd("cf-whisper-large-v3-turbo", 60)).toBeCloseTo(0.0005, 5);
   });
 });

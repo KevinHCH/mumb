@@ -14,6 +14,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
     <header class="bar">
       <a href="/" class="wordmark" aria-label="Mumb home">Mumb</a>
       <div class="bar-end">
+        <a id="admin-link" href="/admin" class="nav-chip" hidden>Admin</a>
         <a href="/app" class="nav-chip" data-acct-i18n="openApp">Dictate</a>
         <div class="ui-lang" role="group" aria-label="Interface language">
           <button type="button" data-ui-lang="en" aria-pressed="true">EN</button>
@@ -150,6 +151,8 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         signOut: "Sign out",
         freePlan: "Free",
         proPlan: "Pro",
+        compPlan: "Unlimited",
+        unlimitedUsage: "Unlimited",
         authFailed: "Could not complete authentication.",
         turnstileRequired: "Please complete the human verification challenge first.",
         apiOffline: "Could not reach api.mumb.sh right now.",
@@ -176,6 +179,8 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         signOut: "Cerrar sesión",
         freePlan: "Gratis",
         proPlan: "Pro",
+        compPlan: "Ilimitado",
+        unlimitedUsage: "Ilimitado",
         authFailed: "No se pudo completar el acceso.",
         turnstileRequired: "Completa primero la verificación humana.",
         apiOffline: "No se pudo conectar con api.mumb.sh ahora mismo.",
@@ -291,6 +296,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
     const oauthGithub = document.getElementById("oauth-github") as HTMLButtonElement;
     const oauthGoogle = document.getElementById("oauth-google") as HTMLButtonElement;
 
+    const adminLink = document.getElementById("admin-link") as HTMLAnchorElement;
     const acctName = document.getElementById("acct-name")!;
     const acctEmail = document.getElementById("acct-email")!;
     const acctPlan = document.getElementById("acct-plan")!;
@@ -354,9 +360,10 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
 
     interface MeResponse {
       authenticated: boolean;
+      isAdmin?: boolean;
       user: { id: string; name: string; email: string } | null;
-      plan: "anon" | "free" | "pro";
-      quota: { used: number; limit: number; remaining: number };
+      plan: "anon" | "free" | "pro" | "comp";
+      quota: { used: number; limit: number; remaining: number; unlimited?: boolean };
       features: { github: boolean; google: boolean; polar: boolean; turnstile: boolean };
     }
 
@@ -365,11 +372,12 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       authView.hidden = true;
       accountView.hidden = true;
       try {
-        const res = await fetch(`${apiUrl}/api/me`, { credentials: "include" });
+        const res = await fetch(`${apiUrl}/api/me?source=account`, { credentials: "include" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = (await res.json()) as MeResponse;
 
         loadingView.hidden = true;
+        adminLink.hidden = !data.isAdmin;
         if (!data.authenticated || !data.user) {
           authView.hidden = false;
           apiNeedsTurnstile = Boolean(data.features.turnstile && turnstileSiteKey);
@@ -384,15 +392,21 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         accountView.hidden = false;
         acctName.textContent = data.user.name || data.user.email;
         acctEmail.textContent = data.user.email;
+        const isComp = data.plan === "comp" || Boolean(data.quota.unlimited);
         const isPro = data.plan === "pro";
-        acctPlan.textContent = isPro ? tr("proPlan") : tr("freePlan");
-        acctPlan.classList.toggle("pro", isPro);
+        acctPlan.textContent = isComp ? tr("compPlan") : isPro ? tr("proPlan") : tr("freePlan");
+        acctPlan.classList.toggle("pro", isPro || isComp);
 
-        const pct = data.quota.limit > 0 ? Math.min(100, (data.quota.used / data.quota.limit) * 100) : 0;
-        usageNums.textContent = formatQuota(data.quota.used, data.quota.limit);
-        usageFill.style.width = `${pct.toFixed(1)}%`;
+        if (isComp) {
+          usageNums.textContent = `${(data.quota.used / 60).toFixed(1)} min · ${tr("unlimitedUsage")}`;
+          usageFill.style.width = "100%";
+        } else {
+          const pct = data.quota.limit > 0 ? Math.min(100, (data.quota.used / data.quota.limit) * 100) : 0;
+          usageNums.textContent = formatQuota(data.quota.used, data.quota.limit);
+          usageFill.style.width = `${pct.toFixed(1)}%`;
+        }
 
-        upgradeBtn.hidden = isPro || !data.features.polar;
+        upgradeBtn.hidden = isPro || isComp || !data.features.polar;
         portalBtn.hidden = !isPro || !data.features.polar;
         upgradedBanner.hidden = !new URLSearchParams(location.search).has("upgraded");
       } catch {
@@ -590,6 +604,9 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       transition:
         background-color 0.15s var(--ease-out),
         color 0.15s var(--ease-out);
+    }
+    .nav-chip[hidden] {
+      display: none;
     }
     .nav-chip:hover {
       background: var(--text);

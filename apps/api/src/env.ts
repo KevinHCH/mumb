@@ -11,6 +11,7 @@ export interface ApiEnv {
   POLAR_ACCESS_TOKEN?: string;
   POLAR_WEBHOOK_SECRET?: string;
   POLAR_PRO_PRODUCT_ID?: string;
+  ADMIN_EMAILS?: string;
   GITHUB_CLIENT_ID?: string;
   GITHUB_CLIENT_SECRET?: string;
   GOOGLE_CLIENT_ID?: string;

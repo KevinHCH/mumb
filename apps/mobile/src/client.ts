@@ -196,16 +196,17 @@ function renderStatus() {
 let hostConnected = false;
 
 interface CloudQuota {
-  tier: "anon" | "free" | "pro";
+  tier: "anon" | "free" | "pro" | "comp";
   unit: "requests" | "seconds";
   used: number;
   limit: number;
   remaining: number;
   maxClipSec: number;
+  unlimited?: boolean;
 }
 interface CloudSessionState {
   authenticated: boolean;
-  plan: "anon" | "free" | "pro";
+  plan: "anon" | "free" | "pro" | "comp";
   quota: CloudQuota | null;
   turnstileRequired: boolean;
 }
@@ -245,7 +246,7 @@ function renderAccountLink() {
   if (!cloudState.authenticated) {
     accountLinkEl.textContent = t("signIn");
     accountLinkEl.classList.remove("pro");
-  } else if (cloudState.plan === "pro") {
+  } else if (cloudState.plan === "pro" || cloudState.plan === "comp") {
     accountLinkEl.textContent = t("pro");
     accountLinkEl.classList.add("pro");
   } else {
@@ -314,13 +315,16 @@ function resetTurnstileWidget() {
   }
 }
 
+let lastSessionCheckAt = 0;
+
 async function fetchCloudSession() {
+  lastSessionCheckAt = Date.now();
   try {
-    const res = await fetch(`${API_BASE_URL}/api/me`, { credentials: "include" });
+    const res = await fetch(`${API_BASE_URL}/api/me?source=app`, { credentials: "include" });
     if (!res.ok) return;
     const data = (await res.json()) as {
       authenticated?: boolean;
-      plan?: "anon" | "free" | "pro";
+      plan?: "anon" | "free" | "pro" | "comp";
       quota?: CloudQuota;
       features?: { turnstile?: boolean };
     };
@@ -338,6 +342,13 @@ async function fetchCloudSession() {
   }
 }
 
+// Revalidate rolling 30-day session automatically when returning to the tab after > 5 min idle.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && Date.now() - lastSessionCheckAt > 5 * 60 * 1000) {
+    void fetchCloudSession();
+  }
+});
+
 function isPairedConnected(): boolean {
   return Boolean(hostConnected && ws && ws.readyState === WebSocket.OPEN && sharedKey && currentHost?.paired);
 }
@@ -353,7 +364,7 @@ function renderTranscriptUi() {
     if (paired) {
       transcriptBadge.textContent =
         selectedOutput === "web" ? t("transcriptBadgeWeb") : t("transcriptBadgeCursor");
-    } else if (cloudState.plan === "pro") {
+    } else if (cloudState.plan === "pro" || cloudState.plan === "comp") {
       transcriptBadge.textContent = t("transcriptBadgePro");
     } else if (cloudState.plan === "free" && cloudState.quota) {
       const minLeft = (cloudState.quota.remaining / 60).toFixed(1);

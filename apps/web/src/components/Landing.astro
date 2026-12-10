@@ -219,23 +219,29 @@ const scenes = [
             <article class="plan">
               <header class="plan-head">
                 <h3>{c.plans.free.name}</h3>
-                <span class="plan-status go">{c.plans.free.status}</span>
+                <span class="plan-status">{c.plans.free.status}</span>
               </header>
-              <p class="plan-price tabular">{c.plans.free.price}</p>
+              <p class="plan-price tabular">
+                {c.plans.free.price} <span class="plan-period">{c.plans.free.period}</span>
+              </p>
               <ul class="plan-list">
                 {c.plans.free.items.map((item) => <li>{item}</li>)}
               </ul>
-              <a class="btn btn-primary" href="#start">{c.plans.free.cta}</a>
+              <a class="btn btn-outline" href="#start">{c.plans.free.cta}</a>
             </article>
-            <article class="plan reserved">
+            <article class="plan">
               <header class="plan-head">
                 <h3>{c.plans.pro.name}</h3>
-                <span class="plan-status">{c.plans.pro.status}</span>
+                <span class="plan-status go">{c.plans.pro.status}</span>
               </header>
-              <p class="plan-note">{c.plans.pro.note}</p>
+              <p class="plan-price tabular">
+                {c.plans.pro.price} <span class="plan-period">{c.plans.pro.period}</span>
+              </p>
               <ul class="plan-list">
                 {c.plans.pro.items.map((item) => <li>{item}</li>)}
               </ul>
+              <p class="plan-roadmap">{c.plans.pro.planned}</p>
+              <a class="btn btn-primary" href="/account">{c.plans.pro.cta}</a>
             </article>
           </div>
         </div>
@@ -525,6 +531,15 @@ const scenes = [
     .btn-primary:hover {
       background: var(--primary-hover);
       border-color: var(--primary-hover);
+    }
+    .btn-outline {
+      background: var(--bg);
+      color: var(--text);
+      border-color: var(--text);
+    }
+    .btn-outline:hover {
+      background: var(--text);
+      color: var(--bg);
     }
 
     /* The sheet: one ruled page laid on the surface. */
@@ -919,14 +934,24 @@ const scenes = [
       color: var(--bg);
     }
     .plan-price {
+      display: flex;
+      align-items: baseline;
+      gap: 0.45rem;
       font-size: 3rem;
       line-height: 1;
       letter-spacing: -0.03em;
     }
-    .plan-note {
-      font-size: 1rem;
-      line-height: 1.55;
+    .plan-period {
+      font-size: 0.875rem;
+      letter-spacing: 0;
       color: var(--muted);
+    }
+    .plan-roadmap {
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      color: var(--muted);
+      padding-top: 0.75rem;
+      border-top: 1px dashed var(--rule-strong);
     }
     .plan-list {
       list-style: none;

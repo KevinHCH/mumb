@@ -3,8 +3,17 @@ import { cors } from "hono/cors";
 import { createAuth, isAllowedOrigin } from "./auth";
 import { createDb } from "./db";
 import type { ApiEnv } from "./env";
+import {
+  canonicalizeEmail,
+  checkSignupGuards,
+  domainHasMx,
+  extractDomain,
+  hashCanonicalEmail,
+  isDisposableEmail,
+  recordSignupSuccess,
+} from "./lib/email-guard";
 import { getAnonDailyQuota, getUserMonthlyQuota } from "./lib/quota";
-import { hashIp } from "./lib/turnstile";
+import { hashIp, verifyTurnstileToken } from "./lib/turnstile";
 import { handleTranscribe } from "./routes/transcribe";
 
 const app = new Hono<{ Bindings: ApiEnv }>();
@@ -76,6 +85,124 @@ app.get("/api/me", async (c) => {
     quota,
     features,
   });
+});
+
+app.post("/api/auth/sign-up/email", async (c) => {
+  const env = c.env;
+  const ip = c.req.header("cf-connecting-ip") ?? "unknown";
+
+  if (env.AUTH_LIMITER) {
+    const { success } = await env.AUTH_LIMITER.limit({ key: `auth:${ip}` });
+    if (!success) {
+      return c.json({ code: "rate_limited", message: "Too many sign-up attempts. Try again shortly." }, 429);
+    }
+  }
+
+  const rawText = await c.req.text().catch(() => "");
+  let body: { name?: string; email?: string; password?: string; turnstileToken?: string } | null = null;
+  try {
+    body = JSON.parse(rawText);
+  } catch {
+    return c.json({ code: "bad_request", message: "Invalid JSON body." }, 400);
+  }
+
+  const email = typeof body?.email === "string" ? body.email.trim() : "";
+  const canonical = canonicalizeEmail(email);
+  const domain = extractDomain(email);
+  if (!canonical || !domain) {
+    return c.json({ code: "invalid_email", message: "Please enter a valid email address." }, 400);
+  }
+
+  if (isDisposableEmail(email)) {
+    return c.json(
+      {
+        code: "disposable_email",
+        message: "Temporary or disposable email addresses are not allowed. Use a real email address.",
+      },
+      400,
+    );
+  }
+
+  if (env.TURNSTILE_SECRET_KEY) {
+    const token = String(c.req.header("x-turnstile-token") ?? body?.turnstileToken ?? "");
+    const check = await verifyTurnstileToken({
+      secretKey: env.TURNSTILE_SECRET_KEY,
+      token,
+      remoteIp: ip,
+    });
+    if (!check.ok) {
+      return c.json(
+        {
+          code: token ? "turnstile_failed" : "turnstile_required",
+          message: "Please complete the human verification challenge before creating an account.",
+          errorCodes: check.errorCodes,
+        },
+        403,
+      );
+    }
+  }
+
+  const hasMx = await domainHasMx(domain);
+  if (!hasMx) {
+    return c.json(
+      {
+        code: "invalid_email_domain",
+        message: "This email domain does not appear to accept mail. Use a valid email address.",
+      },
+      400,
+    );
+  }
+
+  const db = createDb(env.DB);
+  const salt = env.BETTER_AUTH_SECRET || "mumb-dev-salt";
+  const [canonicalEmailHash, ipHash] = await Promise.all([
+    hashCanonicalEmail(canonical, salt),
+    hashIp(ip, salt),
+  ]);
+
+  const guard = await checkSignupGuards(db, { canonicalEmailHash, ipHash });
+  if (!guard.ok) {
+    return c.json(
+      { code: guard.code, message: guard.message },
+      guard.code === "ip_signup_limit" ? 429 : 409,
+    );
+  }
+
+  // Forward a clean Request to Better Auth (strip custom turnstileToken field).
+  const cleanPayload = JSON.stringify({
+    name: body?.name ?? "",
+    email,
+    password: body?.password ?? "",
+  });
+  const headers = new Headers(c.req.raw.headers);
+  headers.delete("content-length");
+  headers.set("content-type", "application/json");
+
+  const forwardedReq = new Request(c.req.raw.url, {
+    method: "POST",
+    headers,
+    body: cleanPayload,
+  });
+
+  const auth = createAuth(env);
+  const res = await auth.handler(forwardedReq);
+
+  if (res.ok) {
+    let createdUserId: string | undefined;
+    try {
+      const cloned = (await res.clone().json()) as { user?: { id?: string } };
+      createdUserId = cloned?.user?.id;
+    } catch {
+      // ignore
+    }
+    await recordSignupSuccess(db, {
+      canonicalEmailHash,
+      ipHash,
+      userId: createdUserId,
+    });
+  }
+
+  return res;
 });
 
 app.on(["GET", "POST"], "/api/auth/*", async (c) => {

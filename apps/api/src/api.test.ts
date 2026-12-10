@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { isAllowedOrigin } from "./auth";
 import { bytesToBase64, estimateAudioDurationSec } from "./lib/audio";
+import { canonicalizeEmail, domainHasMx, isDisposableEmail } from "./lib/email-guard";
 import { currentUtcDay, currentUtcMonth, QUOTA_LIMITS } from "./lib/quota";
 import { hashIp, verifyTurnstileToken } from "./lib/turnstile";
 
@@ -104,5 +105,34 @@ describe("Mumb API quota helpers", () => {
     expect(isAllowedOrigin("https://evil.example.com")).toBe(false);
     expect(isAllowedOrigin("https://mumb.sh.evil.com")).toBe(false);
     expect(isAllowedOrigin(null)).toBe(false);
+  });
+});
+
+describe("Mumb API anti-abuse email guards", () => {
+  test("canonicalizes Gmail dots, googlemail, and +alias tricks", () => {
+    expect(canonicalizeEmail("K.e.v.i.n+test@gmail.com")).toBe("kevin@gmail.com");
+    expect(canonicalizeEmail("k.evin+2@googlemail.com")).toBe("kevin@gmail.com");
+    expect(canonicalizeEmail("alex+promo@proton.me")).toBe("alex@proton.me");
+    expect(canonicalizeEmail("not-an-email")).toBeNull();
+  });
+
+  test("blocks known disposable email providers and subdomains", () => {
+    expect(isDisposableEmail("foo@tempmail.org")).toBe(true);
+    expect(isDisposableEmail("foo@tenmail.org")).toBe(true);
+    expect(isDisposableEmail("foo@10minutemail.com")).toBe(true);
+    expect(isDisposableEmail("foo@yopmail.com")).toBe(true);
+    expect(isDisposableEmail("foo@sub.yopmail.com")).toBe(true);
+    expect(isDisposableEmail("foo@guerrillamail.com")).toBe(true);
+    expect(isDisposableEmail("real.user@gmail.com")).toBe(false);
+    expect(isDisposableEmail("founder@mumb.sh")).toBe(false);
+  });
+
+  test("detects NXDOMAIN via DoH and accepts valid MX", async () => {
+    const ok = await domainHasMx("gmail.com", (async () =>
+      Response.json({ Status: 0, Answer: [{ data: "5 gmail-smtp-in.l.google.com." }] })) as unknown as typeof fetch);
+    const bad = await domainHasMx("nope.invalid", (async () =>
+      Response.json({ Status: 3 })) as unknown as typeof fetch);
+    expect(ok).toBe(true);
+    expect(bad).toBe(false);
   });
 });

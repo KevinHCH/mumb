@@ -3,13 +3,14 @@ import Base from "../layouts/Base.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
 
 const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
+const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAAGpxQHL8GzlF69IN";
 ---
 
 <Base
   title="Mumb · Account"
   description="Sign in to Mumb for cloud transcription quota, Pro billing via Polar, and synced access."
 >
-  <div class="app" data-api-url={apiUrl}>
+  <div class="app" data-api-url={apiUrl} data-turnstile-site-key={turnstileSiteKey}>
     <header class="bar">
       <a href="/" class="wordmark" aria-label="Mumb home">Mumb</a>
       <div class="bar-end">
@@ -64,6 +65,8 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
               placeholder="Minimum 8 characters"
             />
           </label>
+
+          <div id="signup-turnstile" class="turnstile-slot" hidden></div>
 
           <p id="auth-error" class="error" role="alert" hidden></p>
 
@@ -148,6 +151,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
         freePlan: "Free",
         proPlan: "Pro",
         authFailed: "Could not complete authentication.",
+        turnstileRequired: "Please complete the human verification challenge first.",
         apiOffline: "Could not reach api.mumb.sh right now.",
         billingFailed: "Could not open Polar checkout or billing portal.",
       },
@@ -173,6 +177,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
         freePlan: "Gratis",
         proPlan: "Pro",
         authFailed: "No se pudo completar el acceso.",
+        turnstileRequired: "Completa primero la verificación humana.",
         apiOffline: "No se pudo conectar con api.mumb.sh ahora mismo.",
         billingFailed: "No se pudo abrir la pasarela de Polar.",
       },
@@ -193,6 +198,82 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
 
     const appEl = document.querySelector<HTMLElement>(".app")!;
     const apiUrl = (appEl.dataset.apiUrl || "https://api.mumb.sh").replace(/\/$/, "");
+    const turnstileSiteKey = appEl.dataset.turnstileSiteKey || "";
+    const signupTurnstileEl = document.getElementById("signup-turnstile") as HTMLDivElement;
+
+    interface TurnstileApi {
+      render(
+        container: HTMLElement,
+        options: {
+          sitekey: string;
+          theme?: "light" | "dark" | "auto";
+          size?: "normal" | "compact" | "flexible";
+          callback?: (token: string) => void;
+          "expired-callback"?: () => void;
+          "error-callback"?: () => void;
+        },
+      ): string;
+      reset(widgetId?: string): void;
+    }
+
+    let signupTurnstileToken = "";
+    let signupTurnstileWidgetId: string | null = null;
+    let turnstileLoading = false;
+    let apiNeedsTurnstile = Boolean(turnstileSiteKey);
+
+    function getTurnstile(): TurnstileApi | null {
+      return (window as unknown as { turnstile?: TurnstileApi }).turnstile ?? null;
+    }
+
+    function syncSignupTurnstile() {
+      const show = Boolean(mode === "signup" && turnstileSiteKey && apiNeedsTurnstile);
+      signupTurnstileEl.hidden = !show;
+      if (!show || signupTurnstileWidgetId !== null) return;
+
+      const mount = () => {
+        const api = getTurnstile();
+        if (!api || signupTurnstileWidgetId !== null) return;
+        const savedTheme = document.documentElement.dataset.theme;
+        const theme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "auto";
+        signupTurnstileWidgetId = api.render(signupTurnstileEl, {
+          sitekey: turnstileSiteKey,
+          theme,
+          size: "flexible",
+          callback: (tok) => {
+            signupTurnstileToken = tok;
+          },
+          "expired-callback": () => {
+            signupTurnstileToken = "";
+          },
+          "error-callback": () => {
+            signupTurnstileToken = "";
+          },
+        });
+      };
+
+      if (getTurnstile()) {
+        mount();
+        return;
+      }
+      if (turnstileLoading) return;
+      turnstileLoading = true;
+      const script = document.createElement("script");
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      script.async = true;
+      script.defer = true;
+      script.onload = () => mount();
+      document.head.appendChild(script);
+    }
+
+    function resetSignupTurnstile() {
+      signupTurnstileToken = "";
+      const api = getTurnstile();
+      if (api && signupTurnstileWidgetId !== null) {
+        try {
+          api.reset(signupTurnstileWidgetId);
+        } catch {}
+      }
+    }
 
     const loadingView = document.getElementById("loading-view")!;
     const authView = document.getElementById("auth-view")!;
@@ -255,6 +336,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
       inputPassword.autocomplete = next === "signin" ? "current-password" : "new-password";
       authSubmit.textContent = next === "signin" ? tr("signIn") : tr("createAccount");
       authError.hidden = true;
+      syncSignupTurnstile();
     }
 
     tabSignin.addEventListener("click", () => setMode("signin"));
@@ -290,6 +372,8 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
         loadingView.hidden = true;
         if (!data.authenticated || !data.user) {
           authView.hidden = false;
+          apiNeedsTurnstile = Boolean(data.features.turnstile && turnstileSiteKey);
+          syncSignupTurnstile();
           const hasSocial = data.features.github || data.features.google;
           oauthRow.hidden = !hasSocial;
           oauthGithub.hidden = !data.features.github;
@@ -322,6 +406,11 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
     authForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       authError.hidden = true;
+      if (mode === "signup" && apiNeedsTurnstile && !signupTurnstileToken) {
+        authError.hidden = false;
+        authError.textContent = tr("turnstileRequired");
+        return;
+      }
       authSubmit.disabled = true;
       try {
         const endpoint = mode === "signin" ? "/api/auth/sign-in/email" : "/api/auth/sign-up/email";
@@ -333,18 +422,24 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
                 email: inputEmail.value.trim(),
                 password: inputPassword.value,
               };
+        const headers: Record<string, string> = { "content-type": "application/json" };
+        if (mode === "signup" && signupTurnstileToken) {
+          headers["x-turnstile-token"] = signupTurnstileToken;
+        }
         const res = await fetch(`${apiUrl}${endpoint}`, {
           method: "POST",
           credentials: "include",
-          headers: { "content-type": "application/json" },
+          headers,
           body: JSON.stringify(body),
         });
         const data = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
         if (!res.ok) {
           authError.hidden = false;
           authError.textContent = data.message || data.error || tr("authFailed");
+          if (mode === "signup") resetSignupTurnstile();
           return;
         }
+        resetSignupTurnstile();
         await loadMe();
       } catch {
         authError.hidden = false;
@@ -711,6 +806,13 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
       color: var(--text);
     }
     .error[hidden] {
+      display: none;
+    }
+    .turnstile-slot {
+      display: flex;
+      justify-content: center;
+    }
+    .turnstile-slot[hidden] {
       display: none;
     }
     .usage-box {

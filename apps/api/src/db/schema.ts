@@ -108,6 +108,23 @@ export const anonQuota = sqliteTable(
   (t) => [primaryKey({ columns: [t.ipHash, t.day] })],
 );
 
+export const signupGuard = sqliteTable("signup_guard", {
+  canonicalEmailHash: text("canonical_email_hash").primaryKey(),
+  userId: text("user_id"),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+});
+
+export const signupIpQuota = sqliteTable(
+  "signup_ip_quota",
+  {
+    ipHash: text("ip_hash").notNull(),
+    day: text("day").notNull(), // YYYY-MM-DD (UTC)
+    count: integer("count").notNull().default(0),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.ipHash, t.day] })],
+);
+
 export const schema = {
   user,
   session,
@@ -116,4 +133,6 @@ export const schema = {
   subscription,
   usageLedger,
   anonQuota,
+  signupGuard,
+  signupIpQuota,
 };

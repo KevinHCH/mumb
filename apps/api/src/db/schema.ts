@@ -152,6 +152,19 @@ export const userActivity = sqliteTable(
   ],
 );
 
+export const userPreferences = sqliteTable("user_preferences", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  uiLang: text("ui_lang", { enum: ["auto", "en", "es"] }).notNull().default("auto"),
+  dictationLang: text("dictation_lang", { enum: ["auto", "en", "es"] }).notNull().default("auto"),
+  defaultOutput: text("default_output", { enum: ["cursor", "web"] }).notNull().default("cursor"),
+  aiCleanup: integer("ai_cleanup", { mode: "boolean" }).notNull().default(true),
+  autoEnter: integer("auto_enter", { mode: "boolean" }).notNull().default(false),
+  customVocab: text("custom_vocab").notNull().default(""),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+});
+
 export const schema = {
   user,
   session,
@@ -164,4 +177,5 @@ export const schema = {
   signupIpQuota,
   userPresence,
   userActivity,
+  userPreferences,
 };

@@ -1,3 +1,4 @@
+import { Polar } from "@polar-sh/sdk";
 import { desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
@@ -14,6 +15,11 @@ import {
   isDisposableEmail,
   recordSignupSuccess,
 } from "./lib/email-guard";
+import {
+  getUserPreferences,
+  normalizePreferencesPatch,
+  upsertUserPreferences,
+} from "./lib/preferences";
 import { getAnonDailyQuota, getUserMonthlyQuota } from "./lib/quota";
 import { hashIp, verifyTurnstileToken } from "./lib/turnstile";
 import { adminRoutes } from "./routes/admin";
@@ -29,7 +35,7 @@ app.use(
       if (isAllowedOrigin(origin, env.APP_ORIGIN)) return origin;
       return env.APP_ORIGIN || "https://mumb.sh";
     },
-    allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowHeaders: ["content-type", "authorization", "x-turnstile-token"],
     credentials: true,
     maxAge: 86400,
@@ -54,13 +60,22 @@ app.get("/api/me", async (c) => {
   if (session?.user) {
     const isAdmin = isAdminEmail(session.user.email, env.ADMIN_EMAILS);
     const source = c.req.query("source") || "app";
-    const [quota, accounts] = await Promise.all([
+    const [quota, accounts, preferences, subRows] = await Promise.all([
       getUserMonthlyQuota(db, session.user.id, { isAdmin }),
       db
         .select({ providerId: schema.account.providerId })
         .from(schema.account)
         .where(eq(schema.account.userId, session.user.id))
         .orderBy(desc(schema.account.updatedAt))
+        .catch(() => []),
+      getUserPreferences(db, session.user.id).catch(() => null),
+      db
+        .select({
+          status: schema.subscription.status,
+          currentPeriodEnd: schema.subscription.currentPeriodEnd,
+        })
+        .from(schema.subscription)
+        .where(eq(schema.subscription.userId, session.user.id))
         .limit(1)
         .catch(() => []),
       recordUserActivity(db, { userId: session.user.id, event: "visit", source }).catch(() => {}),
@@ -68,17 +83,37 @@ app.get("/api/me", async (c) => {
     const rawProvider = accounts[0]?.providerId ?? "credential";
     const authProvider =
       rawProvider === "google" || rawProvider === "github" ? rawProvider : "email";
+    const providers = Array.from(
+      new Set(
+        accounts.map((a) =>
+          a.providerId === "google" || a.providerId === "github" ? a.providerId : "email",
+        ),
+      ),
+    );
+    const hasPassword = accounts.some((a) => a.providerId === "credential");
+    const sub = subRows[0] ?? null;
+
     return c.json({
       authenticated: true,
       isAdmin,
       authProvider,
+      providers,
+      hasPassword,
       user: {
         id: session.user.id,
         name: session.user.name,
         email: session.user.email,
+        emailVerified: Boolean(session.user.emailVerified),
         image: session.user.image ?? null,
       },
       plan: quota.tier,
+      subscription: sub
+        ? {
+            status: sub.status,
+            currentPeriodEnd: sub.currentPeriodEnd ? sub.currentPeriodEnd.toISOString() : null,
+          }
+        : null,
+      preferences,
       quota,
       features,
     });
@@ -96,6 +131,81 @@ app.get("/api/me", async (c) => {
     quota,
     features,
   });
+});
+
+app.on(["PATCH", "PUT"], "/api/preferences", async (c) => {
+  const env = c.env;
+  const auth = createAuth(env);
+  const session = await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
+  if (!session?.user) {
+    return c.json({ code: "unauthorized", message: "Sign in required." }, 401);
+  }
+  const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!body || typeof body !== "object") {
+    return c.json({ code: "bad_request", message: "Invalid JSON body." }, 400);
+  }
+  const patch = normalizePreferencesPatch(body);
+  const db = createDb(env.DB);
+  const preferences = await upsertUserPreferences(db, session.user.id, patch);
+  return c.json({ ok: true, preferences });
+});
+
+app.delete("/api/account", async (c) => {
+  const env = c.env;
+  const auth = createAuth(env);
+  const session = await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
+  if (!session?.user) {
+    return c.json({ code: "unauthorized", message: "Sign in required." }, 401);
+  }
+  const body = (await c.req.json().catch(() => ({}))) as { confirm?: string };
+  const confirm = String(body.confirm ?? "").trim().toUpperCase();
+  if (confirm !== "DELETE" && confirm !== "ELIMINAR") {
+    return c.json({ code: "confirmation_required", message: "Confirmation text required." }, 400);
+  }
+
+  const db = createDb(env.DB);
+  const userId = session.user.id;
+
+  // Best-effort cancellation of any active Polar subscription before removing local user record.
+  if (env.POLAR_ACCESS_TOKEN) {
+    try {
+      const [sub] = await db
+        .select({ polarSubscriptionId: schema.subscription.polarSubscriptionId })
+        .from(schema.subscription)
+        .where(eq(schema.subscription.userId, userId))
+        .limit(1);
+      if (sub?.polarSubscriptionId) {
+        const polarClient = new Polar({
+          accessToken: env.POLAR_ACCESS_TOKEN,
+          server: env.POLAR_SERVER === "production" ? "production" : "sandbox",
+        });
+        await polarClient.subscriptions.revoke({ id: sub.polarSubscriptionId }).catch(() => {});
+      }
+    } catch {
+      // Never block account deletion on external billing API issues.
+    }
+  }
+
+  // Sign out session first to emit clean Set-Cookie clearing headers.
+  const signOutRes = await auth
+    .handler(
+      new Request(new URL("/api/auth/sign-out", c.req.raw.url), {
+        method: "POST",
+        headers: c.req.raw.headers,
+        body: "{}",
+      }),
+    )
+    .catch(() => null);
+
+  await db.delete(schema.signupGuard).where(eq(schema.signupGuard.userId, userId)).catch(() => {});
+  await db.delete(schema.user).where(eq(schema.user.id, userId));
+
+  const res = c.json({ ok: true });
+  const setCookie = signOutRes?.headers.get("set-cookie");
+  if (setCookie) {
+    res.headers.set("set-cookie", setCookie);
+  }
+  return res;
 });
 
 app.post("/api/auth/sign-up/email", async (c) => {

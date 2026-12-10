@@ -4,6 +4,7 @@ import { createDb } from "../db";
 import type { ApiEnv } from "../env";
 import { isAdminEmail, recordUserActivity } from "../lib/activity";
 import { bytesToBase64, estimateAudioDurationSec, MAX_AUDIO_BYTES } from "../lib/audio";
+import { getUserPreferences, parseVocabTerms } from "../lib/preferences";
 import {
   getAnonDailyQuota,
   getUserMonthlyQuota,
@@ -19,13 +20,15 @@ async function runCloudStt(
   rawBuf: ArrayBuffer,
   contentType: string,
   language: string,
+  vocabTerms: string[] = [],
 ): Promise<{ text: string; language: string; provider: string }> {
-  try {
+  const buildNovaInput = (withKeyterms: boolean) => {
     const novaInput: {
       audio: { body: ReadableStream; contentType: string };
       smart_format: boolean;
       punctuate: boolean;
       language?: string;
+      keyterm?: string;
     } = {
       audio: {
         body: new Response(rawBuf).body!,
@@ -35,8 +38,24 @@ async function runCloudStt(
       punctuate: true,
       language: language === "es" || language === "en" ? language : "multi",
     };
+    if (withKeyterms && vocabTerms.length > 0) {
+      novaInput.keyterm = vocabTerms.slice(0, 15).join(",");
+    }
+    return novaInput;
+  };
 
-    const novaRes = await env.AI.run("@cf/deepgram/nova-3", novaInput);
+  try {
+    let novaRes;
+    if (vocabTerms.length > 0) {
+      try {
+        novaRes = await env.AI.run("@cf/deepgram/nova-3", buildNovaInput(true));
+      } catch {
+        // Retry Nova-3 without keyterm if the model rejects keyterm on a specific language.
+        novaRes = await env.AI.run("@cf/deepgram/nova-3", buildNovaInput(false));
+      }
+    } else {
+      novaRes = await env.AI.run("@cf/deepgram/nova-3", buildNovaInput(false));
+    }
     const text = novaRes.results?.channels?.[0]?.alternatives?.[0]?.transcript?.trim() ?? "";
     return {
       text,
@@ -51,6 +70,7 @@ async function runCloudStt(
       vad_filter: boolean;
       condition_on_previous_text: boolean;
       language?: string;
+      initial_prompt?: string;
     } = {
       audio: base64Audio,
       task: "transcribe",
@@ -59,6 +79,9 @@ async function runCloudStt(
     };
     if (language === "es" || language === "en") {
       input.language = language;
+    }
+    if (vocabTerms.length > 0) {
+      input.initial_prompt = vocabTerms.join(", ");
     }
     const res = await env.AI.run("@cf/openai/whisper-large-v3-turbo", input);
     return {
@@ -188,7 +211,14 @@ export async function handleTranscribe(c: Context<{ Bindings: ApiEnv }>): Promis
 
   const t0 = Date.now();
   try {
-    const stt = await runCloudStt(env, rawBuf, file.type || "audio/wav", language);
+    let vocabTerms: string[] = [];
+    if (authSession?.user) {
+      const prefs = await getUserPreferences(db, authSession.user.id).catch(() => null);
+      if (prefs?.customVocab) {
+        vocabTerms = parseVocabTerms(prefs.customVocab);
+      }
+    }
+    const stt = await runCloudStt(env, rawBuf, file.type || "audio/wav", language, vocabTerms);
     let updatedQuota: QuotaSnapshot;
     if (authSession?.user) {
       await recordUserUsage(db, {

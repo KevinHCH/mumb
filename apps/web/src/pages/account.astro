@@ -9,7 +9,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
 
 <Base
   title="Mumb · Account"
-  description="Sign in to Mumb for cloud transcription quota, Pro billing via Polar, and synced access."
+  description="Manage your Mumb account, synced dictation preferences, personal vocabulary, Pro billing, and security."
 >
   <div class="app" data-api-url={apiUrl} data-turnstile-site-key={turnstileSiteKey}>
     <header class="bar">
@@ -30,11 +30,12 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         <p class="muted" data-acct-i18n="loading">Checking session...</p>
       </section>
 
+      <!-- Sign in / Create account -->
       <section id="auth-view" class="panel" hidden>
         <div class="panel-head">
           <h1 data-acct-i18n="authTitle">Account</h1>
           <p class="muted" data-acct-i18n="authSub">
-            Sign in for monthly cloud Whisper quota and Pro billing. Local daemon dictation is always free and requires no account.
+            Sign in for monthly cloud transcription quota, synced preferences, and Pro billing. Local daemon dictation is always free and requires no account.
           </p>
         </div>
 
@@ -58,8 +59,13 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
             <span class="field-label" data-acct-i18n="emailLabel">Email</span>
             <input id="input-email" type="email" autocomplete="email" required placeholder="you@domain.com" />
           </label>
-          <label class="field">
-            <span class="field-label" data-acct-i18n="passwordLabel">Password</span>
+          <div class="field">
+            <div class="field-head">
+              <label class="field-label" for="input-password" data-acct-i18n="passwordLabel">Password</label>
+              <button id="open-forgot-btn" class="link-btn" type="button" data-acct-i18n="forgotPassword">
+                Forgot password?
+              </button>
+            </div>
             <input
               id="input-password"
               type="password"
@@ -68,7 +74,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
               minlength="8"
               placeholder="Minimum 8 characters"
             />
-          </label>
+          </div>
 
           <div id="signup-turnstile" class="turnstile-slot" hidden></div>
 
@@ -95,43 +101,274 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         </div>
       </section>
 
-      <section id="account-view" class="panel" hidden>
+      <!-- Forgot password request -->
+      <section id="forgot-view" class="panel" hidden>
         <div class="panel-head">
-          <div class="head-row">
-            <h1 id="acct-name">Account</h1>
-            <span id="acct-plan" class="plan-chip">Free</span>
-          </div>
-          <p id="acct-email" class="muted"></p>
+          <h1 data-acct-i18n="forgotTitle">Reset password</h1>
+          <p class="muted" data-acct-i18n="forgotSub">
+            Enter your account email and we will send you a one-time link to set a new password.
+          </p>
         </div>
 
+        <form id="forgot-form" class="form">
+          <label class="field">
+            <span class="field-label" data-acct-i18n="emailLabel">Email</span>
+            <input id="forgot-email" type="email" autocomplete="email" required placeholder="you@domain.com" />
+          </label>
+          <p id="forgot-msg" class="banner" hidden></p>
+          <p id="forgot-error" class="error" role="alert" hidden></p>
+          <button id="forgot-submit" class="btn primary" type="submit" data-acct-i18n="sendResetLink">
+            Send reset link
+          </button>
+          <button id="back-to-signin-btn" class="btn subtle" type="button" data-acct-i18n="backToSignIn">
+            Back to sign in
+          </button>
+        </form>
+      </section>
+
+      <!-- Reset password with token from email -->
+      <section id="reset-view" class="panel" hidden>
+        <div class="panel-head">
+          <h1 data-acct-i18n="resetTitle">Choose a new password</h1>
+          <p class="muted" data-acct-i18n="resetSub">
+            Enter a new password for your Mumb account (at least 8 characters).
+          </p>
+        </div>
+
+        <form id="reset-form" class="form">
+          <label class="field">
+            <span class="field-label" data-acct-i18n="newPasswordLabel">New password</span>
+            <input
+              id="reset-password"
+              type="password"
+              autocomplete="new-password"
+              required
+              minlength="8"
+              placeholder="Minimum 8 characters"
+            />
+          </label>
+          <label class="field">
+            <span class="field-label" data-acct-i18n="confirmPasswordLabel">Confirm password</span>
+            <input
+              id="reset-password-confirm"
+              type="password"
+              autocomplete="new-password"
+              required
+              minlength="8"
+            />
+          </label>
+          <p id="reset-error" class="error" role="alert" hidden></p>
+          <button id="reset-submit" class="btn primary" type="submit" data-acct-i18n="updatePasswordBtn">
+            Update password
+          </button>
+          <button id="cancel-reset-btn" class="btn subtle" type="button" data-acct-i18n="backToSignIn">
+            Back to sign in
+          </button>
+        </form>
+      </section>
+
+      <!-- Signed-in Account & Settings -->
+      <section id="account-view" class="panel wide" hidden>
         <p id="upgraded-banner" class="banner" hidden data-acct-i18n="upgradedBanner">
           Subscription updated. Your Pro cloud quota is active.
         </p>
 
-        <div class="usage-box">
-          <div class="usage-head">
-            <span class="field-label" data-acct-i18n="cloudUsage">Cloud dictation this month</span>
-            <span id="usage-nums" class="usage-nums tabular">0 / 5 min</span>
+        <!-- 1. Identity -->
+        <div class="card">
+          <div class="identity-head">
+            <div class="identity-left">
+              <img id="acct-avatar" class="avatar" alt="" width="44" height="44" referrerpolicy="no-referrer" hidden />
+              <span id="acct-initials" class="avatar-fallback" aria-hidden="true">M</span>
+              <div class="identity-meta">
+                <div class="identity-name-row">
+                  <h1 id="acct-name">Account</h1>
+                  <span id="acct-plan" class="plan-chip">Free</span>
+                </div>
+                <p id="acct-email" class="muted small"></p>
+                <div class="chip-row">
+                  <span id="acct-providers" class="meta-chip">Email</span>
+                  <span id="acct-verified" class="meta-chip">Verified</span>
+                  <button id="resend-verify-btn" class="link-btn small-link" type="button" hidden data-acct-i18n="resendVerify">
+                    Resend verification
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="bar-track" aria-hidden="true">
-            <div id="usage-fill" class="bar-fill" style="width: 0%;"></div>
-          </div>
-          <p class="muted small" data-acct-i18n="localUnlimited">
-            Local daemon dictation with whisper.cpp is always unlimited and private.
-          </p>
+
+          <form id="name-form" class="inline-form">
+            <label class="field flex-1">
+              <span class="field-label" data-acct-i18n="displayNameLabel">Display name</span>
+              <input id="profile-name-input" type="text" autocomplete="name" maxlength="80" required />
+            </label>
+            <button id="save-name-btn" class="btn compact" type="submit" data-acct-i18n="save">Save</button>
+          </form>
+          <p id="profile-status" class="status-note" hidden></p>
         </div>
 
-        <p id="billing-error" class="error" role="alert" hidden></p>
+        <!-- 2. Plan & Billing -->
+        <div class="card">
+          <div class="card-head">
+            <span class="field-label" data-acct-i18n="billingSection">Plan & cloud usage</span>
+            <span id="sub-renewal" class="muted small tabular" hidden></span>
+          </div>
+          <div class="usage-box">
+            <div class="usage-head">
+              <span class="field-label" data-acct-i18n="cloudUsage">Cloud dictation this month</span>
+              <span id="usage-nums" class="usage-nums tabular">0 / 5 min</span>
+            </div>
+            <div class="bar-track" aria-hidden="true">
+              <div id="usage-fill" class="bar-fill" style="width: 0%;"></div>
+            </div>
+            <p class="muted small" data-acct-i18n="localUnlimited">
+              Local daemon dictation with whisper.cpp is always unlimited and private.
+            </p>
+          </div>
 
-        <div class="actions">
-          <button id="upgrade-btn" class="btn primary" type="button" hidden data-acct-i18n="upgradePro">
-            Upgrade to Pro
-          </button>
-          <button id="portal-btn" class="btn" type="button" hidden data-acct-i18n="manageBilling">
-            Manage billing
-          </button>
-          <a href="/app" class="btn" data-acct-i18n="openDictation">Open dictation</a>
-          <button id="signout-btn" class="btn subtle" type="button" data-acct-i18n="signOut">Sign out</button>
+          <p id="billing-error" class="error" role="alert" hidden></p>
+
+          <div class="btn-row wrap">
+            <button id="upgrade-btn" class="btn primary" type="button" hidden data-acct-i18n="upgradePro">
+              Upgrade to Pro ($7/mo)
+            </button>
+            <button id="portal-btn" class="btn" type="button" hidden data-acct-i18n="manageBilling">
+              Manage plan / Downgrade / Invoices
+            </button>
+            <a href="/app" class="btn" data-acct-i18n="openDictation">Open dictation</a>
+          </div>
+        </div>
+
+        <!-- 3. Synced Dictation & Language Preferences -->
+        <div class="card">
+          <div class="card-head">
+            <span class="field-label" data-acct-i18n="prefsSection">Synced preferences</span>
+            <span class="muted small" data-acct-i18n="prefsHint">Synced across your phone and computer</span>
+          </div>
+
+          <div class="pref-grid">
+            <div class="pref-row">
+              <span class="pref-label" data-acct-i18n="prefUiLang">App & email language</span>
+              <div class="mini-seg" id="pref-ui-lang" role="group">
+                <button type="button" data-val="auto" aria-pressed="true" data-acct-i18n="auto">Auto</button>
+                <button type="button" data-val="en" aria-pressed="false">EN</button>
+                <button type="button" data-val="es" aria-pressed="false">ES</button>
+              </div>
+            </div>
+
+            <div class="pref-row">
+              <span class="pref-label" data-acct-i18n="prefDictLang">Default dictation language</span>
+              <div class="mini-seg" id="pref-dict-lang" role="group">
+                <button type="button" data-val="auto" aria-pressed="true" data-acct-i18n="auto">Auto</button>
+                <button type="button" data-val="es" aria-pressed="false">ES</button>
+                <button type="button" data-val="en" aria-pressed="false">EN</button>
+              </div>
+            </div>
+
+            <div class="pref-row">
+              <span class="pref-label" data-acct-i18n="prefOutput">Default output</span>
+              <div class="mini-seg" id="pref-output" role="group">
+                <button type="button" data-val="cursor" aria-pressed="true" data-acct-i18n="outputCursor">Cursor</button>
+                <button type="button" data-val="web" aria-pressed="false" data-acct-i18n="outputWeb">Web</button>
+              </div>
+            </div>
+
+            <div class="pref-toggles">
+              <button id="pref-cleanup-btn" class="toggle-btn active" type="button" aria-pressed="true">
+                <span class="toggle-box" aria-hidden="true"></span>
+                <span class="toggle-label" data-acct-i18n="cleanup">AI cleanup</span>
+                <span class="toggle-state" id="pref-cleanup-state">On</span>
+              </button>
+              <button id="pref-enter-btn" class="toggle-btn" type="button" aria-pressed="false">
+                <span class="toggle-box" aria-hidden="true"></span>
+                <span class="toggle-label" data-acct-i18n="autoEnter">Auto Enter</span>
+                <span class="toggle-state" id="pref-enter-state">Off</span>
+              </button>
+            </div>
+
+            <label class="field">
+              <span class="field-label" data-acct-i18n="vocabLabel">Personal vocabulary</span>
+              <textarea
+                id="pref-vocab"
+                class="textarea"
+                rows="2"
+                maxlength="500"
+                placeholder="Mumb, Drizzle, Polar, Cloudflare..."
+              ></textarea>
+              <span class="muted small" data-acct-i18n="vocabHelp">
+                Comma-separated names, brands, or terms (up to 25) boosted during cloud dictation.
+              </span>
+            </label>
+          </div>
+
+          <div class="pref-foot">
+            <button id="save-prefs-btn" class="btn primary compact" type="button" data-acct-i18n="savePrefs">
+              Save preferences
+            </button>
+            <span id="prefs-status" class="status-note" hidden></span>
+          </div>
+        </div>
+
+        <!-- 4. Security, Sessions & Privacy -->
+        <div class="card">
+          <div class="card-head">
+            <span class="field-label" data-acct-i18n="securitySection">Security & privacy</span>
+          </div>
+
+          <p class="muted small" data-acct-i18n="privacyGuarantee">
+            Zero audio and zero dictated transcripts are ever stored on our servers.
+          </p>
+
+          <details id="change-pw-details" class="disclosure" hidden>
+            <summary data-acct-i18n="changePasswordTitle">Change password</summary>
+            <form id="change-pw-form" class="form inner-form">
+              <label class="field">
+                <span class="field-label" data-acct-i18n="currentPasswordLabel">Current password</span>
+                <input id="pw-current" type="password" autocomplete="current-password" required minlength="8" />
+              </label>
+              <label class="field">
+                <span class="field-label" data-acct-i18n="newPasswordLabel">New password</span>
+                <input id="pw-new" type="password" autocomplete="new-password" required minlength="8" />
+              </label>
+              <p id="pw-status" class="status-note" hidden></p>
+              <p id="pw-error" class="error" role="alert" hidden></p>
+              <button id="pw-submit" class="btn compact" type="submit" data-acct-i18n="updatePasswordBtn">
+                Update password
+              </button>
+            </form>
+          </details>
+
+          <div class="sessions-box">
+            <div class="sessions-head">
+              <span class="field-label" data-acct-i18n="sessionsTitle">Active sessions</span>
+              <span id="sessions-count" class="muted small tabular">1</span>
+            </div>
+            <ul id="sessions-list" class="sessions-list"></ul>
+            <div class="btn-row wrap">
+              <button id="revoke-others-btn" class="btn subtle compact" type="button" hidden data-acct-i18n="signOutOthers">
+                Sign out other devices
+              </button>
+              <button id="signout-btn" class="btn subtle compact" type="button" data-acct-i18n="signOut">
+                Sign out
+              </button>
+            </div>
+          </div>
+
+          <details id="delete-details" class="disclosure danger">
+            <summary data-acct-i18n="deleteAccountTitle">Delete account</summary>
+            <form id="delete-form" class="form inner-form">
+              <p class="muted small" data-acct-i18n="deleteAccountWarn">
+                Permanently deletes your account, preferences, and usage records, and cancels any active subscription. This cannot be undone.
+              </p>
+              <label class="field">
+                <span class="field-label" data-acct-i18n="deleteConfirmLabel">Type DELETE to confirm</span>
+                <input id="delete-confirm-input" type="text" autocomplete="off" placeholder="DELETE" required />
+              </label>
+              <p id="delete-error" class="error" role="alert" hidden></p>
+              <button id="delete-submit" class="btn danger-btn compact" type="submit" data-acct-i18n="deleteAccountBtn">
+                Delete my account
+              </button>
+            </form>
+          </details>
         </div>
       </section>
     </main>
@@ -139,7 +376,13 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
 
   <script>
     type Lang = "en" | "es";
+    type LoginMethod = "email" | "google" | "github";
+    type UiLangPref = "auto" | "en" | "es";
+    type DictLangPref = "auto" | "en" | "es";
+    type OutputPref = "cursor" | "web";
+
     const LANG_KEY = "mumb_ui_lang_v1";
+    const LAST_LOGIN_KEY = "mumb_last_login_method";
 
     const dict = {
       en: {
@@ -147,24 +390,78 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         loading: "Checking session...",
         authTitle: "Account",
         authSub:
-          "Sign in for monthly cloud transcription quota and Pro billing. Local daemon dictation is always free and requires no account.",
+          "Sign in for monthly cloud transcription quota, synced preferences, and Pro billing. Local daemon dictation is always free and requires no account.",
         signIn: "Sign in",
         createAccount: "Create account",
         nameLabel: "Name",
+        displayNameLabel: "Display name",
         emailLabel: "Email",
         passwordLabel: "Password",
+        forgotPassword: "Forgot password?",
+        forgotTitle: "Reset password",
+        forgotSub: "Enter your account email and we will send you a one-time link to set a new password.",
+        sendResetLink: "Send reset link",
+        resetSent: "If an account exists for that email, we sent a password reset link from auth@mumb.sh.",
+        backToSignIn: "Back to sign in",
+        resetTitle: "Choose a new password",
+        resetSub: "Enter a new password for your Mumb account (at least 8 characters).",
+        newPasswordLabel: "New password",
+        confirmPasswordLabel: "Confirm password",
+        currentPasswordLabel: "Current password",
+        updatePasswordBtn: "Update password",
+        passwordsMismatch: "Passwords do not match.",
+        passwordResetSuccess: "Password updated. You can sign in with your new password now.",
+        invalidResetToken: "That reset link is invalid or expired. Request a new one below.",
+        passwordChanged: "Password updated and other sessions signed out.",
         orContinue: "Or continue with",
         upgradedBanner: "Subscription updated. Your Pro cloud quota is active.",
+        billingSection: "Plan & cloud usage",
         cloudUsage: "Cloud dictation this month",
         localUnlimited: "Local daemon dictation with whisper.cpp is always unlimited and private.",
-        upgradePro: "Upgrade to Pro",
-        manageBilling: "Manage billing",
+        upgradePro: "Upgrade to Pro ($7/mo)",
+        manageBilling: "Manage plan / Switch to Free",
         openDictation: "Open dictation",
         signOut: "Sign out",
+        signOutOthers: "Sign out other devices",
         freePlan: "Free",
         proPlan: "Pro",
         compPlan: "Unlimited",
         unlimitedUsage: "Unlimited",
+        renewsOn: "Renews",
+        verified: "Verified",
+        unverified: "Unverified email",
+        resendVerify: "Resend verification",
+        verifySent: "Verification email sent from auth@mumb.sh.",
+        save: "Save",
+        saved: "Saved.",
+        prefsSection: "Synced preferences",
+        prefsHint: "Synced across your phone and computer",
+        prefUiLang: "App & email language",
+        prefDictLang: "Default dictation language",
+        prefOutput: "Default output",
+        auto: "Auto",
+        outputCursor: "Cursor",
+        outputWeb: "Web",
+        cleanup: "AI cleanup",
+        autoEnter: "Auto Enter",
+        on: "On",
+        off: "Off",
+        vocabLabel: "Personal vocabulary",
+        vocabHelp: "Comma-separated names, brands, or terms (up to 25) boosted during cloud dictation.",
+        savePrefs: "Save preferences",
+        prefsSaved: "Preferences saved and synced.",
+        securitySection: "Security & privacy",
+        privacyGuarantee: "Zero audio and zero dictated transcripts are ever stored on our servers.",
+        changePasswordTitle: "Change password",
+        sessionsTitle: "Active sessions",
+        thisDevice: "This device",
+        deleteAccountTitle: "Delete account",
+        deleteAccountWarn:
+          "Permanently deletes your account, preferences, and usage records, and cancels any active subscription. This cannot be undone.",
+        deleteConfirmLabel: "Type DELETE to confirm",
+        deleteConfirmPlaceholder: "DELETE",
+        deleteAccountBtn: "Delete my account",
+        accountDeleted: "Your account has been permanently deleted.",
         authFailed: "Could not complete authentication.",
         turnstileRequired: "Please complete the human verification challenge first.",
         apiOffline: "Could not reach api.mumb.sh right now.",
@@ -180,24 +477,78 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         loading: "Comprobando sesión...",
         authTitle: "Cuenta",
         authSub:
-          "Inicia sesión para tener cuota mensual de dictado en la nube y plan Pro. El dictado con el daemon local es siempre gratis y sin cuenta.",
+          "Inicia sesión para tener cuota mensual en la nube, preferencias sincronizadas y plan Pro. El dictado con el daemon local es siempre gratis y sin cuenta.",
         signIn: "Iniciar sesión",
         createAccount: "Crear cuenta",
         nameLabel: "Nombre",
+        displayNameLabel: "Nombre visible",
         emailLabel: "Email",
         passwordLabel: "Contraseña",
+        forgotPassword: "¿Olvidaste tu contraseña?",
+        forgotTitle: "Restablecer contraseña",
+        forgotSub: "Introduce tu correo y te enviaremos un enlace de un solo uso para elegir una nueva contraseña.",
+        sendResetLink: "Enviar enlace",
+        resetSent: "Si existe una cuenta con ese correo, te hemos enviado un enlace desde auth@mumb.sh.",
+        backToSignIn: "Volver a iniciar sesión",
+        resetTitle: "Elige una nueva contraseña",
+        resetSub: "Introduce una nueva contraseña para tu cuenta de Mumb (mínimo 8 caracteres).",
+        newPasswordLabel: "Nueva contraseña",
+        confirmPasswordLabel: "Confirmar contraseña",
+        currentPasswordLabel: "Contraseña actual",
+        updatePasswordBtn: "Actualizar contraseña",
+        passwordsMismatch: "Las contraseñas no coinciden.",
+        passwordResetSuccess: "Contraseña actualizada. Ya puedes iniciar sesión con tu nueva contraseña.",
+        invalidResetToken: "Ese enlace ha caducado o no es válido. Solicita uno nuevo.",
+        passwordChanged: "Contraseña actualizada y sesiones en otros dispositivos cerradas.",
         orContinue: "O continúa con",
         upgradedBanner: "Suscripción actualizada. Tu cuota Pro en la nube ya está activa.",
+        billingSection: "Plan y uso en la nube",
         cloudUsage: "Dictado en la nube este mes",
         localUnlimited: "El dictado local con whisper.cpp es siempre ilimitado y privado.",
-        upgradePro: "Pasar a Pro",
-        manageBilling: "Gestionar suscripción",
+        upgradePro: "Pasar a Pro (7 $/mes)",
+        manageBilling: "Gestionar plan / Pasar a Gratis",
         openDictation: "Abrir dictado",
         signOut: "Cerrar sesión",
+        signOutOthers: "Cerrar otras sesiones",
         freePlan: "Gratis",
         proPlan: "Pro",
         compPlan: "Ilimitado",
         unlimitedUsage: "Ilimitado",
+        renewsOn: "Renueva",
+        verified: "Verificado",
+        unverified: "Email sin verificar",
+        resendVerify: "Reenviar verificación",
+        verifySent: "Correo de verificación enviado desde auth@mumb.sh.",
+        save: "Guardar",
+        saved: "Guardado.",
+        prefsSection: "Preferencias sincronizadas",
+        prefsHint: "Se sincronizan entre tu móvil y tu ordenador",
+        prefUiLang: "Idioma de app y correos",
+        prefDictLang: "Idioma de dictado por defecto",
+        prefOutput: "Salida por defecto",
+        auto: "Auto",
+        outputCursor: "Cursor",
+        outputWeb: "Web",
+        cleanup: "Limpieza IA",
+        autoEnter: "Auto Enter",
+        on: "Sí",
+        off: "No",
+        vocabLabel: "Vocabulario personal",
+        vocabHelp: "Nombres propios, marcas o términos separados por comas (hasta 25) para mejorar el dictado en la nube.",
+        savePrefs: "Guardar preferencias",
+        prefsSaved: "Preferencias guardadas y sincronizadas.",
+        securitySection: "Seguridad y privacidad",
+        privacyGuarantee: "Nunca guardamos ningún audio ni ningún texto dictado en nuestros servidores.",
+        changePasswordTitle: "Cambiar contraseña",
+        sessionsTitle: "Sesiones activas",
+        thisDevice: "Este dispositivo",
+        deleteAccountTitle: "Eliminar cuenta",
+        deleteAccountWarn:
+          "Elimina permanentemente tu cuenta, preferencias e historial de cuota, y cancela cualquier suscripción activa. No se puede deshacer.",
+        deleteConfirmLabel: "Escribe ELIMINAR para confirmar",
+        deleteConfirmPlaceholder: "ELIMINAR",
+        deleteAccountBtn: "Eliminar mi cuenta",
+        accountDeleted: "Tu cuenta se ha eliminado permanentemente.",
         authFailed: "No se pudo completar el acceso.",
         turnstileRequired: "Completa primero la verificación humana.",
         apiOffline: "No se pudo conectar con api.mumb.sh ahora mismo.",
@@ -304,13 +655,17 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
 
     const loadingView = document.getElementById("loading-view")!;
     const authView = document.getElementById("auth-view")!;
+    const forgotView = document.getElementById("forgot-view")!;
+    const resetView = document.getElementById("reset-view")!;
     const accountView = document.getElementById("account-view")!;
+
     const tabSignin = document.getElementById("tab-signin") as HTMLButtonElement;
     const tabSignup = document.getElementById("tab-signup") as HTMLButtonElement;
     const nameField = document.getElementById("name-field")!;
     const inputName = document.getElementById("input-name") as HTMLInputElement;
     const inputEmail = document.getElementById("input-email") as HTMLInputElement;
     const inputPassword = document.getElementById("input-password") as HTMLInputElement;
+    const openForgotBtn = document.getElementById("open-forgot-btn") as HTMLButtonElement;
     const authForm = document.getElementById("auth-form") as HTMLFormElement;
     const authSubmit = document.getElementById("auth-submit") as HTMLButtonElement;
     const authSubmitLabel = document.getElementById("auth-submit-label")!;
@@ -320,8 +675,116 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
     const oauthGithub = document.getElementById("oauth-github") as HTMLButtonElement;
     const oauthGoogle = document.getElementById("oauth-google") as HTMLButtonElement;
 
-    const LAST_LOGIN_KEY = "mumb_last_login_method";
-    type LoginMethod = "email" | "google" | "github";
+    const forgotForm = document.getElementById("forgot-form") as HTMLFormElement;
+    const forgotEmail = document.getElementById("forgot-email") as HTMLInputElement;
+    const forgotMsg = document.getElementById("forgot-msg")!;
+    const forgotError = document.getElementById("forgot-error")!;
+    const forgotSubmit = document.getElementById("forgot-submit") as HTMLButtonElement;
+    const backToSigninBtn = document.getElementById("back-to-signin-btn") as HTMLButtonElement;
+
+    const resetForm = document.getElementById("reset-form") as HTMLFormElement;
+    const resetPassword = document.getElementById("reset-password") as HTMLInputElement;
+    const resetPasswordConfirm = document.getElementById("reset-password-confirm") as HTMLInputElement;
+    const resetError = document.getElementById("reset-error")!;
+    const resetSubmit = document.getElementById("reset-submit") as HTMLButtonElement;
+    const cancelResetBtn = document.getElementById("cancel-reset-btn") as HTMLButtonElement;
+
+    const adminLink = document.getElementById("admin-link") as HTMLAnchorElement;
+    const acctAvatar = document.getElementById("acct-avatar") as HTMLImageElement;
+    const acctInitials = document.getElementById("acct-initials")!;
+    const acctName = document.getElementById("acct-name")!;
+    const acctEmail = document.getElementById("acct-email")!;
+    const acctPlan = document.getElementById("acct-plan")!;
+    const acctProviders = document.getElementById("acct-providers")!;
+    const acctVerified = document.getElementById("acct-verified")!;
+    const resendVerifyBtn = document.getElementById("resend-verify-btn") as HTMLButtonElement;
+    const nameForm = document.getElementById("name-form") as HTMLFormElement;
+    const profileNameInput = document.getElementById("profile-name-input") as HTMLInputElement;
+    const saveNameBtn = document.getElementById("save-name-btn") as HTMLButtonElement;
+    const profileStatus = document.getElementById("profile-status")!;
+
+    const upgradedBanner = document.getElementById("upgraded-banner")!;
+    const subRenewal = document.getElementById("sub-renewal")!;
+    const usageNums = document.getElementById("usage-nums")!;
+    const usageFill = document.getElementById("usage-fill")!;
+    const billingError = document.getElementById("billing-error")!;
+    const upgradeBtn = document.getElementById("upgrade-btn") as HTMLButtonElement;
+    const portalBtn = document.getElementById("portal-btn") as HTMLButtonElement;
+
+    const prefUiLangSeg = document.getElementById("pref-ui-lang")!;
+    const prefDictLangSeg = document.getElementById("pref-dict-lang")!;
+    const prefOutputSeg = document.getElementById("pref-output")!;
+    const prefCleanupBtn = document.getElementById("pref-cleanup-btn") as HTMLButtonElement;
+    const prefCleanupState = document.getElementById("pref-cleanup-state")!;
+    const prefEnterBtn = document.getElementById("pref-enter-btn") as HTMLButtonElement;
+    const prefEnterState = document.getElementById("pref-enter-state")!;
+    const prefVocabInput = document.getElementById("pref-vocab") as HTMLTextAreaElement;
+    const savePrefsBtn = document.getElementById("save-prefs-btn") as HTMLButtonElement;
+    const prefsStatus = document.getElementById("prefs-status")!;
+
+    const changePwDetails = document.getElementById("change-pw-details") as HTMLDetailsElement;
+    const changePwForm = document.getElementById("change-pw-form") as HTMLFormElement;
+    const pwCurrent = document.getElementById("pw-current") as HTMLInputElement;
+    const pwNew = document.getElementById("pw-new") as HTMLInputElement;
+    const pwStatus = document.getElementById("pw-status")!;
+    const pwError = document.getElementById("pw-error")!;
+    const pwSubmit = document.getElementById("pw-submit") as HTMLButtonElement;
+
+    const sessionsCount = document.getElementById("sessions-count")!;
+    const sessionsList = document.getElementById("sessions-list")!;
+    const revokeOthersBtn = document.getElementById("revoke-others-btn") as HTMLButtonElement;
+    const signoutBtn = document.getElementById("signout-btn") as HTMLButtonElement;
+
+    const deleteForm = document.getElementById("delete-form") as HTMLFormElement;
+    const deleteConfirmInput = document.getElementById("delete-confirm-input") as HTMLInputElement;
+    const deleteError = document.getElementById("delete-error")!;
+    const deleteSubmit = document.getElementById("delete-submit") as HTMLButtonElement;
+
+    interface PreferencesDto {
+      uiLang: UiLangPref;
+      dictationLang: DictLangPref;
+      defaultOutput: OutputPref;
+      aiCleanup: boolean;
+      autoEnter: boolean;
+      customVocab: string;
+    }
+
+    interface MeResponse {
+      authenticated: boolean;
+      isAdmin?: boolean;
+      authProvider?: LoginMethod;
+      providers?: LoginMethod[];
+      hasPassword?: boolean;
+      user: {
+        id: string;
+        name: string;
+        email: string;
+        emailVerified?: boolean;
+        image?: string | null;
+      } | null;
+      plan: "anon" | "free" | "pro" | "comp";
+      subscription?: { status: string; currentPeriodEnd: string | null } | null;
+      preferences?: PreferencesDto | null;
+      quota: { used: number; limit: number; remaining: number; unlimited?: boolean };
+      features: { github: boolean; google: boolean; polar: boolean; turnstile: boolean };
+    }
+
+    let mode: "signin" | "signup" = "signin";
+    let currentUserEmail = "";
+    let customReasonText: string | null = null;
+    let resetToken = new URLSearchParams(location.search).get("token") || "";
+    const urlParams = new URLSearchParams(location.search);
+    const reasonParam = urlParams.get("reason");
+    const errorParam = urlParams.get("error");
+
+    let prefsDraft: PreferencesDto = {
+      uiLang: "auto",
+      dictationLang: "auto",
+      defaultOutput: "cursor",
+      aiCleanup: true,
+      autoEnter: false,
+      customVocab: "",
+    };
 
     function getLastLoginMethod(): LoginMethod | null {
       try {
@@ -337,6 +800,14 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       } catch {}
     }
 
+    function showOnly(target: HTMLElement) {
+      loadingView.hidden = target !== loadingView;
+      authView.hidden = target !== authView;
+      forgotView.hidden = target !== forgotView;
+      resetView.hidden = target !== resetView;
+      accountView.hidden = target !== accountView;
+    }
+
     function renderLastUsedBadges() {
       const last = getLastLoginMethod();
       document.querySelectorAll<HTMLElement>("[data-last-used-for]").forEach((badge) => {
@@ -348,9 +819,14 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       });
     }
 
-    const reasonParam = new URLSearchParams(location.search).get("reason");
     function renderReasonBanner() {
-      if (reasonParam === "demo_limit") {
+      if (customReasonText) {
+        reasonBanner.textContent = customReasonText;
+        reasonBanner.hidden = false;
+      } else if (errorParam === "INVALID_TOKEN") {
+        reasonBanner.textContent = tr("invalidResetToken");
+        reasonBanner.hidden = false;
+      } else if (reasonParam === "demo_limit") {
         reasonBanner.textContent = tr("reasonDemoLimit");
         reasonBanner.hidden = false;
       } else if (reasonParam === "quota_exceeded") {
@@ -361,19 +837,47 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       }
     }
 
-    const adminLink = document.getElementById("admin-link") as HTMLAnchorElement;
-    const acctName = document.getElementById("acct-name")!;
-    const acctEmail = document.getElementById("acct-email")!;
-    const acctPlan = document.getElementById("acct-plan")!;
-    const upgradedBanner = document.getElementById("upgraded-banner")!;
-    const usageNums = document.getElementById("usage-nums")!;
-    const usageFill = document.getElementById("usage-fill")!;
-    const billingError = document.getElementById("billing-error")!;
-    const upgradeBtn = document.getElementById("upgrade-btn") as HTMLButtonElement;
-    const portalBtn = document.getElementById("portal-btn") as HTMLButtonElement;
-    const signoutBtn = document.getElementById("signout-btn") as HTMLButtonElement;
+    function setSegValue(container: HTMLElement, val: string) {
+      container.querySelectorAll<HTMLButtonElement>("button[data-val]").forEach((btn) => {
+        const active = btn.dataset.val === val;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+    }
 
-    let mode: "signin" | "signup" = "signin";
+    function renderPrefsForm() {
+      setSegValue(prefUiLangSeg, prefsDraft.uiLang);
+      setSegValue(prefDictLangSeg, prefsDraft.dictationLang);
+      setSegValue(prefOutputSeg, prefsDraft.defaultOutput);
+      prefCleanupBtn.classList.toggle("active", prefsDraft.aiCleanup);
+      prefCleanupBtn.setAttribute("aria-pressed", String(prefsDraft.aiCleanup));
+      prefCleanupState.textContent = prefsDraft.aiCleanup ? tr("on") : tr("off");
+      prefEnterBtn.classList.toggle("active", prefsDraft.autoEnter);
+      prefEnterBtn.setAttribute("aria-pressed", String(prefsDraft.autoEnter));
+      prefEnterState.textContent = prefsDraft.autoEnter ? tr("on") : tr("off");
+      prefVocabInput.value = prefsDraft.customVocab;
+    }
+
+    function mirrorPrefsToLocalStorage(prefs: PreferencesDto) {
+      try {
+        if (prefs.uiLang === "en" || prefs.uiLang === "es") {
+          localStorage.setItem(LANG_KEY, prefs.uiLang);
+          if (lang !== prefs.uiLang) {
+            lang = prefs.uiLang;
+            applyLang();
+          }
+        }
+        localStorage.setItem(
+          "mumb_prefs_v1",
+          JSON.stringify({
+            lang: prefs.dictationLang,
+            output: prefs.defaultOutput,
+            cleanup: prefs.aiCleanup,
+            autoEnter: prefs.autoEnter,
+          }),
+        );
+      } catch {}
+    }
 
     function applyLang() {
       document.documentElement.lang = lang;
@@ -384,8 +888,10 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         btn.setAttribute("aria-pressed", String(btn.dataset.uiLang === lang));
       });
       authSubmitLabel.textContent = mode === "signin" ? tr("signIn") : tr("createAccount");
+      deleteConfirmInput.placeholder = tr("deleteConfirmPlaceholder");
       renderLastUsedBadges();
       renderReasonBanner();
+      renderPrefsForm();
     }
 
     document.querySelectorAll<HTMLButtonElement>("[data-ui-lang]").forEach((btn) => {
@@ -406,6 +912,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       tabSignup.setAttribute("aria-selected", String(next === "signup"));
       nameField.hidden = next === "signin";
       inputName.required = next === "signup";
+      openForgotBtn.hidden = next === "signup";
       inputPassword.autocomplete = next === "signin" ? "current-password" : "new-password";
       authSubmitLabel.textContent = next === "signin" ? tr("signIn") : tr("createAccount");
       authError.hidden = true;
@@ -415,6 +922,96 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
 
     tabSignin.addEventListener("click", () => setMode("signin"));
     tabSignup.addEventListener("click", () => setMode("signup"));
+
+    openForgotBtn.addEventListener("click", () => {
+      forgotEmail.value = inputEmail.value.trim();
+      forgotMsg.hidden = true;
+      forgotError.hidden = true;
+      showOnly(forgotView);
+      forgotEmail.focus();
+    });
+
+    backToSigninBtn.addEventListener("click", () => {
+      showOnly(authView);
+    });
+
+    cancelResetBtn.addEventListener("click", () => {
+      resetToken = "";
+      history.replaceState({}, "", "/account");
+      showOnly(authView);
+    });
+
+    forgotForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      forgotMsg.hidden = true;
+      forgotError.hidden = true;
+      forgotSubmit.disabled = true;
+      try {
+        const res = await fetch(`${apiUrl}/api/auth/request-password-reset`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            email: forgotEmail.value.trim(),
+            redirectTo: `${location.origin}/account`,
+          }),
+        });
+        if (!res.ok) {
+          const data = (await res.json().catch(() => ({}))) as { message?: string };
+          forgotError.textContent = data.message || tr("authFailed");
+          forgotError.hidden = false;
+          return;
+        }
+        forgotMsg.textContent = tr("resetSent");
+        forgotMsg.hidden = false;
+      } catch {
+        forgotError.textContent = tr("apiOffline");
+        forgotError.hidden = false;
+      } finally {
+        forgotSubmit.disabled = false;
+      }
+    });
+
+    resetForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      resetError.hidden = true;
+      if (resetPassword.value !== resetPasswordConfirm.value) {
+        resetError.textContent = tr("passwordsMismatch");
+        resetError.hidden = false;
+        return;
+      }
+      resetSubmit.disabled = true;
+      try {
+        const res = await fetch(`${apiUrl}/api/auth/reset-password`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            newPassword: resetPassword.value,
+            token: resetToken,
+          }),
+        });
+        const data = (await res.json().catch(() => ({}))) as { message?: string };
+        if (!res.ok) {
+          resetError.textContent = data.message || tr("invalidResetToken");
+          resetError.hidden = false;
+          return;
+        }
+        resetToken = "";
+        resetPassword.value = "";
+        resetPasswordConfirm.value = "";
+        history.replaceState({}, "", "/account");
+        customReasonText = tr("passwordResetSuccess");
+        setMode("signin");
+        renderReasonBanner();
+        showOnly(authView);
+      } catch {
+        resetError.textContent = tr("apiOffline");
+        resetError.hidden = false;
+      } finally {
+        resetSubmit.disabled = false;
+      }
+    });
 
     function formatQuota(usedSec: number, limitSec: number): string {
       const usedMin = (usedSec / 60).toFixed(1);
@@ -426,29 +1023,75 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       return `${usedMin} / ${limitMin} min`;
     }
 
-    interface MeResponse {
-      authenticated: boolean;
-      isAdmin?: boolean;
-      authProvider?: "email" | "google" | "github";
-      user: { id: string; name: string; email: string } | null;
-      plan: "anon" | "free" | "pro" | "comp";
-      quota: { used: number; limit: number; remaining: number; unlimited?: boolean };
-      features: { github: boolean; google: boolean; polar: boolean; turnstile: boolean };
+    function describeUserAgent(ua: string | null | undefined): string {
+      if (!ua) return "Browser session";
+      const os = /iPhone|iPad|iOS/i.test(ua)
+        ? "iOS"
+        : /Android/i.test(ua)
+          ? "Android"
+          : /Mac OS X|Macintosh/i.test(ua)
+            ? "macOS"
+            : /Windows/i.test(ua)
+              ? "Windows"
+              : /Linux/i.test(ua)
+                ? "Linux"
+                : "Device";
+      const browser = /Edg\//i.test(ua)
+        ? "Edge"
+        : /Chrome|CriOS/i.test(ua)
+          ? "Chrome"
+          : /Firefox|FxiOS/i.test(ua)
+            ? "Firefox"
+            : /Safari/i.test(ua)
+              ? "Safari"
+              : "Browser";
+      return `${os} · ${browser}`;
+    }
+
+    async function loadSessions() {
+      try {
+        const res = await fetch(`${apiUrl}/api/auth/list-sessions`, { credentials: "include" });
+        if (!res.ok) return;
+        const sessions = (await res.json()) as Array<{
+          id: string;
+          userAgent?: string | null;
+          updatedAt?: string | number;
+          createdAt?: string | number;
+        }>;
+        sessionsCount.textContent = String(sessions.length);
+        revokeOthersBtn.hidden = sessions.length <= 1;
+        sessionsList.innerHTML = "";
+        sessions.slice(0, 6).forEach((s, idx) => {
+          const li = document.createElement("li");
+          li.className = "session-item";
+          const label = document.createElement("span");
+          label.textContent = describeUserAgent(s.userAgent);
+          const meta = document.createElement("span");
+          meta.className = "muted small tabular";
+          const dt = new Date(s.updatedAt || s.createdAt || Date.now());
+          meta.textContent = idx === 0 ? `${tr("thisDevice")} · ${dt.toLocaleDateString()}` : dt.toLocaleDateString();
+          li.append(label, meta);
+          sessionsList.appendChild(li);
+        });
+      } catch {
+        // ignore
+      }
     }
 
     async function loadMe() {
-      loadingView.hidden = false;
-      authView.hidden = true;
-      accountView.hidden = true;
+      if (resetToken) {
+        showOnly(resetView);
+        return;
+      }
+      showOnly(loadingView);
       try {
         const res = await fetch(`${apiUrl}/api/me?source=account`, { credentials: "include" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = (await res.json()) as MeResponse;
 
-        loadingView.hidden = true;
         adminLink.hidden = !data.isAdmin;
         if (!data.authenticated || !data.user) {
-          authView.hidden = false;
+          showOnly(authView);
           apiNeedsTurnstile = Boolean(data.features.turnstile && turnstileSiteKey);
           syncSignupTurnstile();
           const hasSocial = data.features.github || data.features.google;
@@ -464,13 +1107,48 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
           saveLastLoginMethod(data.authProvider);
         }
 
-        accountView.hidden = false;
-        acctName.textContent = data.user.name || data.user.email;
+        currentUserEmail = data.user.email;
+        showOnly(accountView);
+
+        // Identity (read-only avatar from Google if present; no image upload)
+        const displayName = data.user.name || data.user.email;
+        acctName.textContent = displayName;
         acctEmail.textContent = data.user.email;
+        profileNameInput.value = data.user.name || "";
+        if (data.user.image) {
+          acctAvatar.src = data.user.image;
+          acctAvatar.hidden = false;
+          acctInitials.hidden = true;
+        } else {
+          acctAvatar.hidden = true;
+          acctInitials.hidden = false;
+          acctInitials.textContent = (displayName.trim()[0] || "M").toUpperCase();
+        }
+
+        const providerLabels = (data.providers?.length ? data.providers : [data.authProvider || "email"]).map((p) =>
+          p === "google" ? "Google" : p === "github" ? "GitHub" : "Email",
+        );
+        acctProviders.textContent = providerLabels.join(" + ");
+        const isVerified = Boolean(data.user.emailVerified);
+        acctVerified.textContent = isVerified ? tr("verified") : tr("unverified");
+        acctVerified.classList.toggle("ok", isVerified);
+        resendVerifyBtn.hidden = isVerified;
+
+        changePwDetails.hidden = !data.hasPassword;
+
+        // Plan & Usage
         const isComp = data.plan === "comp" || Boolean(data.quota.unlimited);
         const isPro = data.plan === "pro";
         acctPlan.textContent = isComp ? tr("compPlan") : isPro ? tr("proPlan") : tr("freePlan");
         acctPlan.classList.toggle("pro", isPro || isComp);
+
+        if (isPro && data.subscription?.currentPeriodEnd) {
+          const dt = new Date(data.subscription.currentPeriodEnd);
+          subRenewal.textContent = `${tr("renewsOn")} ${dt.toLocaleDateString()}`;
+          subRenewal.hidden = false;
+        } else {
+          subRenewal.hidden = true;
+        }
 
         if (isComp) {
           usageNums.textContent = `${(data.quota.used / 60).toFixed(1)} min · ${tr("unlimitedUsage")}`;
@@ -484,13 +1162,207 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         upgradeBtn.hidden = isPro || isComp || !data.features.polar;
         portalBtn.hidden = !isPro || !data.features.polar;
         upgradedBanner.hidden = !new URLSearchParams(location.search).has("upgraded");
+
+        // Preferences
+        if (data.preferences) {
+          prefsDraft = { ...data.preferences };
+          renderPrefsForm();
+          mirrorPrefsToLocalStorage(prefsDraft);
+        }
+
+        void loadSessions();
       } catch {
-        loadingView.hidden = true;
-        authView.hidden = false;
+        showOnly(authView);
         authError.hidden = false;
         authError.textContent = tr("apiOffline");
       }
     }
+
+    // Wire preference segmented controls
+    function wireSeg(container: HTMLElement, onChange: (val: string) => void) {
+      container.querySelectorAll<HTMLButtonElement>("button[data-val]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const val = btn.dataset.val!;
+          setSegValue(container, val);
+          onChange(val);
+        });
+      });
+    }
+    wireSeg(prefUiLangSeg, (v) => {
+      prefsDraft.uiLang = v as UiLangPref;
+    });
+    wireSeg(prefDictLangSeg, (v) => {
+      prefsDraft.dictationLang = v as DictLangPref;
+    });
+    wireSeg(prefOutputSeg, (v) => {
+      prefsDraft.defaultOutput = v as OutputPref;
+    });
+    prefCleanupBtn.addEventListener("click", () => {
+      prefsDraft.aiCleanup = !prefsDraft.aiCleanup;
+      renderPrefsForm();
+    });
+    prefEnterBtn.addEventListener("click", () => {
+      prefsDraft.autoEnter = !prefsDraft.autoEnter;
+      renderPrefsForm();
+    });
+
+    savePrefsBtn.addEventListener("click", async () => {
+      prefsStatus.hidden = true;
+      savePrefsBtn.disabled = true;
+      prefsDraft.customVocab = prefVocabInput.value;
+      try {
+        const res = await fetch(`${apiUrl}/api/preferences`, {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(prefsDraft),
+        });
+        const data = (await res.json().catch(() => ({}))) as { preferences?: PreferencesDto; message?: string };
+        if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+        if (data.preferences) {
+          prefsDraft = data.preferences;
+          renderPrefsForm();
+          mirrorPrefsToLocalStorage(prefsDraft);
+        }
+        prefsStatus.textContent = tr("prefsSaved");
+        prefsStatus.hidden = false;
+      } catch {
+        prefsStatus.textContent = tr("apiOffline");
+        prefsStatus.hidden = false;
+      } finally {
+        savePrefsBtn.disabled = false;
+      }
+    });
+
+    nameForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      profileStatus.hidden = true;
+      const nextName = profileNameInput.value.trim();
+      if (!nextName) return;
+      saveNameBtn.disabled = true;
+      try {
+        const res = await fetch(`${apiUrl}/api/auth/update-user`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ name: nextName }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        acctName.textContent = nextName;
+        if (!acctAvatar.src) acctInitials.textContent = nextName[0].toUpperCase();
+        profileStatus.textContent = tr("saved");
+        profileStatus.hidden = false;
+      } catch {
+        profileStatus.textContent = tr("apiOffline");
+        profileStatus.hidden = false;
+      } finally {
+        saveNameBtn.disabled = false;
+      }
+    });
+
+    resendVerifyBtn.addEventListener("click", async () => {
+      resendVerifyBtn.disabled = true;
+      profileStatus.hidden = true;
+      try {
+        await fetch(`${apiUrl}/api/auth/send-verification-email`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            email: currentUserEmail,
+            callbackURL: `${location.origin}/account`,
+          }),
+        });
+        profileStatus.textContent = tr("verifySent");
+        profileStatus.hidden = false;
+      } finally {
+        resendVerifyBtn.disabled = false;
+      }
+    });
+
+    changePwForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      pwStatus.hidden = true;
+      pwError.hidden = true;
+      pwSubmit.disabled = true;
+      try {
+        const res = await fetch(`${apiUrl}/api/auth/change-password`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            currentPassword: pwCurrent.value,
+            newPassword: pwNew.value,
+            revokeOtherSessions: true,
+          }),
+        });
+        const data = (await res.json().catch(() => ({}))) as { message?: string };
+        if (!res.ok) {
+          pwError.textContent = data.message || tr("authFailed");
+          pwError.hidden = false;
+          return;
+        }
+        pwCurrent.value = "";
+        pwNew.value = "";
+        pwStatus.textContent = tr("passwordChanged");
+        pwStatus.hidden = false;
+        void loadSessions();
+      } catch {
+        pwError.textContent = tr("apiOffline");
+        pwError.hidden = false;
+      } finally {
+        pwSubmit.disabled = false;
+      }
+    });
+
+    revokeOthersBtn.addEventListener("click", async () => {
+      revokeOthersBtn.disabled = true;
+      try {
+        await fetch(`${apiUrl}/api/auth/revoke-other-sessions`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: "{}",
+        });
+        await loadSessions();
+      } finally {
+        revokeOthersBtn.disabled = false;
+      }
+    });
+
+    deleteForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      deleteError.hidden = true;
+      const val = deleteConfirmInput.value.trim().toUpperCase();
+      if (val !== "DELETE" && val !== "ELIMINAR") {
+        deleteError.textContent = tr("deleteConfirmLabel");
+        deleteError.hidden = false;
+        return;
+      }
+      deleteSubmit.disabled = true;
+      try {
+        const res = await fetch(`${apiUrl}/api/account`, {
+          method: "DELETE",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ confirm: val }),
+        });
+        const data = (await res.json().catch(() => ({}))) as { message?: string };
+        if (!res.ok) {
+          deleteError.textContent = data.message || tr("authFailed");
+          deleteError.hidden = false;
+          return;
+        }
+        deleteConfirmInput.value = "";
+        customReasonText = tr("accountDeleted");
+        await loadMe();
+      } catch {
+        deleteError.textContent = tr("apiOffline");
+        deleteError.hidden = false;
+      } finally {
+        deleteSubmit.disabled = false;
+      }
+    });
 
     authForm.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -528,6 +1400,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
           if (mode === "signup") resetSignupTurnstile();
           return;
         }
+        customReasonText = null;
         saveLastLoginMethod("email");
         resetSignupTurnstile();
         await loadMe();
@@ -626,11 +1499,11 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         });
       } finally {
         signoutBtn.disabled = false;
+        customReasonText = null;
         await loadMe();
       }
     });
 
-    // If arriving from the demo limit gate and user has never logged in before, default to Create account.
     if (reasonParam === "demo_limit" && !getLastLoginMethod()) {
       setMode("signup");
     }
@@ -658,13 +1531,6 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         max(1rem, env(safe-area-inset-left));
       background: var(--surface);
       border-bottom: 1px solid var(--rule);
-    }
-    .wordmark {
-      font-weight: 700;
-      font-size: 1.375rem;
-      line-height: 1;
-      letter-spacing: -0.04em;
-      text-decoration: none;
     }
     .bar-end {
       display: flex;
@@ -715,14 +1581,18 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
     .main {
       flex: 1;
       width: 100%;
-      max-width: 30rem;
+      max-width: 36rem;
       margin: 0 auto;
-      padding: 2rem 1rem 3rem;
+      padding: 2rem 1rem 3.5rem;
     }
     .panel {
       display: flex;
       flex-direction: column;
       gap: 1.5rem;
+    }
+    .panel:not(.wide) {
+      max-width: 30rem;
+      margin: 0 auto;
     }
     .panel[hidden] {
       display: none;
@@ -732,14 +1602,8 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       flex-direction: column;
       gap: 0.5rem;
     }
-    .head-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-    }
     h1 {
-      font-size: 1.75rem;
+      font-size: 1.625rem;
       line-height: 1.15;
       letter-spacing: -0.03em;
     }
@@ -751,6 +1615,95 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
     .small {
       font-size: 0.8125rem;
     }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      padding: 1.25rem;
+      border: 1px solid var(--rule);
+      background: var(--surface);
+    }
+    .card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .identity-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .identity-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.875rem;
+      min-width: 0;
+    }
+    .avatar,
+    .avatar-fallback {
+      width: 2.75rem;
+      height: 2.75rem;
+      flex: none;
+      border: 1px solid var(--rule-strong);
+      object-fit: cover;
+    }
+    .avatar[hidden],
+    .avatar-fallback[hidden] {
+      display: none;
+    }
+    .avatar-fallback {
+      display: inline-grid;
+      place-items: center;
+      background: var(--text);
+      color: var(--bg);
+      font-weight: 700;
+      font-size: 1.125rem;
+    }
+    .identity-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      min-width: 0;
+    }
+    .identity-name-row {
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+      flex-wrap: wrap;
+    }
+    .chip-row {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+    .meta-chip {
+      padding: 0.16rem 0.45rem;
+      border: 1px solid var(--rule-strong);
+      font-size: 0.6875rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .meta-chip.ok {
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .inline-form {
+      display: flex;
+      align-items: flex-end;
+      gap: 0.625rem;
+    }
+    .flex-1 {
+      flex: 1 1 auto;
+    }
+
     .seg {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -773,10 +1726,100 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       background: var(--text);
       color: var(--bg);
     }
+
+    .mini-seg {
+      display: inline-flex;
+      border: 1px solid var(--rule-strong);
+    }
+    .mini-seg button {
+      min-width: 3.1rem;
+      min-height: 2.375rem;
+      padding: 0 0.625rem;
+      border: 0;
+      border-left: 1px solid var(--rule-strong);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 0.75rem;
+      letter-spacing: 0.03em;
+    }
+    .mini-seg button:first-child {
+      border-left: 0;
+    }
+    .mini-seg button.active {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    .pref-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 0.875rem;
+    }
+    .pref-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .pref-label {
+      font-size: 0.8125rem;
+      color: var(--text-2);
+    }
+    .pref-toggles {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.625rem;
+    }
+    .toggle-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: 2.75rem;
+      padding: 0 0.75rem;
+      border: 1px solid var(--rule-strong);
+      background: var(--bg);
+      font-size: 0.8125rem;
+      text-align: left;
+    }
+    .toggle-btn.active {
+      border-color: var(--text);
+    }
+    .toggle-box {
+      width: 0.875rem;
+      height: 0.875rem;
+      flex: none;
+      border: 1px solid var(--rule-strong);
+    }
+    .toggle-btn.active .toggle-box {
+      border-color: var(--text);
+      background: var(--text);
+    }
+    .toggle-label {
+      flex: 1;
+    }
+    .toggle-state {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .toggle-btn.active .toggle-state {
+      color: var(--text);
+    }
+    .pref-foot {
+      display: flex;
+      align-items: center;
+      gap: 0.875rem;
+      flex-wrap: wrap;
+    }
+
     .form {
       display: flex;
       flex-direction: column;
       gap: 1rem;
+    }
+    .inner-form {
+      padding-top: 0.875rem;
     }
     .field {
       display: flex;
@@ -786,27 +1829,60 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
     .field[hidden] {
       display: none;
     }
+    .field-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
     .field-label {
       font-size: 0.75rem;
       letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--muted);
     }
-    .field input {
+    .field input,
+    .textarea {
       width: 100%;
-      min-height: 3rem;
-      padding: 0 0.875rem;
+      min-height: 2.875rem;
+      padding: 0.625rem 0.875rem;
       border: 1px solid var(--rule-strong);
       background: var(--bg);
       color: var(--text);
-      font-size: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.9375rem;
       outline: none;
     }
-    .field input:focus {
+    .textarea {
+      resize: vertical;
+      line-height: 1.5;
+    }
+    .field input:focus,
+    .textarea:focus {
       border-color: var(--text);
       outline: 1px solid var(--text);
       outline-offset: -2px;
     }
+
+    .link-btn {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-decoration: underline;
+      text-underline-offset: 0.25em;
+    }
+    .link-btn:hover {
+      color: var(--text);
+    }
+    .link-btn[hidden] {
+      display: none;
+    }
+    .small-link {
+      font-size: 0.75rem;
+    }
+
     .oauth-row {
       display: flex;
       flex-direction: column;
@@ -821,8 +1897,11 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       display: flex;
       gap: 0.625rem;
     }
+    .btn-row.wrap {
+      flex-wrap: wrap;
+    }
     .btn-row > .btn {
-      flex: 1 1 0;
+      flex: 1 1 auto;
     }
     .auth-method-btn {
       position: relative;
@@ -850,11 +1929,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
     .last-used-badge[hidden] {
       display: none;
     }
-    .actions {
-      display: flex;
-      flex-direction: column;
-      gap: 0.625rem;
-    }
+
     .btn {
       display: inline-flex;
       align-items: center;
@@ -871,12 +1946,17 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         color 0.15s var(--ease-out),
         transform 0.12s var(--ease-out);
     }
+    .btn.compact {
+      min-height: 2.75rem;
+      padding: 0 1rem;
+      font-size: 0.8125rem;
+    }
     .btn:hover:not(:disabled) {
       background: var(--text);
       color: var(--bg);
     }
     .btn:active:not(:disabled) {
-      transform: scale(0.96);
+      transform: scale(0.97);
     }
     .btn.primary {
       background: var(--primary);
@@ -892,6 +1972,15 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       border-color: var(--rule-strong);
       color: var(--muted);
     }
+    .btn.danger-btn {
+      border-color: var(--rec);
+      color: var(--rec);
+    }
+    .btn.danger-btn:hover:not(:disabled) {
+      background: var(--rec);
+      border-color: var(--rec);
+      color: var(--on-state);
+    }
     .btn[hidden] {
       display: none;
     }
@@ -899,10 +1988,11 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       opacity: 0.55;
       cursor: not-allowed;
     }
+
     .plan-chip {
-      padding: 0.3rem 0.55rem;
+      padding: 0.25rem 0.5rem;
       border: 1px solid var(--rule-strong);
-      font-size: 0.75rem;
+      font-size: 0.6875rem;
       letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--muted);
@@ -922,10 +2012,17 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
     .banner[hidden] {
       display: none;
     }
+    .status-note {
+      font-size: 0.8125rem;
+      color: var(--ok);
+    }
+    .status-note[hidden] {
+      display: none;
+    }
     .error {
       padding: 0.75rem 0.875rem;
-      border: 1px solid var(--text);
-      background: var(--surface);
+      border: 1px solid var(--rec);
+      background: var(--bg);
       font-size: 0.8125rem;
       line-height: 1.5;
       color: var(--text);
@@ -940,13 +2037,14 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
     .turnstile-slot[hidden] {
       display: none;
     }
+
     .usage-box {
       display: flex;
       flex-direction: column;
-      gap: 0.75rem;
-      padding: 1.125rem;
+      gap: 0.625rem;
+      padding: 1rem;
       border: 1px solid var(--rule);
-      background: var(--surface);
+      background: var(--bg);
     }
     .usage-head {
       display: flex;
@@ -959,14 +2057,73 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       font-weight: 700;
     }
     .bar-track {
-      height: 0.625rem;
+      height: 0.55rem;
       border: 1px solid var(--rule-strong);
-      background: var(--bg);
+      background: var(--surface);
     }
     .bar-fill {
       height: 100%;
       background: var(--text);
       transition: width 0.25s var(--ease-out);
+    }
+
+    .sessions-box {
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--rule);
+    }
+    .sessions-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sessions-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .session-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--rule);
+      background: var(--bg);
+      font-size: 0.8125rem;
+    }
+
+    .disclosure {
+      border-top: 1px solid var(--rule);
+      padding-top: 0.75rem;
+    }
+    .disclosure[hidden] {
+      display: none;
+    }
+    .disclosure summary {
+      cursor: pointer;
+      font-size: 0.8125rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+    .disclosure.danger summary {
+      color: var(--rec);
+    }
+
+    @media (max-width: 520px) {
+      .pref-toggles {
+        grid-template-columns: 1fr;
+      }
+      .inline-form {
+        flex-direction: column;
+        align-items: stretch;
+      }
     }
   </style>
 </Base>

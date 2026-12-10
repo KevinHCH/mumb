@@ -3,6 +3,7 @@ import { isAllowedOrigin } from "./auth";
 import { isAdminEmail } from "./lib/activity";
 import { bytesToBase64, estimateAudioDurationSec } from "./lib/audio";
 import { canonicalizeEmail, domainHasMx, isDisposableEmail } from "./lib/email-guard";
+import { normalizePreferencesPatch, parseVocabTerms, resolveEmailLang } from "./lib/preferences";
 import { currentUtcDay, currentUtcMonth, estimateProviderCostUsd, QUOTA_LIMITS } from "./lib/quota";
 import { hashIp, verifyTurnstileToken } from "./lib/turnstile";
 
@@ -143,5 +144,43 @@ describe("Mumb API anti-abuse email guards", () => {
     expect(isAdminEmail("kevin@mumb.sh", undefined)).toBe(false);
     expect(estimateProviderCostUsd("cf-deepgram-nova-3", 60)).toBeCloseTo(0.0052, 5);
     expect(estimateProviderCostUsd("cf-whisper-large-v3-turbo", 60)).toBeCloseTo(0.0005, 5);
+  });
+});
+
+describe("Mumb API user preferences & vocab helpers", () => {
+  test("parses, deduplicates, and caps custom vocabulary terms", () => {
+    expect(parseVocabTerms("Mumb, Drizzle\nmumb; Polar ,  Cloudflare  ")).toEqual([
+      "Mumb",
+      "Drizzle",
+      "Polar",
+      "Cloudflare",
+    ]);
+    expect(parseVocabTerms("")).toEqual([]);
+  });
+
+  test("normalizes valid preference patches and ignores invalid values", () => {
+    expect(
+      normalizePreferencesPatch({
+        uiLang: "es",
+        dictationLang: "invalid",
+        defaultOutput: "web",
+        aiCleanup: false,
+        autoEnter: true,
+        customVocab: "Mumb,  Polar\nMumb",
+      }),
+    ).toEqual({
+      uiLang: "es",
+      defaultOutput: "web",
+      aiCleanup: false,
+      autoEnter: true,
+      customVocab: "Mumb, Polar",
+    });
+  });
+
+  test("resolves transactional email language from preference or Accept-Language", () => {
+    expect(resolveEmailLang("es", "en-US,en;q=0.9")).toBe("es");
+    expect(resolveEmailLang("en", "es-ES,es;q=0.9")).toBe("en");
+    expect(resolveEmailLang("auto", "es-ES,es;q=0.9")).toBe("es");
+    expect(resolveEmailLang("auto", "en-US,en;q=0.9")).toBe("en");
   });
 });

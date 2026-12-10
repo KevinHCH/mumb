@@ -44,46 +44,74 @@ function fromAddress(env: ApiEnv) {
 
 export async function sendVerificationEmail(
   env: ApiEnv,
-  params: { to: string; name?: string | null; url: string },
+  params: { to: string; name?: string | null; url: string; lang?: "en" | "es" },
 ): Promise<{ sent: boolean; messageId?: string }> {
   if (!env.EMAIL) return { sent: false };
-  const greeting = params.name ? `Hi ${params.name}, ` : "";
+  const isEs = params.lang === "es";
+  const greeting = params.name ? (isEs ? `Hola ${params.name}, ` : `Hi ${params.name}, `) : "";
   const res = await env.EMAIL.send({
     from: fromAddress(env),
     to: params.to,
-    subject: "Verify your Mumb email",
-    text: `${greeting}verify your Mumb account by opening this link:\n\n${params.url}\n\nIf you did not create a Mumb account, you can ignore this email.`,
-    html: renderTemplate({
-      eyebrow: "MUMB · ACCOUNT",
-      heading: "Verify your email address.",
-      body: `${greeting}confirm your email to finish setting up your Mumb account.`,
-      ctaLabel: "Verify email",
-      ctaUrl: params.url,
-      footnote: "If you did not create a Mumb account, you can safely ignore this message.",
-    }),
+    subject: isEs ? "Verifica tu correo de Mumb" : "Verify your Mumb email",
+    text: isEs
+      ? `${greeting}verifica tu cuenta de Mumb abriendo este enlace:\n\n${params.url}\n\nSi no creaste una cuenta en Mumb, puedes ignorar este correo.`
+      : `${greeting}verify your Mumb account by opening this link:\n\n${params.url}\n\nIf you did not create a Mumb account, you can ignore this email.`,
+    html: renderTemplate(
+      isEs
+        ? {
+            eyebrow: "MUMB · CUENTA",
+            heading: "Verifica tu dirección de correo.",
+            body: `${greeting}confirma tu email para completar la configuración de tu cuenta de Mumb.`,
+            ctaLabel: "Verificar correo",
+            ctaUrl: params.url,
+            footnote: "Si no creaste una cuenta en Mumb, puedes ignorar este mensaje.",
+          }
+        : {
+            eyebrow: "MUMB · ACCOUNT",
+            heading: "Verify your email address.",
+            body: `${greeting}confirm your email to finish setting up your Mumb account.`,
+            ctaLabel: "Verify email",
+            ctaUrl: params.url,
+            footnote: "If you did not create a Mumb account, you can safely ignore this message.",
+          },
+    ),
   });
   return { sent: true, messageId: res.messageId };
 }
 
 export async function sendResetPasswordEmail(
   env: ApiEnv,
-  params: { to: string; name?: string | null; url: string },
+  params: { to: string; name?: string | null; url: string; lang?: "en" | "es" },
 ): Promise<{ sent: boolean; messageId?: string }> {
   if (!env.EMAIL) return { sent: false };
-  const greeting = params.name ? `Hi ${params.name}, ` : "";
+  const isEs = params.lang === "es";
+  const greeting = params.name ? (isEs ? `Hola ${params.name}, ` : `Hi ${params.name}, `) : "";
   const res = await env.EMAIL.send({
     from: fromAddress(env),
     to: params.to,
-    subject: "Reset your Mumb password",
-    text: `${greeting}reset your Mumb password using this link:\n\n${params.url}\n\nIf you did not request this, you can ignore this email.`,
-    html: renderTemplate({
-      eyebrow: "MUMB · SECURITY",
-      heading: "Reset your password.",
-      body: `${greeting}use the link below to choose a new password for your Mumb account.`,
-      ctaLabel: "Reset password",
-      ctaUrl: params.url,
-      footnote: "If you did not request a password reset, you can safely ignore this message.",
-    }),
+    subject: isEs ? "Restablece tu contraseña de Mumb" : "Reset your Mumb password",
+    text: isEs
+      ? `${greeting}restablece tu contraseña de Mumb usando este enlace:\n\n${params.url}\n\nSi no lo solicitaste, puedes ignorar este correo.`
+      : `${greeting}reset your Mumb password using this link:\n\n${params.url}\n\nIf you did not request this, you can ignore this email.`,
+    html: renderTemplate(
+      isEs
+        ? {
+            eyebrow: "MUMB · SEGURIDAD",
+            heading: "Restablece tu contraseña.",
+            body: `${greeting}usa el enlace de abajo para elegir una nueva contraseña para tu cuenta de Mumb.`,
+            ctaLabel: "Cambiar contraseña",
+            ctaUrl: params.url,
+            footnote: "Si no solicitaste cambiar tu contraseña, puedes ignorar este mensaje.",
+          }
+        : {
+            eyebrow: "MUMB · SECURITY",
+            heading: "Reset your password.",
+            body: `${greeting}use the link below to choose a new password for your Mumb account.`,
+            ctaLabel: "Reset password",
+            ctaUrl: params.url,
+            footnote: "If you did not request a password reset, you can safely ignore this message.",
+          },
+    ),
   });
   return { sent: true, messageId: res.messageId };
 }

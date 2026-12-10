@@ -7,6 +7,7 @@ import type { ApiEnv } from "./env";
 import { recordUserActivity } from "./lib/activity";
 import { syncPolarSubscription } from "./lib/billing";
 import { sendResetPasswordEmail, sendVerificationEmail } from "./lib/email";
+import { getUserPreferences, resolveEmailLang } from "./lib/preferences";
 
 export function isAllowedOrigin(origin: string | null, appOrigin = "https://mumb.sh"): boolean {
   if (!origin) return false;
@@ -104,15 +105,19 @@ export function createAuth(env: ApiEnv) {
     emailAndPassword: {
       enabled: true,
       autoSignIn: true,
-      sendResetPassword: async ({ user, url }) => {
-        await sendResetPasswordEmail(env, { to: user.email, name: user.name, url });
+      sendResetPassword: async ({ user, url }, request) => {
+        const prefs = await getUserPreferences(db, user.id).catch(() => null);
+        const lang = resolveEmailLang(prefs?.uiLang, request?.headers.get("accept-language"));
+        await sendResetPasswordEmail(env, { to: user.email, name: user.name, url, lang });
       },
     },
     emailVerification: {
       sendOnSignUp: true,
       autoSignInAfterVerification: true,
-      sendVerificationEmail: async ({ user, url }) => {
-        await sendVerificationEmail(env, { to: user.email, name: user.name, url });
+      sendVerificationEmail: async ({ user, url }, request) => {
+        const prefs = await getUserPreferences(db, user.id).catch(() => null);
+        const lang = resolveEmailLang(prefs?.uiLang, request?.headers.get("accept-language"));
+        await sendVerificationEmail(env, { to: user.email, name: user.name, url, lang });
       },
     },
     socialProviders,

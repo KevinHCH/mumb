@@ -103,7 +103,7 @@ function loadPrefs() {
   renderPrefs();
 }
 
-function savePrefs() {
+function savePrefs(syncCloud = true) {
   localStorage.setItem(
     PREFS_KEY,
     JSON.stringify({
@@ -113,6 +113,19 @@ function savePrefs() {
       autoEnter: autoEnterEnabled,
     }),
   );
+  if (syncCloud && cloudState.authenticated) {
+    fetch(`${API_BASE_URL}/api/preferences`, {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        dictationLang: selectedLang,
+        defaultOutput: selectedOutput,
+        aiCleanup: cleanupEnabled,
+        autoEnter: autoEnterEnabled,
+      }),
+    }).catch(() => {});
+  }
 }
 
 function renderToggle(btn: HTMLButtonElement, enabled: boolean, labelKey: MsgKey) {
@@ -376,6 +389,13 @@ async function fetchCloudSession() {
       authenticated?: boolean;
       authProvider?: "email" | "google" | "github";
       plan?: "anon" | "free" | "pro" | "comp";
+      preferences?: {
+        uiLang?: "auto" | "en" | "es";
+        dictationLang?: "auto" | "en" | "es";
+        defaultOutput?: "cursor" | "web";
+        aiCleanup?: boolean;
+        autoEnter?: boolean;
+      } | null;
       quota?: CloudQuota;
       features?: { turnstile?: boolean };
     };
@@ -392,6 +412,23 @@ async function fetchCloudSession() {
       quota: data.quota ?? null,
       turnstileRequired: Boolean(data.features?.turnstile && TURNSTILE_SITE_KEY),
     };
+    if (data.authenticated && data.preferences) {
+      const p = data.preferences;
+      if (p.dictationLang === "auto" || p.dictationLang === "es" || p.dictationLang === "en") {
+        selectedLang = p.dictationLang;
+      }
+      if (p.defaultOutput === "cursor" || p.defaultOutput === "web") {
+        selectedOutput = p.defaultOutput;
+      }
+      if (typeof p.aiCleanup === "boolean") cleanupEnabled = p.aiCleanup;
+      if (typeof p.autoEnter === "boolean") autoEnterEnabled = p.autoEnter;
+      if (p.uiLang === "en" || p.uiLang === "es") {
+        setUiLang(p.uiLang);
+        applyStaticText();
+      }
+      savePrefs(false);
+      renderPrefs();
+    }
     renderAccountLink();
     renderTranscriptUi();
     renderQuotaGate();
@@ -540,8 +577,17 @@ function renderAll() {
 
 document.querySelectorAll<HTMLButtonElement>("[data-ui-lang]").forEach((btn) => {
   btn.addEventListener("click", () => {
-    setUiLang(btn.dataset.uiLang as UiLang);
+    const nextLang = btn.dataset.uiLang as UiLang;
+    setUiLang(nextLang);
     renderAll();
+    if (cloudState.authenticated) {
+      fetch(`${API_BASE_URL}/api/preferences`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ uiLang: nextLang }),
+      }).catch(() => {});
+    }
   });
 });
 

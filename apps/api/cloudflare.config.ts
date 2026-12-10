@@ -14,6 +14,7 @@ export default defineConfig({
     env: {
       DB: bindings.d1({ id: "93f3474b-bfac-4869-ae86-67d8da07952e", name: "mumb-db" }),
       AI: bindings.ai(),
+      EMAIL: bindings.sendEmail(),
       TRANSCRIBE_LIMITER: bindings.rateLimit({
         namespace: "1002",
         simple: { limit: 12, period: 60 },
@@ -24,6 +25,7 @@ export default defineConfig({
       }),
       APP_ORIGIN: bindings.text("https://mumb.sh"),
       BETTER_AUTH_URL: bindings.text("https://api.mumb.sh"),
+      EMAIL_FROM: bindings.text("auth@mumb.sh"),
       POLAR_SERVER: bindings.text("sandbox"),
       // Required runtime secrets:
       BETTER_AUTH_SECRET: bindings.secret(),

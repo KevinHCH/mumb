@@ -13,6 +13,7 @@ import {
 } from "../db";
 import type { ApiEnv } from "../env";
 import { isAdminEmail } from "../lib/activity";
+import { sendAdminTestEmail } from "../lib/email";
 import { currentUtcDay, currentUtcMonth, estimateProviderCostUsd } from "../lib/quota";
 
 const admin = new Hono<{ Bindings: ApiEnv }>();
@@ -208,6 +209,20 @@ admin.post("/users/:userId/reset-usage", async (c) => {
     .where(and(eq(usageLedger.userId, userId), eq(usageLedger.month, month)));
 
   return c.json({ ok: true, userId, month });
+});
+
+admin.post("/test-email", async (c) => {
+  const auth = createAuth(c.env);
+  const session = await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
+  if (!session?.user?.email) {
+    return c.json({ error: "Not found" }, 404);
+  }
+  try {
+    const res = await sendAdminTestEmail(c.env, session.user.email);
+    return c.json({ ok: res.sent, to: session.user.email, messageId: res.messageId });
+  } catch (err) {
+    return c.json({ ok: false, error: (err as Error).message }, 502);
+  }
 });
 
 export { admin as adminRoutes };

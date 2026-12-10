@@ -1,6 +1,8 @@
 export interface ApiEnv {
   DB: D1Database;
   AI: Ai;
+  EMAIL?: SendEmail;
+  EMAIL_FROM?: string;
   TRANSCRIBE_LIMITER?: RateLimit;
   AUTH_LIMITER?: RateLimit;
   APP_ORIGIN?: string;

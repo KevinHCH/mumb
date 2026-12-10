@@ -6,6 +6,7 @@ import { createDb, schema } from "./db";
 import type { ApiEnv } from "./env";
 import { recordUserActivity } from "./lib/activity";
 import { syncPolarSubscription } from "./lib/billing";
+import { sendResetPasswordEmail, sendVerificationEmail } from "./lib/email";
 
 export function isAllowedOrigin(origin: string | null, appOrigin = "https://mumb.sh"): boolean {
   if (!origin) return false;
@@ -103,6 +104,16 @@ export function createAuth(env: ApiEnv) {
     emailAndPassword: {
       enabled: true,
       autoSignIn: true,
+      sendResetPassword: async ({ user, url }) => {
+        await sendResetPasswordEmail(env, { to: user.email, name: user.name, url });
+      },
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: true,
+      sendVerificationEmail: async ({ user, url }) => {
+        await sendVerificationEmail(env, { to: user.email, name: user.name, url });
+      },
     },
     socialProviders,
     // Persistent 30-day rolling sessions: auto-revalidates and slides expiration on return visits

@@ -15,6 +15,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
       <div class="bar-end">
         <a href="/app" class="nav-chip">App</a>
         <a href="/account" class="nav-chip">Account</a>
+        <button id="test-email-btn" class="nav-chip" type="button">Test email</button>
         <button id="reload-btn" class="nav-chip" type="button">Reload</button>
         <ThemeToggle label="Switch between light and dark" />
       </div>
@@ -121,6 +122,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
     const deniedView = document.getElementById("denied-view")!;
     const dashView = document.getElementById("dash-view")!;
     const reloadBtn = document.getElementById("reload-btn") as HTMLButtonElement;
+    const testEmailBtn = document.getElementById("test-email-btn") as HTMLButtonElement;
     const searchInput = document.getElementById("user-search") as HTMLInputElement;
     const usersTbody = document.getElementById("users-tbody")!;
     const activityTbody = document.getElementById("activity-tbody")!;
@@ -329,6 +331,25 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
     }
 
     reloadBtn.addEventListener("click", () => void loadOverview());
+    testEmailBtn.addEventListener("click", async () => {
+      testEmailBtn.disabled = true;
+      const orig = testEmailBtn.textContent;
+      testEmailBtn.textContent = "Sending...";
+      try {
+        const res = await fetch(`${apiUrl}/api/admin/test-email`, {
+          method: "POST",
+          credentials: "include",
+        });
+        testEmailBtn.textContent = res.ok ? "Sent" : "Error";
+      } catch {
+        testEmailBtn.textContent = "Error";
+      } finally {
+        window.setTimeout(() => {
+          testEmailBtn.textContent = orig;
+          testEmailBtn.disabled = false;
+        }, 2000);
+      }
+    });
     void loadOverview();
   </script>
 

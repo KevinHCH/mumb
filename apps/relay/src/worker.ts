@@ -166,14 +166,7 @@ export default {
     }
 
     if (url.pathname === "/health") {
-      return Response.json(
-        {
-          ok: true,
-          service: "mumb-relay",
-          mode: "zero-knowledge-e2ee",
-        },
-        { headers: CORS_HEADERS },
-      );
+      return Response.json({ ok: true }, { headers: CORS_HEADERS });
     }
 
     if (url.pathname === "/ws") {
@@ -185,9 +178,6 @@ export default {
       return stub.fetch(request);
     }
 
-    return new Response("Mumb E2EE Blind Relay (Cloudflare Workers + Durable Objects)\n", {
-      status: 200,
-      headers: CORS_HEADERS,
-    });
+    return Response.json({ ok: true }, { headers: CORS_HEADERS });
   },
 };

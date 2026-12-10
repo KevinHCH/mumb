@@ -33,17 +33,7 @@ app.use(
   }),
 );
 
-app.get("/health", (c) => {
-  const env = c.env;
-  return c.json({
-    ok: true,
-    service: "mumb-api",
-    ai: Boolean(env.AI),
-    db: Boolean(env.DB),
-    turnstile: Boolean(env.TURNSTILE_SECRET_KEY),
-    polar: Boolean(env.POLAR_ACCESS_TOKEN),
-  });
-});
+app.get("/health", (c) => c.json({ ok: true }));
 
 app.get("/api/me", async (c) => {
   const env = c.env;
@@ -220,6 +210,6 @@ app.on(["GET", "POST"], "/api/auth/*", async (c) => {
 
 app.post("/api/transcribe", handleTranscribe);
 
-app.get("/", (c) => c.text("Mumb API (Cloudflare Workers + D1 + Better Auth + Polar + Workers AI)\n"));
+app.get("/", (c) => c.json({ ok: true }));
 
 export default app;

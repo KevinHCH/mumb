@@ -117,6 +117,20 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         </div>
 
         <div id="turnstile-slot" class="turnstile-slot" hidden></div>
+
+        <div id="quota-gate" class="quota-gate" role="alert" hidden>
+          <div class="quota-gate-head">
+            <span id="quota-gate-badge" class="quota-gate-badge">Limit reached</span>
+            <strong id="quota-gate-title" class="quota-gate-title">Daily demo limit reached</strong>
+          </div>
+          <p id="quota-gate-body" class="quota-gate-body">
+            Sign in or create a free account to continue dictating in the cloud, or pair your computer for unlimited local Whisper.
+          </p>
+          <div class="quota-gate-actions">
+            <a id="quota-gate-cta" href="/account?reason=demo_limit" class="quota-gate-btn primary">Sign in / Create account</a>
+            <a id="quota-gate-local" href="/#start" class="quota-gate-btn">Pair locally (free)</a>
+          </div>
+        </div>
       </section>
 
       <section class="line">
@@ -650,6 +664,94 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
     }
     .turnstile-slot[hidden] {
       display: none;
+    }
+    .quota-gate {
+      width: 100%;
+      max-width: 26rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding: 1rem 1.125rem;
+      border: 1px solid var(--text);
+      background: var(--surface);
+      text-align: left;
+      transition: transform 0.15s var(--ease-out);
+    }
+    .quota-gate[hidden] {
+      display: none;
+    }
+    .quota-gate.pulse {
+      animation: gate-pulse 0.35s var(--ease-out);
+    }
+    @keyframes gate-pulse {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+    .quota-gate-head {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.4rem;
+    }
+    .quota-gate-badge {
+      padding: 0.18rem 0.45rem;
+      background: var(--rec);
+      color: var(--on-state);
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1.2;
+    }
+    .quota-gate-title {
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .quota-gate-body {
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      color: var(--text-2);
+    }
+    .quota-gate-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding-top: 0.25rem;
+    }
+    .quota-gate-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 2.75rem;
+      padding: 0 0.875rem;
+      border: 1px solid var(--rule-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.8125rem;
+      text-decoration: none;
+      transition:
+        background-color 0.15s var(--ease-out),
+        color 0.15s var(--ease-out),
+        border-color 0.15s var(--ease-out);
+    }
+    .quota-gate-btn:hover {
+      background: var(--text);
+      border-color: var(--text);
+      color: var(--bg);
+    }
+    .quota-gate-btn.primary {
+      flex: 1 1 auto;
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+      font-weight: 700;
+    }
+    .quota-gate-btn.primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+      color: var(--on-primary);
     }
     .stop-btn,
     .cancel-btn {

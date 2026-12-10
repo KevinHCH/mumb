@@ -38,6 +38,8 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
           </p>
         </div>
 
+        <p id="reason-banner" class="banner" hidden></p>
+
         <div class="seg" role="tablist" aria-label="Authentication mode">
           <button id="tab-signin" type="button" class="active" aria-selected="true" data-acct-i18n="signIn">
             Sign in
@@ -72,14 +74,23 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
 
           <p id="auth-error" class="error" role="alert" hidden></p>
 
-          <button id="auth-submit" class="btn primary" type="submit" data-acct-i18n="signIn">Sign in</button>
+          <button id="auth-submit" class="btn primary auth-method-btn" type="submit">
+            <span id="auth-submit-label" data-acct-i18n="signIn">Sign in</span>
+            <span class="last-used-badge" data-last-used-for="email" hidden>Last used</span>
+          </button>
         </form>
 
         <div id="oauth-row" class="oauth-row" hidden>
           <span class="field-label" data-acct-i18n="orContinue">Or continue with</span>
           <div class="btn-row">
-            <button id="oauth-github" class="btn" type="button" hidden>GitHub</button>
-            <button id="oauth-google" class="btn" type="button" hidden>Google</button>
+            <button id="oauth-github" class="btn auth-method-btn" type="button" hidden>
+              <span>GitHub</span>
+              <span class="last-used-badge" data-last-used-for="github" hidden>Last used</span>
+            </button>
+            <button id="oauth-google" class="btn auth-method-btn" type="button" hidden>
+              <span>Google</span>
+              <span class="last-used-badge" data-last-used-for="google" hidden>Last used</span>
+            </button>
           </div>
         </div>
       </section>
@@ -158,6 +169,11 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         turnstileRequired: "Please complete the human verification challenge first.",
         apiOffline: "Could not reach api.mumb.sh right now.",
         billingFailed: "Could not open Polar checkout or billing portal.",
+        lastUsed: "Last used",
+        reasonDemoLimit:
+          "You've used today's 5 free demo dictations. Sign in or create a free account for 5 min/month in the cloud, or pair locally for unlimited Whisper.",
+        reasonQuotaExceeded:
+          "Your monthly free cloud quota is used up. Upgrade to Pro ($7/mo) for 10 hours/month, or pair locally for unlimited Whisper.",
       },
       es: {
         openApp: "Dictar",
@@ -186,6 +202,11 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         turnstileRequired: "Completa primero la verificación humana.",
         apiOffline: "No se pudo conectar con api.mumb.sh ahora mismo.",
         billingFailed: "No se pudo abrir la pasarela de Polar.",
+        lastUsed: "Último usado",
+        reasonDemoLimit:
+          "Has completado los 5 dictados demo de hoy. Inicia sesión o crea una cuenta gratis para tener 5 min/mes en la nube, o empareja tu ordenador para uso ilimitado.",
+        reasonQuotaExceeded:
+          "Has agotado tu cuota mensual gratuita en la nube. Pasa a Pro (7 $/mes) para 10 horas/mes o empareja tu ordenador en local.",
       },
     } as const;
 
@@ -292,10 +313,53 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
     const inputPassword = document.getElementById("input-password") as HTMLInputElement;
     const authForm = document.getElementById("auth-form") as HTMLFormElement;
     const authSubmit = document.getElementById("auth-submit") as HTMLButtonElement;
+    const authSubmitLabel = document.getElementById("auth-submit-label")!;
     const authError = document.getElementById("auth-error")!;
+    const reasonBanner = document.getElementById("reason-banner")!;
     const oauthRow = document.getElementById("oauth-row")!;
     const oauthGithub = document.getElementById("oauth-github") as HTMLButtonElement;
     const oauthGoogle = document.getElementById("oauth-google") as HTMLButtonElement;
+
+    const LAST_LOGIN_KEY = "mumb_last_login_method";
+    type LoginMethod = "email" | "google" | "github";
+
+    function getLastLoginMethod(): LoginMethod | null {
+      try {
+        const v = localStorage.getItem(LAST_LOGIN_KEY);
+        if (v === "email" || v === "google" || v === "github") return v;
+      } catch {}
+      return null;
+    }
+
+    function saveLastLoginMethod(method: LoginMethod) {
+      try {
+        localStorage.setItem(LAST_LOGIN_KEY, method);
+      } catch {}
+    }
+
+    function renderLastUsedBadges() {
+      const last = getLastLoginMethod();
+      document.querySelectorAll<HTMLElement>("[data-last-used-for]").forEach((badge) => {
+        const target = badge.dataset.lastUsedFor as LoginMethod;
+        const show = last === target && (target !== "email" || mode === "signin");
+        badge.textContent = tr("lastUsed");
+        badge.hidden = !show;
+        badge.closest("button")?.classList.toggle("is-last-used", show);
+      });
+    }
+
+    const reasonParam = new URLSearchParams(location.search).get("reason");
+    function renderReasonBanner() {
+      if (reasonParam === "demo_limit") {
+        reasonBanner.textContent = tr("reasonDemoLimit");
+        reasonBanner.hidden = false;
+      } else if (reasonParam === "quota_exceeded") {
+        reasonBanner.textContent = tr("reasonQuotaExceeded");
+        reasonBanner.hidden = false;
+      } else {
+        reasonBanner.hidden = true;
+      }
+    }
 
     const adminLink = document.getElementById("admin-link") as HTMLAnchorElement;
     const acctName = document.getElementById("acct-name")!;
@@ -319,7 +383,9 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       document.querySelectorAll<HTMLButtonElement>("[data-ui-lang]").forEach((btn) => {
         btn.setAttribute("aria-pressed", String(btn.dataset.uiLang === lang));
       });
-      authSubmit.textContent = mode === "signin" ? tr("signIn") : tr("createAccount");
+      authSubmitLabel.textContent = mode === "signin" ? tr("signIn") : tr("createAccount");
+      renderLastUsedBadges();
+      renderReasonBanner();
     }
 
     document.querySelectorAll<HTMLButtonElement>("[data-ui-lang]").forEach((btn) => {
@@ -341,9 +407,10 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       nameField.hidden = next === "signin";
       inputName.required = next === "signup";
       inputPassword.autocomplete = next === "signin" ? "current-password" : "new-password";
-      authSubmit.textContent = next === "signin" ? tr("signIn") : tr("createAccount");
+      authSubmitLabel.textContent = next === "signin" ? tr("signIn") : tr("createAccount");
       authError.hidden = true;
       syncSignupTurnstile();
+      renderLastUsedBadges();
     }
 
     tabSignin.addEventListener("click", () => setMode("signin"));
@@ -362,6 +429,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
     interface MeResponse {
       authenticated: boolean;
       isAdmin?: boolean;
+      authProvider?: "email" | "google" | "github";
       user: { id: string; name: string; email: string } | null;
       plan: "anon" | "free" | "pro" | "comp";
       quota: { used: number; limit: number; remaining: number; unlimited?: boolean };
@@ -387,7 +455,13 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
           oauthRow.hidden = !hasSocial;
           oauthGithub.hidden = !data.features.github;
           oauthGoogle.hidden = !data.features.google;
+          renderLastUsedBadges();
+          renderReasonBanner();
           return;
+        }
+
+        if (data.authProvider) {
+          saveLastLoginMethod(data.authProvider);
         }
 
         accountView.hidden = false;
@@ -454,6 +528,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
           if (mode === "signup") resetSignupTurnstile();
           return;
         }
+        saveLastLoginMethod("email");
         resetSignupTurnstile();
         await loadMe();
       } catch {
@@ -555,6 +630,10 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       }
     });
 
+    // If arriving from the demo limit gate and user has never logged in before, default to Create account.
+    if (reasonParam === "demo_limit" && !getLastLoginMethod()) {
+      setMode("signup");
+    }
     applyLang();
     void loadMe();
   </script>
@@ -739,9 +818,37 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       display: none;
     }
     .btn-row {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      display: flex;
       gap: 0.625rem;
+    }
+    .btn-row > .btn {
+      flex: 1 1 0;
+    }
+    .auth-method-btn {
+      position: relative;
+      gap: 0.5rem;
+    }
+    .auth-method-btn.is-last-used:not(.primary) {
+      border-width: 1.5px;
+      border-color: var(--text);
+    }
+    .last-used-badge {
+      position: absolute;
+      top: -0.6rem;
+      right: 0.5rem;
+      padding: 0.14rem 0.42rem;
+      background: var(--text);
+      color: var(--bg);
+      border: 1px solid var(--bg);
+      font-size: 0.625rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1.2;
+      pointer-events: none;
+    }
+    .last-used-badge[hidden] {
+      display: none;
     }
     .actions {
       display: flex;

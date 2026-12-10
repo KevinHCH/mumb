@@ -51,6 +51,12 @@ const cleanupBtn = $<HTMLButtonElement>("cleanup-btn");
 const autoEnterBtn = $<HTMLButtonElement>("auto-enter-btn");
 const accountLinkEl = document.getElementById("account-link") as HTMLAnchorElement | null;
 const turnstileSlot = document.getElementById("turnstile-slot") as HTMLDivElement | null;
+const quotaGateEl = document.getElementById("quota-gate") as HTMLDivElement | null;
+const quotaGateBadgeEl = document.getElementById("quota-gate-badge") as HTMLElement | null;
+const quotaGateTitleEl = document.getElementById("quota-gate-title") as HTMLElement | null;
+const quotaGateBodyEl = document.getElementById("quota-gate-body") as HTMLElement | null;
+const quotaGateCtaEl = document.getElementById("quota-gate-cta") as HTMLAnchorElement | null;
+const quotaGateLocalEl = document.getElementById("quota-gate-local") as HTMLAnchorElement | null;
 const pttArea = document.getElementById("ptt-area") as HTMLElement | null;
 const pttStage = document.getElementById("ptt-stage") as HTMLElement | null;
 const pttBtn = $<HTMLButtonElement>("ptt-btn");
@@ -255,10 +261,54 @@ function renderAccountLink() {
   }
 }
 
+function getBlockedCloudReason(): "demo_limit" | "quota_exceeded" | null {
+  if (isPairedConnected()) return null;
+  if (cloudState.quota?.unlimited || cloudState.plan === "comp") return null;
+  if (!cloudState.authenticated && cloudState.quota && cloudState.quota.unit === "requests" && cloudState.quota.remaining <= 0) {
+    return "demo_limit";
+  }
+  if (cloudState.authenticated && cloudState.quota && cloudState.quota.unit === "seconds" && cloudState.quota.remaining <= 0) {
+    return "quota_exceeded";
+  }
+  return null;
+}
+
+function renderQuotaGate() {
+  if (!quotaGateEl) return;
+  const reason = getBlockedCloudReason();
+  if (!reason) {
+    quotaGateEl.hidden = true;
+    return;
+  }
+  quotaGateEl.hidden = false;
+  if (reason === "demo_limit") {
+    if (quotaGateBadgeEl) quotaGateBadgeEl.textContent = t("quotaGateDemoBadge");
+    if (quotaGateTitleEl) quotaGateTitleEl.textContent = t("quotaGateDemoTitle");
+    if (quotaGateBodyEl) quotaGateBodyEl.textContent = t("quotaGateDemoBody");
+    if (quotaGateCtaEl) {
+      quotaGateCtaEl.textContent = t("quotaGateDemoCta");
+      quotaGateCtaEl.href = "/account?reason=demo_limit";
+    }
+  } else {
+    if (quotaGateBadgeEl) quotaGateBadgeEl.textContent = t("quotaGateFreeBadge");
+    if (quotaGateTitleEl) quotaGateTitleEl.textContent = t("quotaGateFreeTitle");
+    if (quotaGateBodyEl) quotaGateBodyEl.textContent = t("quotaGateFreeBody");
+    if (quotaGateCtaEl) {
+      quotaGateCtaEl.textContent = t("quotaGateFreeCta");
+      quotaGateCtaEl.href = "/account?reason=quota_exceeded";
+    }
+  }
+  if (quotaGateLocalEl) quotaGateLocalEl.textContent = t("quotaGateLocalCta");
+}
+
 function updateTurnstileVisibility() {
   if (!turnstileSlot) return;
   const shouldShow = Boolean(
-    TURNSTILE_SITE_KEY && !isPairedConnected() && !cloudState.authenticated && cloudState.turnstileRequired,
+    TURNSTILE_SITE_KEY &&
+      !isPairedConnected() &&
+      !cloudState.authenticated &&
+      cloudState.turnstileRequired &&
+      !getBlockedCloudReason(),
   );
   turnstileSlot.hidden = !shouldShow;
   if (!shouldShow) return;
@@ -324,10 +374,18 @@ async function fetchCloudSession() {
     if (!res.ok) return;
     const data = (await res.json()) as {
       authenticated?: boolean;
+      authProvider?: "email" | "google" | "github";
       plan?: "anon" | "free" | "pro" | "comp";
       quota?: CloudQuota;
       features?: { turnstile?: boolean };
     };
+    if (data.authenticated && data.authProvider) {
+      try {
+        localStorage.setItem("mumb_last_login_method", data.authProvider);
+      } catch {
+        // ignore
+      }
+    }
     cloudState = {
       authenticated: Boolean(data.authenticated),
       plan: data.plan ?? "anon",
@@ -336,6 +394,7 @@ async function fetchCloudSession() {
     };
     renderAccountLink();
     renderTranscriptUi();
+    renderQuotaGate();
     updateTurnstileVisibility();
   } catch {
     // API offline or local daemon-only usage
@@ -388,6 +447,7 @@ function renderTranscriptUi() {
     transcriptClearBtn.hidden = !hasText;
     transcriptClearBtn.textContent = t("clear");
   }
+  renderQuotaGate();
 }
 
 function appendOrSetTranscript(text: string, raw?: string, forceAppend = false) {
@@ -815,6 +875,20 @@ async function startRecording(mode: "hold" | "locked") {
     return;
   }
 
+  const blockedReason = getBlockedCloudReason();
+  if (blockedReason) {
+    lastInlineError = blockedReason === "demo_limit" ? t("cloudDemoLimit") : t("cloudQuotaExceeded");
+    renderQuotaGate();
+    renderPttUi();
+    if (quotaGateEl) {
+      quotaGateEl.classList.remove("pulse");
+      void quotaGateEl.offsetWidth;
+      quotaGateEl.classList.add("pulse");
+      quotaGateEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    return;
+  }
+
   const seq = ++sessionSeq;
   lastInlineError = null;
   recordingUsingDaemon = isPairedConnected();
@@ -930,13 +1004,23 @@ async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number)
       return;
     }
     if (data.code === "demo_limit_reached") {
+      if (!data.quota) {
+        cloudState.quota = { used: 5, limit: 5, remaining: 0, unit: "requests" };
+      }
       lastInlineError = t("cloudDemoLimit");
       log(lastInlineError);
+      renderQuotaGate();
+      updateTurnstileVisibility();
       return;
     }
     if (data.code === "quota_exceeded" || res.status === 402) {
+      if (!data.quota && cloudState.quota) {
+        cloudState.quota = { ...cloudState.quota, remaining: 0 };
+      }
       lastInlineError = t("cloudQuotaExceeded");
       log(lastInlineError);
+      renderQuotaGate();
+      updateTurnstileVisibility();
       return;
     }
     if (res.status === 429) {

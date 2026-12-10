@@ -1,7 +1,8 @@
+import { desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { createAuth, isAllowedOrigin } from "./auth";
-import { createDb } from "./db";
+import { createDb, schema } from "./db";
 import type { ApiEnv } from "./env";
 import { isAdminEmail, recordUserActivity } from "./lib/activity";
 import {
@@ -53,13 +54,24 @@ app.get("/api/me", async (c) => {
   if (session?.user) {
     const isAdmin = isAdminEmail(session.user.email, env.ADMIN_EMAILS);
     const source = c.req.query("source") || "app";
-    const [quota] = await Promise.all([
+    const [quota, accounts] = await Promise.all([
       getUserMonthlyQuota(db, session.user.id, { isAdmin }),
+      db
+        .select({ providerId: schema.account.providerId })
+        .from(schema.account)
+        .where(eq(schema.account.userId, session.user.id))
+        .orderBy(desc(schema.account.updatedAt))
+        .limit(1)
+        .catch(() => []),
       recordUserActivity(db, { userId: session.user.id, event: "visit", source }).catch(() => {}),
     ]);
+    const rawProvider = accounts[0]?.providerId ?? "credential";
+    const authProvider =
+      rawProvider === "google" || rawProvider === "github" ? rawProvider : "email";
     return c.json({
       authenticated: true,
       isAdmin,
+      authProvider,
       user: {
         id: session.user.id,
         name: session.user.name,

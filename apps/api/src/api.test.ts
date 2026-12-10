@@ -1,0 +1,97 @@
+import { describe, expect, test } from "bun:test";
+import { bytesToBase64, estimateAudioDurationSec } from "./lib/audio";
+import { currentUtcDay, currentUtcMonth, QUOTA_LIMITS } from "./lib/quota";
+import { hashIp, verifyTurnstileToken } from "./lib/turnstile";
+
+function makeWav(seconds: number, sampleRate = 16000): ArrayBuffer {
+  const numSamples = Math.round(seconds * sampleRate);
+  const dataBytes = numSamples * 2;
+  const buf = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(buf);
+  const writeStr = (off: number, str: string) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+  };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + dataBytes, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, dataBytes, true);
+  return buf;
+}
+
+describe("Mumb API audio helpers", () => {
+  test("estimates WAV duration accurately from RIFF byteRate", () => {
+    expect(estimateAudioDurationSec(makeWav(3.2, 16000))).toBe(4);
+    expect(estimateAudioDurationSec(makeWav(10, 16000))).toBe(10);
+    expect(estimateAudioDurationSec(new ArrayBuffer(12))).toBe(1);
+  });
+
+  test("encodes bytes to base64 without stack overflow on large buffers", () => {
+    const big = new Uint8Array(128_000);
+    big.fill(0x41);
+    const b64 = bytesToBase64(big);
+    expect(b64.length).toBeGreaterThan(170_000);
+    expect(atob(b64.slice(0, 4))).toBe("AAA");
+  });
+});
+
+describe("Mumb API Turnstile & privacy helpers", () => {
+  test("rejects missing Turnstile token without hitting network", async () => {
+    let called = false;
+    const res = await verifyTurnstileToken({
+      secretKey: "test-secret",
+      token: "",
+      fetchImpl: (async () => {
+        called = true;
+        return new Response("{}");
+      }) as unknown as typeof fetch,
+    });
+    expect(called).toBe(false);
+    expect(res.ok).toBe(false);
+    expect(res.errorCodes).toContain("missing-input-response");
+  });
+
+  test("validates Turnstile token via siteverify", async () => {
+    const res = await verifyTurnstileToken({
+      secretKey: "test-secret",
+      token: "valid-token",
+      remoteIp: "203.0.113.10",
+      fetchImpl: (async (url, init) => {
+        expect(String(url)).toContain("challenges.cloudflare.com/turnstile/v0/siteverify");
+        expect(String(init?.body)).toContain("response=valid-token");
+        expect(String(init?.body)).toContain("remoteip=203.0.113.10");
+        return Response.json({ success: true });
+      }) as unknown as typeof fetch,
+    });
+    expect(res.ok).toBe(true);
+  });
+
+  test("hashes IP deterministically with salt and never exposes raw IP", async () => {
+    const h1 = await hashIp("203.0.113.10", "salt-a");
+    const h2 = await hashIp("203.0.113.10", "salt-a");
+    const h3 = await hashIp("203.0.113.10", "salt-b");
+    expect(h1).toBe(h2);
+    expect(h1).not.toBe(h3);
+    expect(h1).not.toContain("203.0.113.10");
+    expect(h1.length).toBe(64);
+  });
+});
+
+describe("Mumb API quota helpers", () => {
+  test("formats UTC day and month keys cleanly", () => {
+    const d = new Date("2026-12-10T20:55:00.000Z");
+    expect(currentUtcDay(d)).toBe("2026-12-10");
+    expect(currentUtcMonth(d)).toBe("2026-12");
+    expect(QUOTA_LIMITS.anon.dailyRequests).toBe(5);
+    expect(QUOTA_LIMITS.free.monthlySeconds).toBe(300);
+    expect(QUOTA_LIMITS.pro.monthlySeconds).toBe(36000);
+  });
+});

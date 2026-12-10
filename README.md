@@ -71,3 +71,54 @@ Mumb separates **listening** from **whispering**:
 - [x] **Phase 2, Cleanup and History:** `whisper.cpp` beam search (`-bs 5`, `-sns`), anti-hallucination filter, local `Qwen2.5-1.5B` Metal cleanup with guardrails, local history log (`~/.mumb/history.jsonl`)
 - [ ] **Phase 3, Native Mobile and Multi-Host:** Native iOS/Android client (hardware button push-to-whisper), switch between paired machines/servers, optional DIY BLE push-to-whisper clip/ring support
 - [ ] **Nice to Have, Managed Cloud STT:** Optional Cloudflare Workers AI (`@cf/openai/whisper-large-v3-turbo` via `bindings.ai()`, ~$0.03/hr + 10k free daily Neurons) for zero-download Pro mode on older laptops
+
+---
+
+## Deploy (CI/CD)
+
+`.github/workflows/deploy.yml` builds and deploys to Cloudflare with the `cf` CLI:
+
+| Event | What runs |
+| --- | --- |
+| Pull request | `bun test`, build, and a dry-run deploy (no secrets needed) |
+| Push to `main` | `bun test`, build, and deploy |
+| Manual run (Actions → CI and deploy → Run workflow) | Deploys both apps |
+
+Each app deploys only when its own files change:
+
+- **Web** (`mumb-web`, `mumb.sh`): `apps/web/**`, `apps/mobile/**`, `packages/protocol/**`, `package.json`, `bun.lock`.
+- **Relay** (`mumb-relay`, `relay.mumb.sh`): `apps/relay/**`, `packages/protocol/**`, `package.json`, `bun.lock`.
+
+Changes to the workflow file trigger both. A relay deploy restarts its Durable Objects, so phones connected through the relay reconnect once.
+
+### One-time setup
+
+Deploys fail with "Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets" until both secrets exist.
+
+1. **Create a Cloudflare API token.** In the Cloudflare dashboard go to My Profile → API Tokens → Create Token, and use the **Edit Cloudflare Workers** template. Scope it to your account and to the `mumb.sh` zone (needed for the `mumb.sh` and `relay.mumb.sh` custom domains).
+2. **Find your account ID.** It is on the account home page in the Cloudflare dashboard (Account ID, in the side panel of Workers & Pages).
+3. **Add both as GitHub repository secrets**, in Settings → Secrets and variables → Actions, or from a terminal logged in to the GitHub account that owns the repo:
+
+   ```bash
+   gh secret set CLOUDFLARE_API_TOKEN -R KevinHCH/subvox
+   gh secret set CLOUDFLARE_ACCOUNT_ID -R KevinHCH/subvox
+   ```
+
+4. **Re-run the last failed workflow** in the Actions tab, or push to `main`.
+
+### Deploy by hand
+
+Astro needs Node 24 (the version in `.nvmrc`); with an older Node the build stops with "Node.js vX is not supported".
+
+```bash
+fnm use            # or: nvm use
+bun install
+
+# Web: builds the site and regenerates apps/mobile/index.html (the daemon's phone page)
+cd apps/web && bun run build && bunx cf deploy ./dist
+
+# Relay
+cd apps/relay && bunx cf build && bunx cf deploy --prebuilt
+```
+
+Locally, `cf` uses your login from `cf auth login`; in CI it uses the two secrets above.

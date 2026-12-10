@@ -1,0 +1,220 @@
+import type { Context } from "hono";
+import { createAuth } from "../auth";
+import { createDb } from "../db";
+import type { ApiEnv } from "../env";
+import { bytesToBase64, estimateAudioDurationSec, MAX_AUDIO_BYTES } from "../lib/audio";
+import {
+  getAnonDailyQuota,
+  getUserMonthlyQuota,
+  QUOTA_LIMITS,
+  recordAnonUsage,
+  recordUserUsage,
+  type QuotaSnapshot,
+} from "../lib/quota";
+import { hashIp, verifyTurnstileToken } from "../lib/turnstile";
+
+async function runCloudStt(
+  env: ApiEnv,
+  rawBuf: ArrayBuffer,
+  contentType: string,
+  language: string,
+): Promise<{ text: string; language: string; provider: string }> {
+  try {
+    const novaInput: {
+      audio: { body: ReadableStream; contentType: string };
+      smart_format: boolean;
+      punctuate: boolean;
+      language?: string;
+    } = {
+      audio: {
+        body: new Response(rawBuf).body!,
+        contentType: contentType || "audio/wav",
+      },
+      smart_format: true,
+      punctuate: true,
+      language: language === "es" || language === "en" ? language : "multi",
+    };
+
+    const novaRes = await env.AI.run("@cf/deepgram/nova-3", novaInput);
+    const text = novaRes.results?.channels?.[0]?.alternatives?.[0]?.transcript?.trim() ?? "";
+    return {
+      text,
+      language: language === "auto" ? "multi" : language,
+      provider: "cf-deepgram-nova-3",
+    };
+  } catch {
+    const base64Audio = bytesToBase64(new Uint8Array(rawBuf));
+    const input: {
+      audio: string;
+      task: string;
+      vad_filter: boolean;
+      condition_on_previous_text: boolean;
+      language?: string;
+    } = {
+      audio: base64Audio,
+      task: "transcribe",
+      vad_filter: false,
+      condition_on_previous_text: false,
+    };
+    if (language === "es" || language === "en") {
+      input.language = language;
+    }
+    const res = await env.AI.run("@cf/openai/whisper-large-v3-turbo", input);
+    return {
+      text: (res.text ?? "").trim(),
+      language: res.transcription_info?.language ?? language,
+      provider: "cf-whisper-large-v3-turbo",
+    };
+  }
+}
+
+export async function handleTranscribe(c: Context<{ Bindings: ApiEnv }>): Promise<Response> {
+  const env = c.env;
+  const ip = c.req.header("cf-connecting-ip") ?? "unknown";
+
+  if (env.TRANSCRIBE_LIMITER) {
+    const { success } = await env.TRANSCRIBE_LIMITER.limit({ key: `tr:${ip}` });
+    if (!success) {
+      return c.json(
+        {
+          code: "rate_limited",
+          error: "Too many requests. Wait a moment or pair your computer for unlimited local Whisper.",
+        },
+        429,
+      );
+    }
+  }
+
+  const incoming = await c.req.formData().catch(() => null);
+  if (!incoming) {
+    return c.json({ code: "bad_request", error: "Expected multipart form data." }, 400);
+  }
+
+  const file = incoming.get("file");
+  if (!file || !(file instanceof File)) {
+    return c.json({ code: "missing_audio", error: "Missing audio file." }, 400);
+  }
+  if (file.size === 0) {
+    return c.json({ code: "empty_audio", error: "Empty audio file." }, 400);
+  }
+  if (file.size > MAX_AUDIO_BYTES) {
+    return c.json({ code: "file_too_large", error: "Audio clip too large (max 4 MB)." }, 413);
+  }
+
+  const language = String(incoming.get("language") ?? "auto");
+  const turnstileToken = String(incoming.get("turnstileToken") ?? c.req.header("x-turnstile-token") ?? "");
+  const rawBuf = await file.arrayBuffer();
+  const durationSec = estimateAudioDurationSec(rawBuf);
+
+  const db = createDb(env.DB);
+  const auth = createAuth(env);
+  const authSession = await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
+
+  let ipHash: string | null = null;
+  let preQuota: QuotaSnapshot;
+
+  if (authSession?.user) {
+    preQuota = await getUserMonthlyQuota(db, authSession.user.id);
+    if (durationSec > preQuota.maxClipSec) {
+      return c.json(
+        {
+          code: "clip_too_long",
+          error: `Audio clip exceeds ${preQuota.maxClipSec} s limit for your plan.`,
+          quota: preQuota,
+        },
+        413,
+      );
+    }
+    if (preQuota.remaining <= 0) {
+      return c.json(
+        {
+          code: "quota_exceeded",
+          error:
+            preQuota.tier === "free"
+              ? "Monthly free cloud limit reached. Upgrade to Pro or pair your computer for unlimited local Whisper."
+              : "Monthly cloud quota reached. Pair your computer for unlimited local Whisper.",
+          quota: preQuota,
+        },
+        402,
+      );
+    }
+  } else {
+    // Anonymous demo path: enforce Cloudflare Turnstile (when configured) + daily per-IP quota in D1.
+    if (env.TURNSTILE_SECRET_KEY) {
+      const check = await verifyTurnstileToken({
+        secretKey: env.TURNSTILE_SECRET_KEY,
+        token: turnstileToken,
+        remoteIp: ip,
+      });
+      if (!check.ok) {
+        return c.json(
+          {
+            code: turnstileToken ? "turnstile_failed" : "turnstile_required",
+            error: "Please complete the human verification challenge or sign in to continue.",
+            errorCodes: check.errorCodes,
+          },
+          403,
+        );
+      }
+    }
+
+    if (durationSec > QUOTA_LIMITS.anon.maxClipSec) {
+      return c.json(
+        {
+          code: "clip_too_long",
+          error: `Demo clips are limited to ${QUOTA_LIMITS.anon.maxClipSec} s. Sign in for longer recordings.`,
+        },
+        413,
+      );
+    }
+
+    ipHash = await hashIp(ip, env.BETTER_AUTH_SECRET || "mumb-dev-salt");
+    preQuota = await getAnonDailyQuota(db, ipHash);
+    if (preQuota.remaining <= 0) {
+      return c.json(
+        {
+          code: "demo_limit_reached",
+          error: "Daily demo limit reached (5/day). Sign in for a free account or pair your computer.",
+          quota: preQuota,
+        },
+        429,
+      );
+    }
+  }
+
+  const t0 = Date.now();
+  try {
+    const stt = await runCloudStt(env, rawBuf, file.type || "audio/wav", language);
+    let updatedQuota: QuotaSnapshot;
+    if (authSession?.user) {
+      await recordUserUsage(db, {
+        userId: authSession.user.id,
+        durationSec,
+        provider: stt.provider,
+      });
+      updatedQuota = await getUserMonthlyQuota(db, authSession.user.id);
+    } else {
+      updatedQuota = await recordAnonUsage(db, {
+        ipHash: ipHash!,
+        durationSec,
+      });
+    }
+
+    return c.json({
+      text: stt.text,
+      language: stt.language,
+      durationSec,
+      latencyMs: Date.now() - t0,
+      provider: stt.provider,
+      quota: updatedQuota,
+    });
+  } catch (err) {
+    return c.json(
+      {
+        code: "stt_upstream_error",
+        error: `Cloud transcription failed: ${(err as Error).message}`,
+      },
+      502,
+    );
+  }
+}

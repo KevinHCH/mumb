@@ -1,0 +1,98 @@
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { createAuth, isAllowedOrigin } from "./auth";
+import { createDb } from "./db";
+import type { ApiEnv } from "./env";
+import { getAnonDailyQuota, getUserMonthlyQuota } from "./lib/quota";
+import { hashIp } from "./lib/turnstile";
+import { handleTranscribe } from "./routes/transcribe";
+
+const app = new Hono<{ Bindings: ApiEnv }>();
+
+app.use(
+  "*",
+  cors({
+    origin: (origin, c) => {
+      const env = c.env as ApiEnv;
+      if (isAllowedOrigin(origin, env.APP_ORIGIN)) return origin;
+      return env.APP_ORIGIN || "https://mumb.sh";
+    },
+    allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowHeaders: ["content-type", "authorization", "x-turnstile-token"],
+    credentials: true,
+    maxAge: 86400,
+  }),
+);
+
+app.get("/health", (c) => {
+  const env = c.env;
+  return c.json({
+    ok: true,
+    service: "mumb-api",
+    ai: Boolean(env.AI),
+    db: Boolean(env.DB),
+    turnstile: Boolean(env.TURNSTILE_SECRET_KEY),
+    polar: Boolean(env.POLAR_ACCESS_TOKEN),
+  });
+});
+
+app.get("/api/me", async (c) => {
+  const env = c.env;
+  const db = createDb(env.DB);
+  const auth = createAuth(env);
+  const session = await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
+
+  const features = {
+    github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
+    google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+    polar: Boolean(env.POLAR_ACCESS_TOKEN && env.POLAR_PRO_PRODUCT_ID),
+    turnstile: Boolean(env.TURNSTILE_SECRET_KEY),
+  };
+
+  if (session?.user) {
+    const quota = await getUserMonthlyQuota(db, session.user.id);
+    return c.json({
+      authenticated: true,
+      user: {
+        id: session.user.id,
+        name: session.user.name,
+        email: session.user.email,
+        image: session.user.image ?? null,
+      },
+      plan: quota.tier,
+      quota,
+      features,
+    });
+  }
+
+  const ip = c.req.header("cf-connecting-ip") ?? "unknown";
+  const ipHash = await hashIp(ip, env.BETTER_AUTH_SECRET || "mumb-dev-salt");
+  const quota = await getAnonDailyQuota(db, ipHash);
+
+  return c.json({
+    authenticated: false,
+    user: null,
+    plan: "anon",
+    quota,
+    features,
+  });
+});
+
+app.on(["GET", "POST"], "/api/auth/*", async (c) => {
+  const env = c.env;
+  if (c.req.method === "POST" && env.AUTH_LIMITER && !c.req.path.endsWith("/polar/webhooks")) {
+    const ip = c.req.header("cf-connecting-ip") ?? "unknown";
+    const { success } = await env.AUTH_LIMITER.limit({ key: `auth:${ip}` });
+    if (!success) {
+      return c.json({ error: "Too many authentication attempts. Try again shortly." }, 429);
+    }
+  }
+  const auth = createAuth(env);
+  return auth.handler(c.req.raw);
+});
+
+app.post("/api/transcribe", handleTranscribe);
+
+app.get("/", (c) => c.text("Mumb API (Cloudflare Workers + D1 + Better Auth + Polar + Workers AI)\n"));
+
+export default app;

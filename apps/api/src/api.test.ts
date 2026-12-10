@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { isAllowedOrigin } from "./auth";
 import { bytesToBase64, estimateAudioDurationSec } from "./lib/audio";
 import { currentUtcDay, currentUtcMonth, QUOTA_LIMITS } from "./lib/quota";
 import { hashIp, verifyTurnstileToken } from "./lib/turnstile";
@@ -64,7 +65,7 @@ describe("Mumb API Turnstile & privacy helpers", () => {
       secretKey: "test-secret",
       token: "valid-token",
       remoteIp: "203.0.113.10",
-      fetchImpl: (async (url, init) => {
+      fetchImpl: (async (url: string | URL | Request, init?: RequestInit) => {
         expect(String(url)).toContain("challenges.cloudflare.com/turnstile/v0/siteverify");
         expect(String(init?.body)).toContain("response=valid-token");
         expect(String(init?.body)).toContain("remoteip=203.0.113.10");
@@ -93,5 +94,15 @@ describe("Mumb API quota helpers", () => {
     expect(QUOTA_LIMITS.anon.dailyRequests).toBe(5);
     expect(QUOTA_LIMITS.free.monthlySeconds).toBe(300);
     expect(QUOTA_LIMITS.pro.monthlySeconds).toBe(36000);
+  });
+
+  test("restricts CORS origins to mumb.sh and local dev", () => {
+    expect(isAllowedOrigin("https://mumb.sh")).toBe(true);
+    expect(isAllowedOrigin("https://www.mumb.sh")).toBe(true);
+    expect(isAllowedOrigin("https://app.mumb.sh")).toBe(true);
+    expect(isAllowedOrigin("http://localhost:4321")).toBe(true);
+    expect(isAllowedOrigin("https://evil.example.com")).toBe(false);
+    expect(isAllowedOrigin("https://mumb.sh.evil.com")).toBe(false);
+    expect(isAllowedOrigin(null)).toBe(false);
   });
 });

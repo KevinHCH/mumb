@@ -55,6 +55,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
               </div>
             </div>
             <div class="pm-links">
+              <button id="pm-pair" type="button" class="pm-item" role="menuitem" data-i18n="pairComputer">Pair a computer</button>
               <a href="/account" class="pm-item" role="menuitem" data-i18n="profile">Profile</a>
               <a id="pm-admin" href="/admin" class="pm-item" role="menuitem" hidden data-i18n="admin">Admin</a>
             </div>
@@ -67,13 +68,27 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
     </header>
 
     <main class="main">
-      <section class="host">
+      <section id="host-section" class="host">
         <div class="host-text">
           <div id="host-name" class="host-name">Cloud demo</div>
           <div id="host-sub" class="host-sub">Hold the mic and whisper to transcribe below. Install Mumb on your Mac to paste straight at your cursor.</div>
         </div>
-        <a id="install-mac-link" class="text-btn" href="/#start" data-i18n="installLink">Install on Mac</a>
+        <button id="pair-open-btn" class="text-btn" type="button" data-i18n="installLink">Pair computer</button>
         <button id="unpair-btn" class="text-btn" type="button" hidden data-i18n="unpair">Unpair</button>
+      </section>
+
+      <section id="pair-panel" class="pair-panel" hidden>
+        <div class="pair-panel-head">
+          <strong class="pair-panel-title" data-i18n="pairPanelTitle">Pair a computer</strong>
+          <button id="pair-close-btn" class="copy-mini subtle" type="button" data-i18n="close">Close</button>
+        </div>
+        <p class="pair-panel-sub" data-i18n="pairPanelSub">
+          Run this in your Mac or Linux terminal, then scan the QR code with your phone camera to paste straight at your cursor.
+        </p>
+        <div class="pair-cmd-row">
+          <code id="pair-cmd" class="pair-cmd">curl -fsSL https://mumb.sh/install.sh | bash &amp;&amp; mumb</code>
+          <button id="pair-copy-btn" class="copy-mini" type="button" data-i18n="copy">Copy</button>
+        </div>
       </section>
 
       <section class="settings">
@@ -527,6 +542,53 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       justify-content: space-between;
       gap: 1rem;
       padding: 1.125rem 0;
+    }
+    .host[hidden],
+    .pair-panel[hidden] {
+      display: none !important;
+    }
+    .pair-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding: 1.125rem 0;
+    }
+    .pair-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .pair-panel-title {
+      font-size: 0.9375rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .pair-panel-sub {
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .pair-cmd-row {
+      display: flex;
+      align-items: stretch;
+      border: 1px solid var(--text);
+      background: var(--surface);
+    }
+    .pair-cmd {
+      flex: 1;
+      min-width: 0;
+      padding: 0.625rem 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+    .pair-cmd-row .copy-mini {
+      border: 0;
+      border-left: 1px solid var(--text);
+      min-height: auto;
     }
     .host-text {
       flex: 1;

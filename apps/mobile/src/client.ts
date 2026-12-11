@@ -46,8 +46,14 @@ const CLOUD_TRANSCRIBE_URL = `${API_BASE_URL}/api/transcribe`;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const statusPill = $<HTMLDivElement>("status-pill");
 const statusText = $<HTMLSpanElement>("status-text");
+const hostSectionEl = document.getElementById("host-section") as HTMLElement | null;
 const hostNameEl = $<HTMLDivElement>("host-name");
 const hostSubEl = $<HTMLDivElement>("host-sub");
+const pairOpenBtn = document.getElementById("pair-open-btn") as HTMLButtonElement | null;
+const pairPanelEl = document.getElementById("pair-panel") as HTMLElement | null;
+const pairCloseBtn = document.getElementById("pair-close-btn") as HTMLButtonElement | null;
+const pairCopyBtn = document.getElementById("pair-copy-btn") as HTMLButtonElement | null;
+const pairCmdEl = document.getElementById("pair-cmd") as HTMLElement | null;
 const unpairBtn = $<HTMLButtonElement>("unpair-btn");
 const langSeg = $<HTMLDivElement>("lang-seg");
 const outputSeg = document.getElementById("output-seg") as HTMLDivElement | null;
@@ -64,6 +70,7 @@ const profileMenuEl = document.getElementById("profile-menu") as HTMLDivElement 
 const pmNameEl = document.getElementById("pm-name") as HTMLSpanElement | null;
 const pmPlanEl = document.getElementById("pm-plan") as HTMLSpanElement | null;
 const pmEmailEl = document.getElementById("pm-email") as HTMLSpanElement | null;
+const pmPairEl = document.getElementById("pm-pair") as HTMLButtonElement | null;
 const pmAdminEl = document.getElementById("pm-admin") as HTMLAnchorElement | null;
 const pmLogoutEl = document.getElementById("pm-logout") as HTMLButtonElement | null;
 const turnstileSlot = document.getElementById("turnstile-slot") as HTMLDivElement | null;
@@ -371,6 +378,7 @@ function renderAccountLink() {
       pmPlanEl.textContent = isPro ? t("pro") : t("freePlan");
       pmPlanEl.classList.toggle("pro", isPro);
     }
+    if (pmPairEl) pmPairEl.hidden = Boolean(currentHost);
     if (pmAdminEl) pmAdminEl.hidden = !cloudState.isAdmin;
     return;
   }
@@ -407,6 +415,42 @@ document.addEventListener("click", (e) => {
   if (!profileWrapEl || !profileMenuEl || profileMenuEl.hidden) return;
   if (!profileWrapEl.contains(e.target as Node)) {
     setProfileMenuOpen(false);
+  }
+});
+
+pmPairEl?.addEventListener("click", () => {
+  setProfileMenuOpen(false);
+  if (pairPanelEl) {
+    pairPanelEl.hidden = false;
+    pairPanelEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+});
+
+pairOpenBtn?.addEventListener("click", () => {
+  if (pairPanelEl) {
+    pairPanelEl.hidden = !pairPanelEl.hidden;
+    if (!pairPanelEl.hidden) {
+      pairPanelEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+});
+
+pairCloseBtn?.addEventListener("click", () => {
+  if (pairPanelEl) pairPanelEl.hidden = true;
+});
+
+pairCopyBtn?.addEventListener("click", async () => {
+  const cmd = pairCmdEl?.textContent?.trim() || "curl -fsSL https://mumb.sh/install.sh | bash && mumb";
+  try {
+    await navigator.clipboard.writeText(cmd);
+    pairCopyBtn.textContent = t("copied");
+    pairCopyBtn.classList.add("copied");
+    window.setTimeout(() => {
+      pairCopyBtn.classList.remove("copied");
+      pairCopyBtn.textContent = t("copy");
+    }, 1600);
+  } catch {
+    // ignore
   }
 });
 
@@ -1085,9 +1129,13 @@ async function sendEncrypted(msg: ClientToHostMessage) {
 
 function updateHostCard() {
   syncModeAttribute();
-  const installLinkEl = document.getElementById("install-mac-link") as HTMLAnchorElement | null;
   if (!currentHost) {
     const isPro = cloudState.plan === "pro" || cloudState.plan === "comp";
+    // In Pro cloud mode, keep the screen clean (Pro · Ready is already in the top bar;
+    // "Pair a computer" lives in the profile menu).
+    if (hostSectionEl) {
+      hostSectionEl.hidden = Boolean(cloudState.authenticated && isPro);
+    }
     if (cloudState.authenticated && isPro) {
       hostNameEl.textContent = t("proCloudTitle");
       hostSubEl.textContent = t("proCloudHint");
@@ -1100,17 +1148,21 @@ function updateHostCard() {
     }
     unpairBtn.hidden = true;
     unpairBtn.style.display = "none";
-    if (installLinkEl) {
-      installLinkEl.hidden = false;
-      installLinkEl.textContent = t("installLink");
+    if (pairOpenBtn) {
+      pairOpenBtn.hidden = false;
+      pairOpenBtn.textContent = t("installLink");
     }
+    if (pmPairEl) pmPairEl.hidden = false;
     return;
   }
+  if (hostSectionEl) hostSectionEl.hidden = false;
+  if (pairPanelEl) pairPanelEl.hidden = true;
+  if (pmPairEl) pmPairEl.hidden = true;
   hostNameEl.textContent = currentHost.hostName;
   hostSubEl.textContent = currentHost.paired ? t("pairedSub", { id: currentHost.hostId }) : t("pairing");
   unpairBtn.hidden = false;
   unpairBtn.style.display = "";
-  if (installLinkEl) installLinkEl.hidden = true;
+  if (pairOpenBtn) pairOpenBtn.hidden = true;
 }
 
 function connectSocket(useRelay = false) {

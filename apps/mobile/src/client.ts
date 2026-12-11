@@ -52,6 +52,18 @@ const outputSeg = document.getElementById("output-seg") as HTMLDivElement | null
 const cleanupBtn = $<HTMLButtonElement>("cleanup-btn");
 const autoEnterBtn = $<HTMLButtonElement>("auto-enter-btn");
 const accountLinkEl = document.getElementById("account-link") as HTMLAnchorElement | null;
+const anonLangEl = document.getElementById("anon-lang") as HTMLDivElement | null;
+const profileWrapEl = document.getElementById("profile-wrap") as HTMLDivElement | null;
+const profileBtnEl = document.getElementById("profile-btn") as HTMLButtonElement | null;
+const profileImgEl = document.getElementById("profile-img") as HTMLImageElement | null;
+const profileInitialsEl = document.getElementById("profile-initials") as HTMLSpanElement | null;
+const profileProDotEl = document.getElementById("profile-pro-dot") as HTMLSpanElement | null;
+const profileMenuEl = document.getElementById("profile-menu") as HTMLDivElement | null;
+const pmNameEl = document.getElementById("pm-name") as HTMLSpanElement | null;
+const pmPlanEl = document.getElementById("pm-plan") as HTMLSpanElement | null;
+const pmEmailEl = document.getElementById("pm-email") as HTMLSpanElement | null;
+const pmAdminEl = document.getElementById("pm-admin") as HTMLAnchorElement | null;
+const pmLogoutEl = document.getElementById("pm-logout") as HTMLButtonElement | null;
 const turnstileSlot = document.getElementById("turnstile-slot") as HTMLDivElement | null;
 const quotaGateEl = document.getElementById("quota-gate") as HTMLDivElement | null;
 const quotaGateBadgeEl = document.getElementById("quota-gate-badge") as HTMLElement | null;
@@ -232,8 +244,16 @@ interface CloudQuota {
   maxClipSec: number;
   unlimited?: boolean;
 }
+interface CloudUser {
+  name: string;
+  email: string;
+  image: string | null;
+}
+
 interface CloudSessionState {
   authenticated: boolean;
+  isAdmin: boolean;
+  user: CloudUser | null;
   plan: "anon" | "free" | "pro" | "comp";
   quota: CloudQuota | null;
   turnstileRequired: boolean;
@@ -243,6 +263,8 @@ interface CloudSessionState {
 
 let cloudState: CloudSessionState = {
   authenticated: false,
+  isAdmin: false,
+  user: null,
   plan: "anon",
   quota: null,
   turnstileRequired: Boolean(TURNSTILE_SITE_KEY),
@@ -298,17 +320,144 @@ function getTurnstileApi(): TurnstileApi | null {
   return (window as unknown as { turnstile?: TurnstileApi }).turnstile ?? null;
 }
 
+function getUserInitials(user: CloudUser | null): string {
+  const source = (user?.name || user?.email || "M").trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0]![0] ?? ""}${parts[1]![0] ?? ""}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
+function setProfileMenuOpen(open: boolean) {
+  if (!profileMenuEl || !profileBtnEl) return;
+  profileMenuEl.hidden = !open;
+  profileBtnEl.setAttribute("aria-expanded", String(open));
+}
+
 function renderAccountLink() {
+  const isPro = cloudState.plan === "pro" || cloudState.plan === "comp";
+
+  if (cloudState.authenticated && profileWrapEl) {
+    if (accountLinkEl) accountLinkEl.hidden = true;
+    if (anonLangEl) anonLangEl.hidden = true;
+    profileWrapEl.hidden = false;
+
+    const u = cloudState.user;
+    const initials = getUserInitials(u);
+    if (profileInitialsEl) profileInitialsEl.textContent = initials;
+    if (profileImgEl) {
+      if (u?.image) {
+        if (profileImgEl.getAttribute("src") !== u.image) {
+          profileImgEl.src = u.image;
+        }
+        profileImgEl.hidden = false;
+        if (profileInitialsEl) profileInitialsEl.hidden = true;
+      } else {
+        profileImgEl.hidden = true;
+        if (profileInitialsEl) profileInitialsEl.hidden = false;
+      }
+    }
+    if (profileProDotEl) profileProDotEl.hidden = !isPro;
+    if (pmNameEl) pmNameEl.textContent = u?.name || u?.email || t("account");
+    if (pmEmailEl) pmEmailEl.textContent = u?.email || "";
+    if (pmPlanEl) {
+      pmPlanEl.textContent = isPro ? t("pro") : t("freePlan");
+      pmPlanEl.classList.toggle("pro", isPro);
+    }
+    if (pmAdminEl) pmAdminEl.hidden = !cloudState.isAdmin;
+    return;
+  }
+
+  if (profileWrapEl) profileWrapEl.hidden = true;
+  setProfileMenuOpen(false);
+  if (anonLangEl) anonLangEl.hidden = false;
   if (!accountLinkEl) return;
+  accountLinkEl.hidden = false;
   if (!cloudState.authenticated) {
     accountLinkEl.textContent = t("signIn");
     accountLinkEl.classList.remove("pro");
-  } else if (cloudState.plan === "pro" || cloudState.plan === "comp") {
+  } else if (isPro) {
     accountLinkEl.textContent = t("pro");
     accountLinkEl.classList.add("pro");
   } else {
     accountLinkEl.textContent = t("account");
     accountLinkEl.classList.remove("pro");
+  }
+}
+
+profileImgEl?.addEventListener("error", () => {
+  if (profileImgEl) profileImgEl.hidden = true;
+  if (profileInitialsEl) profileInitialsEl.hidden = false;
+});
+
+profileBtnEl?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  const isOpen = profileMenuEl ? !profileMenuEl.hidden : false;
+  setProfileMenuOpen(!isOpen);
+});
+
+document.addEventListener("click", (e) => {
+  if (!profileWrapEl || !profileMenuEl || profileMenuEl.hidden) return;
+  if (!profileWrapEl.contains(e.target as Node)) {
+    setProfileMenuOpen(false);
+  }
+});
+
+pmLogoutEl?.addEventListener("click", async () => {
+  if (!pmLogoutEl) return;
+  pmLogoutEl.disabled = true;
+  pmLogoutEl.textContent = t("signingOut");
+  try {
+    await fetch(`${API_BASE_URL}/api/auth/sign-out`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
+  } catch {
+    // ignore
+  } finally {
+    pmLogoutEl.disabled = false;
+    pmLogoutEl.textContent = t("signOut");
+    setProfileMenuOpen(false);
+    cloudState = {
+      authenticated: false,
+      isAdmin: false,
+      user: null,
+      plan: "anon",
+      quota: null,
+      turnstileRequired: Boolean(TURNSTILE_SITE_KEY),
+      demoVerified: false,
+      sessionLoaded: false,
+    };
+    renderAll();
+    syncUnpairedStatus();
+    void fetchCloudSession();
+  }
+});
+
+function syncUnpairedStatus() {
+  if (currentHost) return;
+  if (cloudState.authenticated && (cloudState.plan === "pro" || cloudState.plan === "comp")) {
+    setStatus("ok", "cloudReadyPro");
+  } else if (cloudState.authenticated) {
+    setStatus("ok", "cloudReadyFree");
+  } else {
+    setStatus("warn", "notPaired");
+  }
+}
+
+function renderIdleActivityLog() {
+  if (logEl.dataset.empty === "false") return;
+  if (currentHost) {
+    logEl.textContent = t("waiting");
+  } else if (cloudState.authenticated && (cloudState.plan === "pro" || cloudState.plan === "comp")) {
+    logEl.textContent = t("readyCloudPro");
+  } else if (cloudState.authenticated) {
+    logEl.textContent = t("readyCloudFree");
+  } else {
+    logEl.textContent = t("readyCloudDemo");
   }
 }
 
@@ -431,7 +580,9 @@ function fetchCloudSession(): Promise<void> {
     if (!res.ok) return;
     const data = (await res.json()) as {
       authenticated?: boolean;
+      isAdmin?: boolean;
       authProvider?: "email" | "google" | "github";
+      user?: { name?: string; email?: string; image?: string | null } | null;
       plan?: "anon" | "free" | "pro" | "comp";
       preferences?: {
         uiLang?: "auto" | "en" | "es";
@@ -453,6 +604,14 @@ function fetchCloudSession(): Promise<void> {
     }
     cloudState = {
       authenticated: Boolean(data.authenticated),
+      isAdmin: Boolean(data.isAdmin),
+      user: data.user
+        ? {
+            name: data.user.name ?? "",
+            email: data.user.email ?? "",
+            image: data.user.image ?? null,
+          }
+        : null,
       plan: data.plan ?? "anon",
       quota: data.quota ?? null,
       turnstileRequired: Boolean(data.features?.turnstile && TURNSTILE_SITE_KEY),
@@ -477,6 +636,9 @@ function fetchCloudSession(): Promise<void> {
       renderPrefs();
     }
     renderAccountLink();
+    updateHostCard();
+    syncUnpairedStatus();
+    renderIdleActivityLog();
     renderTranscriptUi();
     renderQuotaGate();
     updateTurnstileVisibility();
@@ -506,7 +668,14 @@ function isPairedConnected(): boolean {
 function renderTranscriptUi() {
   const paired = isPairedConnected();
   const hasText = transcriptBox.value.trim().length > 0;
-  transcriptBox.placeholder = paired ? t("transcriptEmpty") : t("transcriptEmptyUnpaired");
+  const isPro = cloudState.plan === "pro" || cloudState.plan === "comp";
+  transcriptBox.placeholder = paired
+    ? t("transcriptEmpty")
+    : cloudState.authenticated
+      ? isPro
+        ? t("transcriptEmptyPro")
+        : t("transcriptEmptySignedIn")
+      : t("transcriptEmptyUnpaired");
   transcriptBox.classList.toggle("empty", !hasText);
 
   if (transcriptBadge) {
@@ -638,7 +807,7 @@ function renderAll() {
   renderPttUi();
   renderTranscriptUi();
   updateTurnstileVisibility();
-  if (logEl.dataset.empty !== "false") logEl.textContent = t("waiting");
+  renderIdleActivityLog();
 }
 
 document.querySelectorAll<HTMLButtonElement>("[data-ui-lang]").forEach((btn) => {
@@ -735,8 +904,17 @@ function updateHostCard() {
   syncModeAttribute();
   const installLinkEl = document.getElementById("install-mac-link") as HTMLAnchorElement | null;
   if (!currentHost) {
-    hostNameEl.textContent = t("pairTitle");
-    hostSubEl.textContent = t("notPairedHint");
+    const isPro = cloudState.plan === "pro" || cloudState.plan === "comp";
+    if (cloudState.authenticated && isPro) {
+      hostNameEl.textContent = t("proCloudTitle");
+      hostSubEl.textContent = t("proCloudHint");
+    } else if (cloudState.authenticated) {
+      hostNameEl.textContent = t("freeCloudTitle");
+      hostSubEl.textContent = t("freeCloudHint");
+    } else {
+      hostNameEl.textContent = t("pairTitle");
+      hostSubEl.textContent = t("notPairedHint");
+    }
     unpairBtn.hidden = true;
     unpairBtn.style.display = "none";
     if (installLinkEl) {
@@ -1371,6 +1549,10 @@ function isInteractiveNonPtt(target: EventTarget | null): boolean {
 }
 
 window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && profileMenuEl && !profileMenuEl.hidden) {
+    setProfileMenuOpen(false);
+    return;
+  }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === "Escape" && isRecording) {
     e.preventDefault();
@@ -1486,7 +1668,7 @@ unpairBtn.addEventListener("click", () => {
   ws?.close();
   updateHostCard();
   setControlsEnabled(false);
-  setStatus("warn", "unpaired");
+  syncUnpairedStatus();
   log(t("logUnpaired"));
 });
 
@@ -1521,7 +1703,8 @@ async function boot() {
   updateHostCard();
   if (!currentHost) {
     setControlsEnabled(false);
-    setStatus("warn", "notPaired");
+    syncUnpairedStatus();
+    renderIdleActivityLog();
     return;
   }
 

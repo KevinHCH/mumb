@@ -20,11 +20,49 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
           <span id="status-text">Starting</span>
         </div>
         <a id="account-link" href="/account" class="account-link">Sign in</a>
-        <div class="ui-lang" role="group" data-i18n-label="language" aria-label="Interface language">
+        <div id="anon-lang" class="ui-lang" role="group" data-i18n-label="language" aria-label="Interface language">
           <button type="button" data-ui-lang="en" aria-pressed="true">EN</button>
           <button type="button" data-ui-lang="es" aria-pressed="false">ES</button>
         </div>
         <ThemeToggle label="Switch between light and dark" i18nKey="theme" />
+        <div id="profile-wrap" class="profile-wrap" hidden>
+          <button
+            id="profile-btn"
+            class="profile-btn"
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-label="Profile"
+            data-i18n-label="profile"
+          >
+            <img id="profile-img" class="profile-img" alt="" width="40" height="40" referrerpolicy="no-referrer" hidden />
+            <span id="profile-initials" class="profile-initials" aria-hidden="true">M</span>
+            <span id="profile-pro-dot" class="profile-pro-dot" aria-hidden="true" hidden></span>
+          </button>
+          <div id="profile-menu" class="profile-menu" role="menu" hidden>
+            <div class="pm-head">
+              <div class="pm-user-row">
+                <span id="pm-name" class="pm-name">—</span>
+                <span id="pm-plan" class="pm-plan">Free</span>
+              </div>
+              <span id="pm-email" class="pm-email"></span>
+            </div>
+            <div class="pm-row">
+              <span class="pm-label" data-i18n="language">Interface language</span>
+              <div class="ui-lang pm-lang" role="group" data-i18n-label="language" aria-label="Interface language">
+                <button type="button" data-ui-lang="en" aria-pressed="true">EN</button>
+                <button type="button" data-ui-lang="es" aria-pressed="false">ES</button>
+              </div>
+            </div>
+            <div class="pm-links">
+              <a href="/account" class="pm-item" role="menuitem" data-i18n="profile">Profile</a>
+              <a id="pm-admin" href="/admin" class="pm-item" role="menuitem" hidden data-i18n="admin">Admin</a>
+            </div>
+            <div class="pm-foot">
+              <button id="pm-logout" class="pm-item pm-logout" type="button" role="menuitem" data-i18n="signOut">Log out</button>
+            </div>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -272,6 +310,169 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       background: var(--text);
       border-color: var(--text);
       color: var(--bg);
+    }
+    .account-link[hidden],
+    .ui-lang[hidden],
+    .profile-wrap[hidden] {
+      display: none !important;
+    }
+
+    .profile-wrap {
+      position: relative;
+      flex: none;
+    }
+    .profile-btn {
+      position: relative;
+      display: inline-grid;
+      place-items: center;
+      width: 2.75rem;
+      height: 2.75rem;
+      padding: 0;
+      border: 1px solid var(--rule-strong);
+      background: var(--bg);
+      color: var(--text);
+      overflow: visible;
+      transition: border-color 0.15s var(--ease-out);
+    }
+    .profile-btn:hover,
+    .profile-btn[aria-expanded="true"] {
+      border-color: var(--text);
+    }
+    .profile-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .profile-img[hidden],
+    .profile-initials[hidden],
+    .profile-pro-dot[hidden] {
+      display: none;
+    }
+    .profile-initials {
+      font-size: 0.875rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+    .profile-pro-dot {
+      position: absolute;
+      right: -3px;
+      bottom: -3px;
+      width: 0.625rem;
+      height: 0.625rem;
+      background: var(--ok);
+      border: 2px solid var(--surface);
+    }
+    .profile-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 0.5rem);
+      z-index: 20;
+      width: min(17.5rem, calc(100vw - 2rem));
+      border: 1px solid var(--text);
+      background: var(--bg);
+      color: var(--text);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    }
+    .profile-menu[hidden] {
+      display: none;
+    }
+    .pm-head {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      padding: 0.875rem 1rem;
+      border-bottom: 1px solid var(--rule);
+      background: var(--surface);
+    }
+    .pm-user-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .pm-name {
+      font-size: 0.875rem;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .pm-plan {
+      flex: none;
+      padding: 0.125rem 0.4rem;
+      border: 1px solid var(--rule-strong);
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .pm-plan.pro {
+      border-color: var(--ok);
+      background: var(--ok);
+      color: var(--on-state);
+    }
+    .pm-email {
+      font-size: 0.75rem;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .pm-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.625rem 1rem;
+      border-bottom: 1px solid var(--rule);
+    }
+    .pm-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .pm-lang button {
+      min-width: 2.25rem;
+      min-height: 2rem;
+    }
+    .pm-links {
+      display: flex;
+      flex-direction: column;
+      border-bottom: 1px solid var(--rule);
+    }
+    .pm-foot {
+      display: flex;
+      flex-direction: column;
+    }
+    .pm-item {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      min-height: 2.75rem;
+      padding: 0 1rem;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.8125rem;
+      text-align: left;
+      text-decoration: none;
+      transition:
+        background-color 0.12s var(--ease-out),
+        color 0.12s var(--ease-out);
+    }
+    .pm-item:hover {
+      background: var(--surface);
+    }
+    .pm-item[hidden] {
+      display: none;
+    }
+    .pm-logout {
+      color: var(--muted);
+    }
+    .pm-logout:hover {
+      color: var(--text);
     }
 
     .ui-lang {

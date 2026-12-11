@@ -75,13 +75,44 @@ async function runWhisperFallback(
   };
 }
 
+function detectDeviceFamily(ua: string | undefined): "ios" | "android" | "desktop" | "other" {
+  if (!ua) return "other";
+  if (/iPhone|iPad|iPod/i.test(ua)) return "ios";
+  if (/Android/i.test(ua)) return "android";
+  if (/Macintosh|Windows|Linux/i.test(ua)) return "desktop";
+  return "other";
+}
+
+function logTranscribeMetric(metric: {
+  tier: "anon" | "free" | "pro" | "comp";
+  status: number;
+  device: "ios" | "android" | "desktop" | "other";
+  durationSec?: number;
+  language?: string;
+  provider?: string;
+  fallbackUsed?: boolean;
+  fallbackReason?: "empty" | "error";
+  emptySpeech?: boolean;
+  latencyMs?: number;
+  errorCode?: string;
+}) {
+  // Strictly technical telemetry for Cloudflare Workers Logs: never logs audio, transcript text, IPs, or user IDs.
+  console.log(JSON.stringify({ event: "transcribe", ...metric }));
+}
+
 async function runCloudStt(
   env: ApiEnv,
   rawBuf: ArrayBuffer,
   contentType: string,
   language: string,
   vocabTerms: string[] = [],
-): Promise<{ text: string; language: string; provider: string }> {
+): Promise<{
+  text: string;
+  language: string;
+  provider: string;
+  fallbackUsed: boolean;
+  fallbackReason?: "empty" | "error";
+}> {
   const buildNovaInput = (withKeyterms: boolean) => {
     const novaInput: {
       audio: { body: ReadableStream; contentType: string };
@@ -124,19 +155,23 @@ async function runCloudStt(
         text,
         language: language === "auto" ? "multi" : language,
         provider: "cf-deepgram-nova-3",
+        fallbackUsed: false,
       };
     }
     // Deepgram Nova-3 sometimes returns an empty transcript on soft/whispered clips.
     // Fall back to Whisper Large v3 Turbo (with vad_filter: false) before giving up.
-    return await runWhisperFallback(env, rawBuf, language, vocabTerms);
+    const fb = await runWhisperFallback(env, rawBuf, language, vocabTerms);
+    return { ...fb, fallbackUsed: true, fallbackReason: "empty" };
   } catch {
-    return await runWhisperFallback(env, rawBuf, language, vocabTerms);
+    const fb = await runWhisperFallback(env, rawBuf, language, vocabTerms);
+    return { ...fb, fallbackUsed: true, fallbackReason: "error" };
   }
 }
 
 export async function handleTranscribe(c: Context<{ Bindings: ApiEnv }>): Promise<Response> {
   const env = c.env;
   const ip = c.req.header("cf-connecting-ip") ?? "unknown";
+  const device = detectDeviceFamily(c.req.header("user-agent"));
 
   if (env.TRANSCRIBE_LIMITER) {
     const { success } = await env.TRANSCRIBE_LIMITER.limit({ key: `tr:${ip}` });
@@ -299,11 +334,25 @@ export async function handleTranscribe(c: Context<{ Bindings: ApiEnv }>): Promis
       }
     }
 
+    const latencyMs = Date.now() - t0;
+    logTranscribeMetric({
+      tier: updatedQuota.tier,
+      status: 200,
+      device,
+      durationSec,
+      language: stt.language,
+      provider: stt.provider,
+      fallbackUsed: stt.fallbackUsed,
+      fallbackReason: stt.fallbackReason,
+      emptySpeech: stt.text.length === 0,
+      latencyMs,
+    });
+
     const res = c.json({
       text: stt.text,
       language: stt.language,
       durationSec,
-      latencyMs: Date.now() - t0,
+      latencyMs,
       provider: stt.provider,
       quota: updatedQuota,
       demoVerified: authSession?.user ? undefined : demoVerified,
@@ -313,6 +362,15 @@ export async function handleTranscribe(c: Context<{ Bindings: ApiEnv }>): Promis
     }
     return res;
   } catch (err) {
+    logTranscribeMetric({
+      tier: preQuota.tier,
+      status: 502,
+      device,
+      durationSec,
+      language,
+      latencyMs: Date.now() - t0,
+      errorCode: "stt_upstream_error",
+    });
     const res = c.json(
       {
         code: "stt_upstream_error",

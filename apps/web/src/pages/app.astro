@@ -236,7 +236,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         </div>
       </section>
 
-      <details class="activity">
+      <details id="activity-details" class="activity" hidden>
         <summary data-i18n="activity">Activity</summary>
         <div id="log" class="log">Waiting for an encrypted connection.</div>
       </details>
@@ -1378,6 +1378,9 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
     .activity {
       padding: 0.875rem 0 0;
       border-bottom: 0 !important;
+    }
+    .activity[hidden] {
+      display: none !important;
     }
     .activity summary {
       display: flex;

@@ -102,7 +102,10 @@ const historyClearBtn = document.getElementById("history-clear") as HTMLButtonEl
 const textInput = $<HTMLInputElement>("text-input");
 const sendPasteBtn = $<HTMLButtonElement>("send-paste");
 const sendEnterBtn = $<HTMLButtonElement>("send-enter");
+const activityDetailsEl = document.getElementById("activity-details") as HTMLDetailsElement | null;
 const logEl = $<HTMLDivElement>("log");
+const DEBUG_MODE = new URLSearchParams(location.search).get("debug") === "1";
+if (activityDetailsEl) activityDetailsEl.hidden = !DEBUG_MODE;
 
 let selectedLang: "auto" | "es" | "en" = "auto";
 let selectedOutput: "cursor" | "web" = "cursor";

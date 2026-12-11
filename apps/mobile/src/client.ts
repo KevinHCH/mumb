@@ -35,6 +35,8 @@ interface StoredHost {
 const IDENTITY_KEY = "mumb_identity_v1";
 const HOST_KEY = "mumb_host_v1";
 const PREFS_KEY = "mumb_prefs_v1";
+const HISTORY_KEY = "mumb_history_v1";
+const MAX_HISTORY_ITEMS = 20;
 
 const appRootEl = document.querySelector<HTMLElement>(".app");
 const API_BASE_URL = (appRootEl?.dataset.apiUrl || "https://api.mumb.sh").replace(/\/$/, "");
@@ -86,6 +88,10 @@ const transcriptRawEl = document.getElementById("transcript-raw") as HTMLDivElem
 const transcriptBadge = document.getElementById("transcript-badge") as HTMLSpanElement | null;
 const transcriptCopyBtn = document.getElementById("transcript-copy") as HTMLButtonElement | null;
 const transcriptClearBtn = document.getElementById("transcript-clear") as HTMLButtonElement | null;
+const historySection = document.getElementById("history-section") as HTMLElement | null;
+const historyListEl = document.getElementById("history-list") as HTMLUListElement | null;
+const historyCountEl = document.getElementById("history-count") as HTMLSpanElement | null;
+const historyClearBtn = document.getElementById("history-clear") as HTMLButtonElement | null;
 const textInput = $<HTMLInputElement>("text-input");
 const sendPasteBtn = $<HTMLButtonElement>("send-paste");
 const sendEnterBtn = $<HTMLButtonElement>("send-enter");
@@ -710,9 +716,185 @@ function renderTranscriptUi() {
   renderQuotaGate();
 }
 
-function appendOrSetTranscript(text: string, raw?: string, forceAppend = false) {
+interface LocalHistoryItem {
+  id: string;
+  text: string;
+  createdAt: number;
+  source: "local" | "cloud";
+}
+
+let localHistory: LocalHistoryItem[] = [];
+
+function loadLocalHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return;
+    localHistory = parsed
+      .filter(
+        (item): item is LocalHistoryItem =>
+          item &&
+          typeof item.id === "string" &&
+          typeof item.text === "string" &&
+          item.text.trim().length > 0 &&
+          typeof item.createdAt === "number",
+      )
+      .slice(0, MAX_HISTORY_ITEMS);
+  } catch {
+    localHistory = [];
+  }
+}
+
+function saveLocalHistory() {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(localHistory.slice(0, MAX_HISTORY_ITEMS)));
+  } catch {
+    // storage unavailable or full
+  }
+}
+
+function addHistoryEntry(text: string, source: "local" | "cloud") {
   const clean = text.trim();
   if (!clean) return;
+  const newest = localHistory[0];
+  if (newest && newest.text === clean && Date.now() - newest.createdAt < 4000) {
+    return;
+  }
+  localHistory.unshift({
+    id: randomToken(6),
+    text: clean,
+    createdAt: Date.now(),
+    source,
+  });
+  if (localHistory.length > MAX_HISTORY_ITEMS) {
+    localHistory = localHistory.slice(0, MAX_HISTORY_ITEMS);
+  }
+  saveLocalHistory();
+  renderLocalHistory();
+}
+
+function formatHistoryTime(ts: number): string {
+  const d = new Date(ts);
+  const now = new Date();
+  const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (d.toDateString() === now.toDateString()) return time;
+  return `${d.toLocaleDateString([], { month: "short", day: "numeric" })} · ${time}`;
+}
+
+function renderLocalHistory() {
+  if (!historySection || !historyListEl) return;
+  if (localHistory.length === 0) {
+    historySection.hidden = true;
+    historyListEl.textContent = "";
+    return;
+  }
+  historySection.hidden = false;
+  if (historyCountEl) historyCountEl.textContent = String(localHistory.length);
+
+  historyListEl.textContent = "";
+  const frag = document.createDocumentFragment();
+  for (const item of localHistory) {
+    const li = document.createElement("li");
+    li.className = "history-item";
+    li.dataset.historyId = item.id;
+
+    const bodyBtn = document.createElement("button");
+    bodyBtn.type = "button";
+    bodyBtn.className = "history-body";
+    bodyBtn.dataset.historyLoad = item.id;
+
+    const textSpan = document.createElement("span");
+    textSpan.className = "history-text";
+    textSpan.textContent = item.text;
+
+    const metaSpan = document.createElement("span");
+    metaSpan.className = "history-meta tabular";
+    const srcLabel = item.source === "local" ? t("historySourceLocal") : t("historySourceCloud");
+    metaSpan.textContent = `${formatHistoryTime(item.createdAt)} · ${srcLabel}`;
+
+    bodyBtn.append(textSpan, metaSpan);
+
+    const actions = document.createElement("div");
+    actions.className = "history-actions";
+
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "history-btn";
+    copyBtn.dataset.historyCopy = item.id;
+    copyBtn.textContent = t("copy");
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "history-btn del";
+    delBtn.dataset.historyDelete = item.id;
+    delBtn.setAttribute("aria-label", t("historyDelete"));
+    delBtn.textContent = "×";
+
+    actions.append(copyBtn, delBtn);
+    li.append(bodyBtn, actions);
+    frag.append(li);
+  }
+  historyListEl.append(frag);
+}
+
+historyListEl?.addEventListener("click", async (e) => {
+  const target = e.target as HTMLElement;
+  const copyBtn = target.closest<HTMLButtonElement>("[data-history-copy]");
+  if (copyBtn) {
+    const entry = localHistory.find((h) => h.id === copyBtn.dataset.historyCopy);
+    if (!entry) return;
+    try {
+      await navigator.clipboard.writeText(entry.text);
+      copyBtn.textContent = t("copied");
+      copyBtn.classList.add("copied");
+      window.setTimeout(() => {
+        copyBtn.classList.remove("copied");
+        copyBtn.textContent = t("copy");
+      }, 1500);
+    } catch {
+      transcriptBox.value = entry.text;
+      renderTranscriptUi();
+      transcriptBox.focus();
+      transcriptBox.select();
+    }
+    return;
+  }
+
+  const delBtn = target.closest<HTMLButtonElement>("[data-history-delete]");
+  if (delBtn) {
+    localHistory = localHistory.filter((h) => h.id !== delBtn.dataset.historyDelete);
+    saveLocalHistory();
+    renderLocalHistory();
+    return;
+  }
+
+  const loadBtn = target.closest<HTMLButtonElement>("[data-history-load]");
+  if (loadBtn) {
+    const entry = localHistory.find((h) => h.id === loadBtn.dataset.historyLoad);
+    if (!entry) return;
+    transcriptBox.value = entry.text;
+    renderTranscriptUi();
+    transcriptBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    transcriptBox.focus();
+  }
+});
+
+historyClearBtn?.addEventListener("click", () => {
+  localHistory = [];
+  saveLocalHistory();
+  renderLocalHistory();
+});
+
+function appendOrSetTranscript(
+  text: string,
+  raw?: string,
+  forceAppend = false,
+  source: "local" | "cloud" = "local",
+) {
+  const clean = text.trim();
+  if (!clean) return;
+  addHistoryEntry(clean, source);
 
   if ((forceAppend || selectedOutput === "web") && transcriptBox.value.trim()) {
     transcriptBox.value = `${transcriptBox.value.trimEnd()}\n${clean}`;
@@ -806,6 +988,7 @@ function renderAll() {
   updateHostCard();
   renderPttUi();
   renderTranscriptUi();
+  renderLocalHistory();
   updateTurnstileVisibility();
   renderIdleActivityLog();
 }
@@ -1041,7 +1224,7 @@ function connectSocket(useRelay = false) {
           log(t("logConnected", { host: inner.hostName, ms: rtt }));
         } else if (inner.kind === "ack") {
           if (inner.transcript) {
-            appendOrSetTranscript(inner.transcript, inner.rawTranscript);
+            appendOrSetTranscript(inner.transcript, inner.rawTranscript, false, "local");
           }
           log(`${inner.status === "ok" ? "OK" : "!"}  ${inner.detail ?? "OK"} (${inner.latencyMs ?? 0} ms)`);
         }
@@ -1383,7 +1566,7 @@ async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number)
       return;
     }
 
-    appendOrSetTranscript(text, undefined, true);
+    appendOrSetTranscript(text, undefined, true, "cloud");
     log(t("logCloudDone", { ms: data.latencyMs ?? 0 }));
   } catch (err) {
     if (!cloudState.demoVerified) shouldResetTurnstile = true;
@@ -1675,6 +1858,7 @@ unpairBtn.addEventListener("click", () => {
 async function boot() {
   wireThemeToggle();
   loadPrefs();
+  loadLocalHistory();
   renderAll();
   void fetchCloudSession();
   if (!window.crypto?.subtle) {

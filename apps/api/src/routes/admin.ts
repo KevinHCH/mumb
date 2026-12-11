@@ -1,4 +1,4 @@
-import { and, desc, eq, gte } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { createAuth } from "../auth";
 import {
@@ -36,7 +36,7 @@ admin.get("/overview", async (c) => {
   const day7dAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const day7dStr = currentUtcDay(day7dAgo);
 
-  const [users, accounts, subs, presences, allUsage, anonRows, recentEvents] = await Promise.all([
+  const [users, accounts, subs, presences, allUsage, allAnonRows, recentEvents] = await Promise.all([
     db.select().from(user).orderBy(desc(user.createdAt)),
     db
       .select({ userId: account.userId, providerId: account.providerId })
@@ -44,7 +44,7 @@ admin.get("/overview", async (c) => {
     db.select().from(subscription),
     db.select().from(userPresence),
     db.select().from(usageLedger),
-    db.select().from(anonQuota).where(gte(anonQuota.day, day7dStr)),
+    db.select().from(anonQuota),
     db.select().from(userActivity).orderBy(desc(userActivity.createdAt)).limit(40),
   ]);
 
@@ -62,13 +62,19 @@ admin.get("/overview", async (c) => {
   const monthSecByUser = new Map<string, number>();
   const monthCostByUser = new Map<string, number>();
   const totalSecByUser = new Map<string, number>();
+  const totalCostByUser = new Map<string, number>();
   let monthSeconds = 0;
   let monthCostUsd = 0;
+  let allTimeUserSeconds = 0;
+  let allTimeUserCostUsd = 0;
 
   for (const u of allUsage) {
+    const cost = estimateProviderCostUsd(u.provider, u.durationSec);
     totalSecByUser.set(u.userId, (totalSecByUser.get(u.userId) ?? 0) + u.durationSec);
+    totalCostByUser.set(u.userId, (totalCostByUser.get(u.userId) ?? 0) + cost);
+    allTimeUserSeconds += u.durationSec;
+    allTimeUserCostUsd += cost;
     if (u.month === month) {
-      const cost = estimateProviderCostUsd(u.provider, u.durationSec);
       monthSecByUser.set(u.userId, (monthSecByUser.get(u.userId) ?? 0) + u.durationSec);
       monthCostByUser.set(u.userId, (monthCostByUser.get(u.userId) ?? 0) + cost);
       monthSeconds += u.durationSec;
@@ -113,6 +119,7 @@ admin.get("/overview", async (c) => {
       monthSeconds: monthSecByUser.get(u.id) ?? 0,
       monthCostUsd: Number((monthCostByUser.get(u.id) ?? 0).toFixed(4)),
       totalSeconds: totalSecByUser.get(u.id) ?? 0,
+      totalCostUsd: Number((totalCostByUser.get(u.id) ?? 0).toFixed(4)),
       visitCount: pres?.visitCount ?? 0,
       lastLoginAt: pres?.lastLoginAt ? pres.lastLoginAt.toISOString() : null,
       lastSeenAt: pres?.lastSeenAt ? pres.lastSeenAt.toISOString() : null,
@@ -130,11 +137,36 @@ admin.get("/overview", async (c) => {
   let anonClipsToday = 0;
   let anonClips7d = 0;
   let anonSeconds7d = 0;
-  for (const r of anonRows) {
-    anonClips7d += r.requests;
-    anonSeconds7d += r.seconds;
+  let anonMonthSeconds = 0;
+  let anonAllTimeSeconds = 0;
+  const anonMonthIps = new Set<string>();
+  const anonAllTimeIps = new Set<string>();
+  for (const r of allAnonRows) {
+    anonAllTimeSeconds += r.seconds;
+    anonAllTimeIps.add(r.ipHash);
+    if (r.day.startsWith(month)) {
+      anonMonthSeconds += r.seconds;
+      anonMonthIps.add(r.ipHash);
+    }
+    if (r.day >= day7dStr) {
+      anonClips7d += r.requests;
+      anonSeconds7d += r.seconds;
+    }
     if (r.day === today) anonClipsToday += r.requests;
   }
+
+  const anonMonthCostUsd = estimateProviderCostUsd("cf-deepgram-nova-3", anonMonthSeconds);
+  const anonAllTimeCostUsd = estimateProviderCostUsd("cf-deepgram-nova-3", anonAllTimeSeconds);
+  const anonEstimatedCost7dUsd = estimateProviderCostUsd("cf-deepgram-nova-3", anonSeconds7d);
+
+  const appMonthCostUsd = monthCostUsd + anonMonthCostUsd;
+  const appAllTimeCostUsd = allTimeUserCostUsd + anonAllTimeCostUsd;
+  const activeCloudUsersMonth = monthSecByUser.size;
+  const costPerRegisteredUserMonthUsd = users.length > 0 ? appMonthCostUsd / users.length : 0;
+  const costPerActiveCloudUserMonthUsd =
+    activeCloudUsersMonth > 0 ? monthCostUsd / activeCloudUsersMonth : 0;
+  const totalPeopleMonth = users.length + anonMonthIps.size;
+  const costPerPersonMonthUsd = totalPeopleMonth > 0 ? appMonthCostUsd / totalPeopleMonth : 0;
 
   return c.json({
     month,
@@ -148,9 +180,21 @@ admin.get("/overview", async (c) => {
       compUsers,
       monthSeconds,
       monthCostUsd: Number(monthCostUsd.toFixed(4)),
+      allTimeUserSeconds,
+      allTimeUserCostUsd: Number(allTimeUserCostUsd.toFixed(4)),
       anonClipsToday,
       anonClips7d,
-      anonEstimatedCost7dUsd: Number(estimateProviderCostUsd("cf-deepgram-nova-3", anonSeconds7d).toFixed(4)),
+      anonMonthSeconds,
+      anonMonthCostUsd: Number(anonMonthCostUsd.toFixed(4)),
+      anonAllTimeCostUsd: Number(anonAllTimeCostUsd.toFixed(4)),
+      anonEstimatedCost7dUsd: Number(anonEstimatedCost7dUsd.toFixed(4)),
+      anonUniqueIpsMonth: anonMonthIps.size,
+      appMonthCostUsd: Number(appMonthCostUsd.toFixed(4)),
+      appAllTimeCostUsd: Number(appAllTimeCostUsd.toFixed(4)),
+      activeCloudUsersMonth,
+      costPerRegisteredUserMonthUsd: Number(costPerRegisteredUserMonthUsd.toFixed(4)),
+      costPerActiveCloudUserMonthUsd: Number(costPerActiveCloudUserMonthUsd.toFixed(4)),
+      costPerPersonMonthUsd: Number(costPerPersonMonthUsd.toFixed(4)),
     },
     users: userRows,
     recentActivity: recentEvents.map((ev) => ({

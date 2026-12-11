@@ -58,9 +58,19 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
             <span class="kpi-sub">Paid · Unlimited</span>
           </article>
           <article class="kpi">
+            <span class="kpi-label">App cost (month)</span>
+            <strong id="kpi-app-cost" class="kpi-val tabular">$0.00</strong>
+            <span id="kpi-app-cost-sub" class="kpi-sub tabular">users $0 · demo $0 · all-time $0</span>
+          </article>
+          <article class="kpi">
+            <span class="kpi-label">Cost / person</span>
+            <strong id="kpi-cost-person" class="kpi-val tabular">$0.00</strong>
+            <span id="kpi-cost-person-sub" class="kpi-sub tabular">per user · $0 / active</span>
+          </article>
+          <article class="kpi">
             <span class="kpi-label">Cloud month</span>
             <strong id="kpi-mins" class="kpi-val tabular">0 min</strong>
-            <span id="kpi-cost" class="kpi-sub tabular">$0.00 est.</span>
+            <span id="kpi-cost" class="kpi-sub tabular">$0.00 users STT</span>
           </article>
           <article class="kpi">
             <span class="kpi-label">Anon demo</span>
@@ -81,7 +91,8 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
                   <th>User</th>
                   <th>Auth</th>
                   <th>Plan</th>
-                  <th>Month usage</th>
+                  <th>Usage</th>
+                  <th>Cost / person</th>
                   <th>Visits</th>
                   <th>Last seen</th>
                   <th>Actions</th>
@@ -139,6 +150,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
       monthSeconds: number;
       monthCostUsd: number;
       totalSeconds: number;
+      totalCostUsd: number;
       visitCount: number;
       lastLoginAt: string | null;
       lastSeenAt: string | null;
@@ -157,9 +169,21 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
         compUsers: number;
         monthSeconds: number;
         monthCostUsd: number;
+        allTimeUserSeconds: number;
+        allTimeUserCostUsd: number;
         anonClipsToday: number;
         anonClips7d: number;
+        anonMonthSeconds: number;
+        anonMonthCostUsd: number;
+        anonAllTimeCostUsd: number;
         anonEstimatedCost7dUsd: number;
+        anonUniqueIpsMonth: number;
+        appMonthCostUsd: number;
+        appAllTimeCostUsd: number;
+        activeCloudUsersMonth: number;
+        costPerRegisteredUserMonthUsd: number;
+        costPerActiveCloudUserMonthUsd: number;
+        costPerPersonMonthUsd: number;
       };
       users: AdminUser[];
       recentActivity: {
@@ -188,6 +212,13 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
 
     function fmtMins(sec: number): string {
       return `${(sec / 60).toFixed(1)} min`;
+    }
+
+    function fmtUsd(amount: number): string {
+      if (!amount || amount <= 0) return "$0.00";
+      if (amount < 0.01) return `$${amount.toFixed(4)}`;
+      if (amount < 1) return `$${amount.toFixed(3)}`;
+      return `$${amount.toFixed(2)}`;
     }
 
     function escapeHtml(s: string): string {
@@ -225,7 +256,11 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
               </td>
               <td class="tabular">
                 <div class="cell-primary">${fmtMins(u.monthSeconds)}</div>
-                <div class="cell-sub">$${u.monthCostUsd.toFixed(4)} · total ${fmtMins(u.totalSeconds)}</div>
+                <div class="cell-sub">total ${fmtMins(u.totalSeconds)}</div>
+              </td>
+              <td class="tabular">
+                <div class="cell-primary">${fmtUsd(u.monthCostUsd)}</div>
+                <div class="cell-sub">all-time ${fmtUsd(u.totalCostUsd)}</div>
               </td>
               <td class="tabular">${u.visitCount}</td>
               <td class="tabular">
@@ -301,11 +336,22 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
         document.getElementById("kpi-active")!.textContent = String(data.stats.active24h);
         document.getElementById("kpi-active-sub")!.textContent = `24h · ${data.stats.active7d} (7d)`;
         document.getElementById("kpi-paid")!.textContent = `${data.stats.proUsers} / ${data.stats.compUsers}`;
-        document.getElementById("kpi-mins")!.textContent = fmtMins(data.stats.monthSeconds);
-        document.getElementById("kpi-cost")!.textContent = `$${data.stats.monthCostUsd.toFixed(3)} est.`;
+        document.getElementById("kpi-app-cost")!.textContent = fmtUsd(data.stats.appMonthCostUsd);
+        document.getElementById("kpi-app-cost-sub")!.textContent =
+          `users ${fmtUsd(data.stats.monthCostUsd)} · demo ${fmtUsd(data.stats.anonMonthCostUsd)} · all-time ${fmtUsd(data.stats.appAllTimeCostUsd)}`;
+        document.getElementById("kpi-cost-person")!.textContent = fmtUsd(
+          data.stats.costPerRegisteredUserMonthUsd,
+        );
+        document.getElementById("kpi-cost-person-sub")!.textContent =
+          `per user · ${fmtUsd(data.stats.costPerActiveCloudUserMonthUsd)} / active (${data.stats.activeCloudUsersMonth}) · ${fmtUsd(data.stats.costPerPersonMonthUsd)} incl. demo`;
+        document.getElementById("kpi-mins")!.textContent = fmtMins(
+          data.stats.monthSeconds + data.stats.anonMonthSeconds,
+        );
+        document.getElementById("kpi-cost")!.textContent =
+          `users ${fmtMins(data.stats.monthSeconds)} · demo ${fmtMins(data.stats.anonMonthSeconds)}`;
         document.getElementById("kpi-anon")!.textContent = String(data.stats.anonClipsToday);
         document.getElementById("kpi-anon-sub")!.textContent =
-          `today · ${data.stats.anonClips7d} (7d, ~$${data.stats.anonEstimatedCost7dUsd.toFixed(3)})`;
+          `today · ${data.stats.anonClips7d} (7d, ${fmtUsd(data.stats.anonEstimatedCost7dUsd)}) · ${data.stats.anonUniqueIpsMonth} IPs/mo`;
 
         cachedUsers = data.users;
         renderUsers(searchInput.value);

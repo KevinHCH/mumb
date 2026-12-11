@@ -16,7 +16,7 @@ const { title, description, lang = "en", alternates = [] } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content={description} />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f0f0f0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#eae9e4" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Mumb" />
@@ -65,20 +65,20 @@ const { title, description, lang = "en", alternates = [] } = Astro.props;
       }
 
       :root {
-        --bg: #fafafa;
-        --surface: #f0f0f0;
-        --text: #1a1a1a;
-        --text-2: #3d3d3d;
-        --muted: #6b6b6b;
-        --rule: #e0e0e0;
-        /* Landing: a sheet laid on a desk. Dark lifts the sheet a step above the desk. */
-        --desk: #f0f0f0;
-        --sheet: #fafafa;
-        /* Borders of controls people press or type into (3:1 on the ground). */
-        --rule-strong: #858585;
-        --primary: #1a1a1a;
-        --primary-hover: #383838;
-        --on-primary: #fafafa;
+        --bg: #f4f3ef;
+        --surface: #eae9e4;
+        --text: #1b1b19;
+        --text-2: #3c3b38;
+        --muted: #63625d;
+        --rule: #d6d5cf;
+        /* Landing: a warm paper sheet laid on a recessed desk. */
+        --desk: #e9e8e3;
+        --sheet: #f5f4f0;
+        /* Borders of controls people press or type into (3:1+ on the ground). */
+        --rule-strong: #7d7c77;
+        --primary: #1b1b19;
+        --primary-hover: #363532;
+        --on-primary: #f5f4f0;
         /* Colour only for live state. */
         --ok: #15803d;
         --rec: #dc2626;

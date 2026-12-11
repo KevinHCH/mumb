@@ -113,13 +113,13 @@ const scenes = [
                 </button>
               </div>
               <div class="prompt-body">
-                <span class="prompt-caret" aria-hidden="true">&rsaquo;</span>
-                <p class="prompt-text">{c.hero.promptText}</p>
+                <span class="prompt-caret" aria-hidden="true">$</span>
+                <code class="prompt-text">{c.hero.promptText}</code>
               </div>
             </div>
           </div>
           <p class="then">
-            {c.hero.commandLabel}. {c.hero.thenBefore}{" "}<a href="/app">mumb.sh/app</a>{" "}{c.hero.thenAfter}
+            {c.hero.commandLabel}. {c.hero.thenBefore}{" "}<a href="/app">mumb.sh/app</a>{c.hero.thenAfter}
           </p>
           <span class="visually-hidden" aria-live="polite" data-copy-status></span>
 
@@ -280,17 +280,21 @@ const scenes = [
               </button>
             </div>
             <div class="prompt-body">
-              <span class="prompt-caret" aria-hidden="true">&rsaquo;</span>
-              <p class="prompt-text">{c.hero.promptText}</p>
+              <span class="prompt-caret" aria-hidden="true">$</span>
+              <code class="prompt-text">{c.hero.promptText}</code>
             </div>
           </div>
           <a class="close-link" href="/app">{c.close.openApp}</a>
         </div>
         <footer class="footer">
           <p><span class="footer-name">Mumb</span> {c.footer.tagline}</p>
-          <div class="lang-switch" role="group" aria-label={c.nav.language}>
-            <a href="/" hreflang="en" lang="en" aria-current={lang === "en" ? "page" : undefined}>English</a>
-            <a href="/es/" hreflang="es" lang="es" aria-current={lang === "es" ? "page" : undefined}>Español</a>
+          <div class="footer-links">
+            <a href="/install.sh">install.sh</a>
+            <a href="/llms.txt">llms.txt</a>
+            <div class="lang-switch" role="group" aria-label={c.nav.language}>
+              <a href="/" hreflang="en" lang="en" aria-current={lang === "en" ? "page" : undefined}>English</a>
+              <a href="/es/" hreflang="es" lang="es" aria-current={lang === "es" ? "page" : undefined}>Español</a>
+            </div>
           </div>
         </footer>
       </section>
@@ -704,11 +708,13 @@ const scenes = [
       user-select: none;
     }
     .prompt-text {
+      display: block;
       font-family: var(--font-mono);
       font-size: 0.9375rem;
       line-height: 1.6;
       color: var(--text);
-      text-wrap: pretty;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
     .command-copy {
       flex: none;
@@ -1060,6 +1066,23 @@ const scenes = [
       font-weight: 700;
       color: var(--text);
       margin-right: 0.5rem;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 1.25rem;
+    }
+    .footer-links > a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .footer-links > a:hover {
+      color: var(--text);
+      text-decoration: underline;
     }
 
     /* Tablet: the wing folds into a top bar. */

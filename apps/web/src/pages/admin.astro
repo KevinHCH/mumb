@@ -248,7 +248,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
               </td>
               <td class="cell-sub">${escapeHtml(providers)}</td>
               <td>
-                <select class="plan-select" data-plan-select="${escapeHtml(u.id)}" ${u.isAdmin ? "disabled" : ""}>
+                <select class="plan-select" data-plan-select="${escapeHtml(u.id)}">
                   <option value="free" ${u.plan === "free" ? "selected" : ""}>Free</option>
                   <option value="pro" ${u.plan === "pro" ? "selected" : ""}>Pro</option>
                   <option value="comp" ${u.plan === "comp" ? "selected" : ""}>Comp (Unlimited)</option>

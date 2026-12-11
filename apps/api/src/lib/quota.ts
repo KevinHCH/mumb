@@ -51,11 +51,10 @@ export function currentUtcMonth(now = new Date()): string {
 }
 
 export async function getUserPlan(db: AppDb, userId: string, isAdmin = false): Promise<"free" | "pro" | "comp"> {
-  if (isAdmin) return "comp";
   const row = await db.query.subscription.findFirst({
     where: eq(subscription.userId, userId),
   });
-  if (!row) return "free";
+  if (!row) return isAdmin ? "comp" : "free";
   if (row.plan === "comp" && row.status === "active") {
     return "comp";
   }

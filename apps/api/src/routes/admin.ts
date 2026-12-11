@@ -93,11 +93,13 @@ admin.get("/overview", async (c) => {
     const sub = subByUser.get(u.id);
     const pres = presenceByUser.get(u.id);
     const isAdmin = isAdminEmail(u.email, c.env.ADMIN_EMAILS);
-    const effectivePlan: "free" | "pro" | "comp" = isAdmin
-      ? "comp"
-      : sub?.plan === "comp" && sub.status === "active"
+    const effectivePlan: "free" | "pro" | "comp" = !sub
+      ? isAdmin
         ? "comp"
-        : sub?.plan === "pro" && (sub.status === "active" || sub.status === "trialing")
+        : "free"
+      : sub.plan === "comp" && sub.status === "active"
+        ? "comp"
+        : sub.plan === "pro" && (sub.status === "active" || sub.status === "trialing")
           ? "pro"
           : "free";
 

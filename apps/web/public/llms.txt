@@ -65,6 +65,7 @@ To paste directly into your active app (`Cmd+V` + optional Enter), grant Accessi
 
 - [Home (EN)](https://mumb.sh/)
 - [Inicio (ES)](https://mumb.sh/es/)
+- [GitHub Repository](https://github.com/KevinHCH/mumb)
 - [Phone App / Cloud Demo](https://mumb.sh/app)
 - [Account & Billing](https://mumb.sh/account)
 - [Installer Script](https://mumb.sh/install.sh)

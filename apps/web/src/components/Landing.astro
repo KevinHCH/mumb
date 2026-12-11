@@ -11,6 +11,7 @@ interface Props {
 const { lang } = Astro.props;
 const c = landing[lang];
 const site = "https://mumb.sh";
+const repoUrl = "https://github.com/KevinHCH/mumb";
 const apiUrl = import.meta.env.PUBLIC_API_URL || "https://api.mumb.sh";
 const home = lang === "en" ? "/" : "/es/";
 const maxSnr = 29.9;
@@ -73,7 +74,24 @@ const scenes = [
             <a href="/" hreflang="en" lang="en" aria-current={lang === "en" ? "page" : undefined}>EN</a>
             <a href="/es/" hreflang="es" lang="es" aria-current={lang === "es" ? "page" : undefined}>ES</a>
           </div>
-          <ThemeToggle label={c.nav.theme} />
+          <div class="wing-icons">
+            <a
+              class="icon-link"
+              href={repoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Mumb on GitHub"
+              title="GitHub · mumb"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.56 9.56 0 0 1 5 0c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"
+                ></path>
+              </svg>
+            </a>
+            <ThemeToggle label={c.nav.theme} />
+          </div>
         </div>
       </div>
     </header>
@@ -289,6 +307,15 @@ const scenes = [
         <footer class="footer">
           <p><span class="footer-name">Mumb</span> {c.footer.tagline}</p>
           <div class="footer-links">
+            <a class="footer-repo" href={repoUrl} target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.56 9.56 0 0 1 5 0c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"
+                ></path>
+              </svg>
+              <span>mumb</span>
+            </a>
             <a href="/install.sh">install.sh</a>
             <a href="/llms.txt">llms.txt</a>
             <div class="lang-switch" role="group" aria-label={c.nav.language}>
@@ -516,6 +543,33 @@ const scenes = [
       align-items: center;
       justify-content: space-between;
       gap: 1rem;
+    }
+    .wing-icons {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .icon-link {
+      display: inline-grid;
+      place-items: center;
+      flex: none;
+      width: 2.75rem;
+      height: 2.75rem;
+      border: 1px solid var(--rule-strong);
+      background: transparent;
+      color: var(--text);
+      text-decoration: none;
+      transition:
+        background-color 0.15s var(--ease-out),
+        color 0.15s var(--ease-out);
+    }
+    .icon-link:hover {
+      background: var(--text);
+      color: var(--bg);
+    }
+    .icon-link svg {
+      width: 1.125rem;
+      height: 1.125rem;
     }
     .lang-switch {
       display: flex;
@@ -1035,7 +1089,9 @@ const scenes = [
       max-width: 68rem;
     }
     .close h2 {
-      max-width: 18em;
+      max-width: none;
+      font-size: clamp(1.375rem, 1rem + 1.1vw, 2rem);
+      text-wrap: normal;
     }
     .prompt-box-close {
       margin-top: 2.25rem;
@@ -1076,9 +1132,13 @@ const scenes = [
     .footer-links > a {
       display: inline-flex;
       align-items: center;
+      gap: 0.4rem;
       min-height: 2.75rem;
       color: var(--muted);
       text-decoration: none;
+    }
+    .footer-links > a.footer-repo {
+      color: var(--text);
     }
     .footer-links > a:hover {
       color: var(--text);

@@ -34,6 +34,7 @@ const { title, description, lang = "en", alternates = [] } = Astro.props;
     <link id="site-favicon" rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     {alternates.map((alt) => <link rel="alternate" hreflang={alt.lang} href={alt.href} />)}
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs.txt" />
     <link rel="preload" href="/fonts/openmono-regular-latin.woff2" as="font" type="font/woff2" crossorigin />
     <script is:inline>
       // Apply a saved theme before first paint, so there is no flash.

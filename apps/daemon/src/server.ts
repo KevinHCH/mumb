@@ -1,6 +1,9 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { ServerWebSocket } from "bun";
+
+declare const __MUMB_EMBEDDED_HTML__: string | undefined;
+declare const __MUMB_EMBEDDED_CLIENT_JS__: string | undefined;
 import {
   decryptJson,
   deriveSharedAesKey,
@@ -62,21 +65,31 @@ export class MumbDaemon {
       this.sharedKeys.set(dev.deviceId, key);
     }
 
-    // Bundle the mobile TypeScript client using shared @mumb/protocol
-    const mobileRoot = resolve(import.meta.dir, "../../mobile");
-    this.mobileHtml = readFileSync(resolve(mobileRoot, "index.html"), "utf8");
-    const built = await Bun.build({
-      entrypoints: [resolve(mobileRoot, "src/client.ts")],
-      root: mobileRoot,
-      target: "browser",
-      minify: false,
-    });
-    if (!built.success) {
-      throw new Error(
-        `Failed to bundle mobile client: ${built.logs.map((l) => l.message).join("\n")}`,
-      );
+    // Use build-time embedded mobile assets when running as a standalone installed bundle;
+    // otherwise bundle directly from the monorepo for live development and tests.
+    const embeddedHtml = typeof __MUMB_EMBEDDED_HTML__ === "string" ? __MUMB_EMBEDDED_HTML__ : "";
+    const embeddedClientJs =
+      typeof __MUMB_EMBEDDED_CLIENT_JS__ === "string" ? __MUMB_EMBEDDED_CLIENT_JS__ : "";
+
+    if (embeddedHtml && embeddedClientJs) {
+      this.mobileHtml = embeddedHtml;
+      this.clientBundleJs = embeddedClientJs;
+    } else {
+      const mobileRoot = resolve(import.meta.dir, "../../mobile");
+      this.mobileHtml = readFileSync(resolve(mobileRoot, "index.html"), "utf8");
+      const built = await Bun.build({
+        entrypoints: [resolve(mobileRoot, "src/client.ts")],
+        root: mobileRoot,
+        target: "browser",
+        minify: false,
+      });
+      if (!built.success) {
+        throw new Error(
+          `Failed to bundle mobile client: ${built.logs.map((l) => l.message).join("\n")}`,
+        );
+      }
+      this.clientBundleJs = await built.outputs[0]!.text();
     }
-    this.clientBundleJs = await built.outputs[0]!.text();
   }
 
   createPairingSession(ttlMs = 5 * 60 * 1000): { qrData: QrPairingData; pairUrl: string } {
@@ -93,9 +106,10 @@ export class MumbDaemon {
     };
     const encoded = Buffer.from(JSON.stringify(qrData)).toString("base64url");
     const base = (this.opts.appUrl || this.lanBaseUrl).replace(/\/$/, "");
+    const sep = this.opts.appUrl ? "" : "/";
     return {
       qrData,
-      pairUrl: `${base}/#pair=${encoded}`,
+      pairUrl: `${base}${sep}#pair=${encoded}`,
     };
   }
 
@@ -119,11 +133,12 @@ export class MumbDaemon {
           });
         }
         if (url.pathname.startsWith("/fonts/")) {
-          // The phone page shares the web app's self-hosted fonts.
+          // The phone page shares the web app's self-hosted fonts when running from the repo.
           const name = url.pathname.slice("/fonts/".length);
           if (!/^[a-z0-9-]+\.woff2$/.test(name)) return new Response("Not found", { status: 404 });
-          const file = Bun.file(resolve(import.meta.dir, "../../web/public/fonts", name));
-          return new Response(file, {
+          const fontPath = resolve(import.meta.dir, "../../web/public/fonts", name);
+          if (!existsSync(fontPath)) return new Response("Not found", { status: 404 });
+          return new Response(Bun.file(fontPath), {
             headers: { "content-type": "font/woff2", "cache-control": "public, max-age=604800" },
           });
         }
@@ -135,8 +150,9 @@ export class MumbDaemon {
           "/favicon-dark.svg": "image/svg+xml; charset=utf-8",
         };
         if (url.pathname in brandAssets) {
-          const file = Bun.file(resolve(import.meta.dir, "../../web/public", url.pathname.slice(1)));
-          return new Response(file, {
+          const assetPath = resolve(import.meta.dir, "../../web/public", url.pathname.slice(1));
+          if (!existsSync(assetPath)) return new Response("Not found", { status: 404 });
+          return new Response(Bun.file(assetPath), {
             headers: {
               "content-type": brandAssets[url.pathname],
               "cache-control": "public, max-age=604800",

@@ -21,7 +21,13 @@ import {
   upsertUserPreferences,
 } from "./lib/preferences";
 import { getAnonDailyQuota, getUserMonthlyQuota } from "./lib/quota";
-import { hashIp, verifyTurnstileToken } from "./lib/turnstile";
+import {
+  DEMO_PASS_COOKIE,
+  hashIp,
+  parseCookie,
+  verifyDemoPassToken,
+  verifyTurnstileToken,
+} from "./lib/turnstile";
 import { adminRoutes } from "./routes/admin";
 import { handleTranscribe } from "./routes/transcribe";
 
@@ -120,8 +126,13 @@ app.get("/api/me", async (c) => {
   }
 
   const ip = c.req.header("cf-connecting-ip") ?? "unknown";
-  const ipHash = await hashIp(ip, env.BETTER_AUTH_SECRET || "mumb-dev-salt");
-  const quota = await getAnonDailyQuota(db, ipHash);
+  const salt = env.BETTER_AUTH_SECRET || "mumb-dev-salt";
+  const ipHash = await hashIp(ip, salt);
+  const cookieToken = parseCookie(c.req.header("cookie"), DEMO_PASS_COOKIE);
+  const [quota, demoVerified] = await Promise.all([
+    getAnonDailyQuota(db, ipHash),
+    verifyDemoPassToken(cookieToken, ipHash, salt),
+  ]);
 
   return c.json({
     authenticated: false,
@@ -129,6 +140,7 @@ app.get("/api/me", async (c) => {
     user: null,
     plan: "anon",
     quota,
+    demoVerified,
     features,
   });
 });

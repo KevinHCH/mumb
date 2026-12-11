@@ -42,6 +42,7 @@ jobs:
             web:
               - 'apps/web/**'
               - 'apps/mobile/**'
+              - 'apps/daemon/**'
               - 'packages/protocol/**'
               - 'package.json'
               - 'bun.lock'

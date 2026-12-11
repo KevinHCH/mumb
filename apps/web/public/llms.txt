@@ -1,0 +1,71 @@
+# Mumb
+
+> Whisper into your phone. Text lands at your cursor.
+
+Mumb is a local-first, end-to-end encrypted whisper dictation bridge that turns your phone into a private near-field microphone for your computer. Your Bluetooth earbuds stay in stereo music mode (never dropping to call mode or triggering ENC noise gates), while your phone captures raw whispered speech and sends it encrypted to a lightweight background daemon on your computer that runs whisper DSP + local `whisper.cpp` (Metal) and pastes the text directly at your active cursor.
+
+## Quick Install (macOS / Linux)
+
+```bash
+curl -fsSL https://mumb.sh/install.sh | bash && mumb
+```
+
+What the installer does:
+1. Installs Bun if not already present.
+2. Installs `whisper-cpp` via Homebrew on macOS (provides `whisper-server`).
+3. Downloads the quantized `ggml-large-v3-turbo-q5_0.bin` model (~574 MB, resumable) into `~/.mumb/models/`.
+4. Downloads the standalone Mumb daemon bundle (`https://mumb.sh/downloads/mumb-daemon.mjs`) into `~/.mumb/bin/` and installs the `mumb` command on your `PATH`.
+
+Installer flags:
+- `--with-cleanup`: also installs `llama.cpp` + `qwen2.5-1.5b-instruct-q4_k_m.gguf` for optional local AI filler-word cleanup.
+- `--no-model`: skips downloading the Whisper model.
+
+## CLI Commands
+
+```bash
+mumb                     # Start daemon (prints pairing QR on first run)
+mumb pair                # Start daemon and show a fresh pairing QR
+mumb service install     # Run Mumb silently in the background on macOS login (launchd)
+mumb service restart     # Restart the macOS background service
+mumb service status      # Check background service status
+mumb service uninstall   # Stop and remove the macOS background service
+mumb restart             # Shorthand for 'mumb service restart'
+mumb logs                # Show recent daemon logs (~/.mumb/daemon.log)
+mumb update              # Update daemon bundle from mumb.sh (restarts service if running)
+mumb version             # Print version (-v, -V, --version)
+mumb help                # Show CLI help (-h, --help)
+```
+
+Useful flags:
+- `--lan-only`: disable the E2EE relay and serve the phone page strictly over local LAN.
+- `--no-relay`: disable the E2EE relay while keeping local LAN WebSocket transport.
+- `--no-paste`: transcribe without pasting at the active cursor.
+- `--no-whisper`: run without starting local `whisper-server`.
+- `--no-cleanup`: run without starting local `llama-server`.
+
+## How It Works
+
+1. **Phone (`https://mumb.sh/app`)**: Captures raw microphone audio with browser noise suppression and auto-gain disabled so quiet whispers are preserved.
+2. **Encrypted Transport**: Pairs once via terminal QR code (ECDH P-256 key exchange). Audio and text are encrypted with AES-256-GCM before leaving the phone, traveling over direct LAN/Tailscale or a zero-knowledge WebSocket relay (`wss://relay.mumb.sh/ws`).
+3. **Local Daemon**: Decrypts audio locally, runs a whisper-tuned DSP chain (180 Hz 4th-order high-pass, 1.2–5.5 kHz presence lift, RMS normalization + soft tanh limiter), transcribes via warm local `whisper.cpp` on Metal (~0.3 s), optionally cleans filler words via local `Qwen2.5-1.5B`, and pastes at the active cursor while preserving the clipboard.
+4. **Cloud Demo & Pro**: Visitors can also try cloud whisper dictation directly in any browser at `https://mumb.sh/app` (5 free demo dictations/day, 5 min/month free with an account, or Pro at $7/month for 10 hours/month).
+
+## Measured Whisper Signal-to-Noise Ratio
+
+- Bluetooth TWS earbuds (HFP call mode, ENC noise gate): gated (-120 dB)
+- 3.5 mm analog inline mic: 1.4 dB SNR
+- MacBook Pro built-in mic array: 17.8 dB SNR
+- Phone MEMS mic + Mumb whisper DSP: 29.9 dB SNR (+3.2 dB gain from DSP alone)
+
+## macOS Note
+
+To paste directly into your active app (`Cmd+V` + optional Enter), grant Accessibility permission to your terminal (or Bun when running via `launchd`) in **System Settings -> Privacy & Security -> Accessibility**.
+
+## Links
+
+- [Home (EN)](https://mumb.sh/)
+- [Inicio (ES)](https://mumb.sh/es/)
+- [Phone App / Cloud Demo](https://mumb.sh/app)
+- [Account & Billing](https://mumb.sh/account)
+- [Installer Script](https://mumb.sh/install.sh)
+- [Standalone Daemon Bundle](https://mumb.sh/downloads/mumb-daemon.mjs)

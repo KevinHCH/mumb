@@ -1,7 +1,9 @@
 import {
   decryptJson,
   deriveSharedAesKey,
+  encodeWav16 as encodeWav16Bytes,
   encryptJson,
+  enhanceWhisperPcm16,
   fromBase64Url,
   generateIdentityKeyPair,
   randomToken,
@@ -154,6 +156,13 @@ function renderPrefs() {
   renderToggle(autoEnterBtn, autoEnterEnabled, "autoEnter");
   autoEnterBtn.disabled = selectedOutput === "web";
   renderTranscriptUi();
+  transcriptBox.classList.remove("fresh");
+  void transcriptBox.offsetWidth;
+  transcriptBox.classList.add("fresh");
+  window.setTimeout(() => transcriptBox.classList.remove("fresh"), 900);
+  if (!isPairedConnected()) {
+    transcriptBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
 }
 
 langSeg.addEventListener("click", (e) => {
@@ -228,6 +237,8 @@ interface CloudSessionState {
   plan: "anon" | "free" | "pro" | "comp";
   quota: CloudQuota | null;
   turnstileRequired: boolean;
+  demoVerified: boolean;
+  sessionLoaded: boolean;
 }
 
 let cloudState: CloudSessionState = {
@@ -235,6 +246,8 @@ let cloudState: CloudSessionState = {
   plan: "anon",
   quota: null,
   turnstileRequired: Boolean(TURNSTILE_SITE_KEY),
+  demoVerified: false,
+  sessionLoaded: false,
 };
 
 interface TurnstileApi {
@@ -255,6 +268,31 @@ interface TurnstileApi {
 let turnstileToken = "";
 let turnstileWidgetId: string | null = null;
 let turnstileScriptLoading = false;
+let turnstileTokenWaiters: Array<(token: string) => void> = [];
+
+function resolveTurnstileWaiters(token: string) {
+  const waiters = turnstileTokenWaiters;
+  turnstileTokenWaiters = [];
+  for (const resolve of waiters) resolve(token);
+}
+
+function waitForTurnstileToken(timeoutMs = 3000): Promise<string> {
+  if (turnstileToken) return Promise.resolve(turnstileToken);
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (tok: string) => {
+      if (done) return;
+      done = true;
+      window.clearTimeout(timer);
+      resolve(tok);
+    };
+    const timer = window.setTimeout(() => {
+      turnstileTokenWaiters = turnstileTokenWaiters.filter((fn) => fn !== finish);
+      finish("");
+    }, timeoutMs);
+    turnstileTokenWaiters.push(finish);
+  });
+}
 
 function getTurnstileApi(): TurnstileApi | null {
   return (window as unknown as { turnstile?: TurnstileApi }).turnstile ?? null;
@@ -318,8 +356,10 @@ function updateTurnstileVisibility() {
   if (!turnstileSlot) return;
   const shouldShow = Boolean(
     TURNSTILE_SITE_KEY &&
+      cloudState.sessionLoaded &&
       !isPairedConnected() &&
       !cloudState.authenticated &&
+      !cloudState.demoVerified &&
       cloudState.turnstileRequired &&
       !getBlockedCloudReason(),
   );
@@ -338,6 +378,7 @@ function updateTurnstileVisibility() {
       size: "flexible",
       callback: (token) => {
         turnstileToken = token;
+        resolveTurnstileWaiters(token);
         if (lastInlineError === t("cloudTurnstileRequired")) {
           lastInlineError = null;
           renderPttUi();
@@ -348,6 +389,7 @@ function updateTurnstileVisibility() {
       },
       "error-callback": () => {
         turnstileToken = "";
+        resolveTurnstileWaiters("");
       },
     });
   };
@@ -379,10 +421,12 @@ function resetTurnstileWidget() {
 }
 
 let lastSessionCheckAt = 0;
+let activeSessionPromise: Promise<void> | null = null;
 
-async function fetchCloudSession() {
+function fetchCloudSession(): Promise<void> {
   lastSessionCheckAt = Date.now();
-  try {
+  const promise = (async () => {
+    try {
     const res = await fetch(`${API_BASE_URL}/api/me?source=app`, { credentials: "include" });
     if (!res.ok) return;
     const data = (await res.json()) as {
@@ -397,6 +441,7 @@ async function fetchCloudSession() {
         autoEnter?: boolean;
       } | null;
       quota?: CloudQuota;
+      demoVerified?: boolean;
       features?: { turnstile?: boolean };
     };
     if (data.authenticated && data.authProvider) {
@@ -411,6 +456,8 @@ async function fetchCloudSession() {
       plan: data.plan ?? "anon",
       quota: data.quota ?? null,
       turnstileRequired: Boolean(data.features?.turnstile && TURNSTILE_SITE_KEY),
+      demoVerified: Boolean(data.demoVerified),
+      sessionLoaded: true,
     };
     if (data.authenticated && data.preferences) {
       const p = data.preferences;
@@ -435,7 +482,14 @@ async function fetchCloudSession() {
     updateTurnstileVisibility();
   } catch {
     // API offline or local daemon-only usage
+    cloudState.sessionLoaded = true;
+    updateTurnstileVisibility();
+  } finally {
+    if (activeSessionPromise === promise) activeSessionPromise = null;
   }
+  })();
+  activeSessionPromise = promise;
+  return promise;
 }
 
 // Revalidate rolling 30-day session automatically when returning to the tab after > 5 min idle.
@@ -507,6 +561,13 @@ function appendOrSetTranscript(text: string, raw?: string, forceAppend = false) 
     }
   }
   renderTranscriptUi();
+  transcriptBox.classList.remove("fresh");
+  void transcriptBox.offsetWidth;
+  transcriptBox.classList.add("fresh");
+  window.setTimeout(() => transcriptBox.classList.remove("fresh"), 900);
+  if (!isPairedConnected()) {
+    transcriptBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
 }
 
 function formatElapsed(ms: number): string {
@@ -546,12 +607,17 @@ function renderPttUi() {
     pttBtn.setAttribute("aria-label", t("holdToWhisper"));
     pttLabel.textContent = t("holdToWhisper");
     if (pttHint) {
+      const showingError = Boolean(lastInlineError);
+      pttHint.classList.toggle("is-error", showingError);
       pttHint.textContent = lastInlineError
         ? lastInlineError
         : desktop
           ? t("desktopHint")
           : t("doubleTapHint");
     }
+  }
+  if ((locked || recording || isTranscribingCloud) && pttHint) {
+    pttHint.classList.remove("is-error");
   }
 
   if (pttTimer) {
@@ -591,8 +657,14 @@ document.querySelectorAll<HTMLButtonElement>("[data-ui-lang]").forEach((btn) => 
   });
 });
 
+function syncModeAttribute() {
+  if (!appRootEl) return;
+  appRootEl.dataset.mode = isPairedConnected() || Boolean(currentHost) ? "paired" : "demo";
+}
+
 function setControlsEnabled(enabled: boolean) {
   hostConnected = enabled;
+  syncModeAttribute();
   // Voice circle always works: paired uses local E2EE Whisper + AI cleanup; unpaired uses api.mumb.sh Cloud AI.
   pttBtn.disabled = false;
   sendPasteBtn.disabled = !enabled;
@@ -660,17 +732,24 @@ async function sendEncrypted(msg: ClientToHostMessage) {
 }
 
 function updateHostCard() {
+  syncModeAttribute();
+  const installLinkEl = document.getElementById("install-mac-link") as HTMLAnchorElement | null;
   if (!currentHost) {
     hostNameEl.textContent = t("pairTitle");
     hostSubEl.textContent = t("notPairedHint");
     unpairBtn.hidden = true;
     unpairBtn.style.display = "none";
+    if (installLinkEl) {
+      installLinkEl.hidden = false;
+      installLinkEl.textContent = t("installLink");
+    }
     return;
   }
   hostNameEl.textContent = currentHost.hostName;
   hostSubEl.textContent = currentHost.paired ? t("pairedSub", { id: currentHost.hostId }) : t("pairing");
   unpairBtn.hidden = false;
   unpairBtn.style.display = "";
+  if (installLinkEl) installLinkEl.hidden = true;
 }
 
 function connectSocket(useRelay = false) {
@@ -811,6 +890,7 @@ const HOLD_THRESHOLD_MS = 260;
 let audioCtx: AudioContext | null = null;
 let mediaStream: MediaStream | null = null;
 let processor: ScriptProcessorNode | null = null;
+let silentGain: GainNode | null = null;
 let pcmChunks: Float32Array[] = [];
 let isRecording = false;
 let isTranscribingCloud = false;
@@ -826,28 +906,9 @@ let lastTapReleaseAt = 0;
 let activePointerId: number | null = null;
 let pendingShortTapTimer: number | null = null;
 
-function encodeWav16(pcm16: Int16Array, sampleRate: number): Blob {
-  const dataBytes = pcm16.byteLength;
-  const buffer = new ArrayBuffer(44 + dataBytes);
-  const view = new DataView(buffer);
-  const writeStr = (off: number, str: string) => {
-    for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
-  };
-  writeStr(0, "RIFF");
-  view.setUint32(4, 36 + dataBytes, true);
-  writeStr(8, "WAVE");
-  writeStr(12, "fmt ");
-  view.setUint32(16, 16, true); // PCM chunk size
-  view.setUint16(20, 1, true); // PCM format
-  view.setUint16(22, 1, true); // mono
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * 2, true); // byte rate
-  view.setUint16(32, 2, true); // block align
-  view.setUint16(34, 16, true); // bits per sample
-  writeStr(36, "data");
-  view.setUint32(40, dataBytes, true);
-  new Uint8Array(buffer, 44).set(new Uint8Array(pcm16.buffer, pcm16.byteOffset, pcm16.byteLength));
-  return new Blob([buffer], { type: "audio/wav" });
+function encodeWav16(pcmBytes: Uint8Array, sampleRate: number): Blob {
+  const wav = encodeWav16Bytes(pcmBytes, sampleRate);
+  return new Blob([wav], { type: "audio/wav" });
 }
 
 function updateAudioVisuals(normLevel: number) {
@@ -898,9 +959,11 @@ async function cleanupAudioResources() {
   resetAudioVisuals();
 
   processor?.disconnect();
+  silentGain?.disconnect();
   mediaStream?.getTracks().forEach((tr) => tr.stop());
   const ctx = audioCtx;
   processor = null;
+  silentGain = null;
   mediaStream = null;
   audioCtx = null;
   if (ctx) {
@@ -945,6 +1008,15 @@ async function startRecording(mode: "hold" | "locked") {
   startRecordingTimer();
 
   try {
+    // Create and resume AudioContext synchronously inside the user gesture BEFORE awaiting
+    // getUserMedia so iOS Safari does not leave the context suspended and emit silence.
+    const AudioContextCtor =
+      window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    audioCtx = new AudioContextCtor();
+    if (audioCtx.state === "suspended") {
+      void audioCtx.resume().catch(() => {});
+    }
+
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: {
         echoCancellation: false,
@@ -953,17 +1025,19 @@ async function startRecording(mode: "hold" | "locked") {
         channelCount: 1,
       },
     });
-    if (seq !== sessionSeq || !isRecording) {
+    if (seq !== sessionSeq || !isRecording || !audioCtx) {
       stream.getTracks().forEach((tr) => tr.stop());
       return;
     }
     mediaStream = stream;
-    const AudioContextCtor =
-      window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    audioCtx = new AudioContextCtor();
+    if (audioCtx.state === "suspended") {
+      await audioCtx.resume().catch(() => {});
+    }
     recordSampleRate = audioCtx.sampleRate;
     const source = audioCtx.createMediaStreamSource(mediaStream);
     processor = audioCtx.createScriptProcessor(4096, 1, 1);
+    silentGain = audioCtx.createGain();
+    silentGain.gain.value = 0;
 
     processor.onaudioprocess = (e) => {
       if (!isRecording || seq !== sessionSeq) return;
@@ -977,7 +1051,8 @@ async function startRecording(mode: "hold" | "locked") {
     };
 
     source.connect(processor);
-    processor.connect(audioCtx.destination);
+    processor.connect(silentGain);
+    silentGain.connect(audioCtx.destination);
   } catch (err) {
     if (seq !== sessionSeq) return;
     lastInlineError = t("logMicError", { error: (err as Error).message });
@@ -1000,21 +1075,51 @@ async function abortRecording(silent: boolean) {
 }
 
 async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number) {
-  if (!cloudState.authenticated && cloudState.turnstileRequired && !turnstileToken) {
-    lastInlineError = t("cloudTurnstileRequired");
+  // Detect completely silent mic capture (e.g. muted OS route or suspended audio track) before uploading.
+  let maxAbs = 0;
+  for (let i = 0; i < pcm16.length; i++) {
+    const a = Math.abs(pcm16[i]!);
+    if (a > maxAbs) maxAbs = a;
+  }
+  if (maxAbs < 8) {
+    lastInlineError = t("cloudSilentMic");
     log(lastInlineError);
-    updateTurnstileVisibility();
     renderPttUi();
     return;
   }
 
+  if (!cloudState.sessionLoaded && activeSessionPromise) {
+    await activeSessionPromise.catch(() => {});
+  }
+
+  const needsTurnstile = !cloudState.authenticated && !cloudState.demoVerified && cloudState.turnstileRequired;
+  if (needsTurnstile && !turnstileToken) {
+    cloudState.sessionLoaded = true;
+    updateTurnstileVisibility();
+    isTranscribingCloud = true;
+    renderPttUi();
+    const awaited = await waitForTurnstileToken(3000);
+    isTranscribingCloud = false;
+    if (!awaited) {
+      lastInlineError = t("cloudTurnstileRequired");
+      log(lastInlineError);
+      renderPttUi();
+      turnstileSlot?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      return;
+    }
+  }
+
   const durationSec = (pcm16.length / sampleRate).toFixed(1);
   const langLabel = selectedLang === "auto" ? t("auto") : selectedLang.toUpperCase();
-  const wavBlob = encodeWav16(pcm16, sampleRate);
+  // Apply the exact same Whisper DSP chain (180 Hz HPF + 1.2-5.5 kHz presence lift + RMS lift)
+  // that the local daemon uses so raw/whispered phone audio arrives loud and crisp at Cloud STT.
+  const rawBytes = new Uint8Array(pcm16.buffer, pcm16.byteOffset, pcm16.byteLength);
+  const enhancedBytes = enhanceWhisperPcm16(rawBytes, sampleRate);
+  const wavBlob = encodeWav16(enhancedBytes, sampleRate);
   const form = new FormData();
   form.append("file", wavBlob, "whisper.wav");
   form.append("language", selectedLang);
-  if (turnstileToken) {
+  if (turnstileToken && !cloudState.demoVerified) {
     form.append("turnstileToken", turnstileToken);
   }
 
@@ -1023,6 +1128,7 @@ async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number)
   renderPttUi();
   log(t("logCloudTranscribing", { s: durationSec, lang: langLabel }));
 
+  let shouldResetTurnstile = false;
   try {
     const res = await fetch(CLOUD_TRANSCRIBE_URL, {
       method: "POST",
@@ -1035,7 +1141,14 @@ async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number)
       error?: string;
       latencyMs?: number;
       quota?: CloudQuota;
+      demoVerified?: boolean;
     };
+
+    if (data.demoVerified) {
+      cloudState.demoVerified = true;
+      turnstileToken = "";
+      updateTurnstileVisibility();
+    }
 
     if (data.quota) {
       cloudState.quota = data.quota;
@@ -1043,15 +1156,19 @@ async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number)
     }
 
     if (data.code === "turnstile_required" || data.code === "turnstile_failed") {
+      cloudState.demoVerified = false;
+      cloudState.sessionLoaded = true;
       cloudState.turnstileRequired = Boolean(TURNSTILE_SITE_KEY);
+      shouldResetTurnstile = true;
       lastInlineError = t("cloudTurnstileRequired");
       log(lastInlineError);
       updateTurnstileVisibility();
+      turnstileSlot?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       return;
     }
     if (data.code === "demo_limit_reached") {
       if (!data.quota) {
-        cloudState.quota = { used: 5, limit: 5, remaining: 0, unit: "requests" };
+        cloudState.quota = { tier: "anon", used: 5, limit: 5, remaining: 0, unit: "requests", maxClipSec: 30 };
       }
       lastInlineError = t("cloudDemoLimit");
       log(lastInlineError);
@@ -1075,6 +1192,7 @@ async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number)
       return;
     }
     if (!res.ok) {
+      if (!cloudState.demoVerified) shouldResetTurnstile = true;
       lastInlineError = t("cloudError", { error: data.error ?? `HTTP ${res.status}` });
       log(lastInlineError);
       return;
@@ -1090,10 +1208,13 @@ async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number)
     appendOrSetTranscript(text, undefined, true);
     log(t("logCloudDone", { ms: data.latencyMs ?? 0 }));
   } catch (err) {
+    if (!cloudState.demoVerified) shouldResetTurnstile = true;
     lastInlineError = t("cloudError", { error: (err as Error).message });
     log(lastInlineError);
   } finally {
-    resetTurnstileWidget();
+    if (shouldResetTurnstile) {
+      resetTurnstileWidget();
+    }
     isTranscribingCloud = false;
     renderPttUi();
   }
@@ -1297,6 +1418,13 @@ pttCancelBtn?.addEventListener("click", () => void abortRecording(false));
 
 transcriptBox.addEventListener("input", () => {
   renderTranscriptUi();
+  transcriptBox.classList.remove("fresh");
+  void transcriptBox.offsetWidth;
+  transcriptBox.classList.add("fresh");
+  window.setTimeout(() => transcriptBox.classList.remove("fresh"), 900);
+  if (!isPairedConnected()) {
+    transcriptBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
 });
 
 transcriptCopyBtn?.addEventListener("click", async () => {
@@ -1323,6 +1451,13 @@ transcriptClearBtn?.addEventListener("click", () => {
     transcriptRawEl.textContent = "";
   }
   renderTranscriptUi();
+  transcriptBox.classList.remove("fresh");
+  void transcriptBox.offsetWidth;
+  transcriptBox.classList.add("fresh");
+  window.setTimeout(() => transcriptBox.classList.remove("fresh"), 900);
+  if (!isPairedConnected()) {
+    transcriptBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
 });
 
 async function sendText(autoEnter: boolean) {

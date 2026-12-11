@@ -13,7 +13,67 @@ import {
   recordUserUsage,
   type QuotaSnapshot,
 } from "../lib/quota";
-import { hashIp, verifyTurnstileToken } from "../lib/turnstile";
+import {
+  buildDemoPassCookie,
+  createDemoPassToken,
+  DEMO_PASS_COOKIE,
+  hashIp,
+  parseCookie,
+  verifyDemoPassToken,
+  verifyTurnstileToken,
+} from "../lib/turnstile";
+
+function sanitizeCloudTranscript(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  const noiseOnly = [
+    /^[¡!]?sub?scr[ií]bete[!.]*$/i,
+    /^gracias por ver( el v[ií]deo)?[.!]*$/i,
+    /^subt[ií]tulos realizados por.*$/i,
+    /^thank you for watching[.!]*$/i,
+    /^thanks for watching[.!]*$/i,
+    /^\[(?:m[uú]sica|music|silencio|silence|applause|laughter)\]$/i,
+    /^\((?:silencio|risas|m[uú]sica|music|laughter|applause)\)$/i,
+  ];
+  for (const re of noiseOnly) {
+    if (re.test(trimmed)) return "";
+  }
+  return trimmed;
+}
+
+async function runWhisperFallback(
+  env: ApiEnv,
+  rawBuf: ArrayBuffer,
+  language: string,
+  vocabTerms: string[],
+): Promise<{ text: string; language: string; provider: string }> {
+  const base64Audio = bytesToBase64(new Uint8Array(rawBuf));
+  const input: {
+    audio: string;
+    task: string;
+    vad_filter: boolean;
+    condition_on_previous_text: boolean;
+    language?: string;
+    initial_prompt?: string;
+  } = {
+    audio: base64Audio,
+    task: "transcribe",
+    vad_filter: false,
+    condition_on_previous_text: false,
+  };
+  if (language === "es" || language === "en") {
+    input.language = language;
+  }
+  if (vocabTerms.length > 0) {
+    input.initial_prompt = vocabTerms.join(", ");
+  }
+  const res = await env.AI.run("@cf/openai/whisper-large-v3-turbo", input);
+  return {
+    text: sanitizeCloudTranscript(res.text ?? ""),
+    language: res.transcription_info?.language ?? language,
+    provider: "cf-whisper-large-v3-turbo",
+  };
+}
 
 async function runCloudStt(
   env: ApiEnv,
@@ -56,39 +116,21 @@ async function runCloudStt(
     } else {
       novaRes = await env.AI.run("@cf/deepgram/nova-3", buildNovaInput(false));
     }
-    const text = novaRes.results?.channels?.[0]?.alternatives?.[0]?.transcript?.trim() ?? "";
-    return {
-      text,
-      language: language === "auto" ? "multi" : language,
-      provider: "cf-deepgram-nova-3",
-    };
+    const text = sanitizeCloudTranscript(
+      novaRes.results?.channels?.[0]?.alternatives?.[0]?.transcript ?? "",
+    );
+    if (text) {
+      return {
+        text,
+        language: language === "auto" ? "multi" : language,
+        provider: "cf-deepgram-nova-3",
+      };
+    }
+    // Deepgram Nova-3 sometimes returns an empty transcript on soft/whispered clips.
+    // Fall back to Whisper Large v3 Turbo (with vad_filter: false) before giving up.
+    return await runWhisperFallback(env, rawBuf, language, vocabTerms);
   } catch {
-    const base64Audio = bytesToBase64(new Uint8Array(rawBuf));
-    const input: {
-      audio: string;
-      task: string;
-      vad_filter: boolean;
-      condition_on_previous_text: boolean;
-      language?: string;
-      initial_prompt?: string;
-    } = {
-      audio: base64Audio,
-      task: "transcribe",
-      vad_filter: false,
-      condition_on_previous_text: false,
-    };
-    if (language === "es" || language === "en") {
-      input.language = language;
-    }
-    if (vocabTerms.length > 0) {
-      input.initial_prompt = vocabTerms.join(", ");
-    }
-    const res = await env.AI.run("@cf/openai/whisper-large-v3-turbo", input);
-    return {
-      text: (res.text ?? "").trim(),
-      language: res.transcription_info?.language ?? language,
-      provider: "cf-whisper-large-v3-turbo",
-    };
+    return await runWhisperFallback(env, rawBuf, language, vocabTerms);
   }
 }
 
@@ -136,6 +178,8 @@ export async function handleTranscribe(c: Context<{ Bindings: ApiEnv }>): Promis
 
   let ipHash: string | null = null;
   let preQuota: QuotaSnapshot;
+  let demoVerified = false;
+  let demoPassCookieHeader: string | null = null;
   const userIsAdmin = authSession?.user
     ? isAdminEmail(authSession.user.email, env.ADMIN_EMAILS)
     : false;
@@ -166,22 +210,36 @@ export async function handleTranscribe(c: Context<{ Bindings: ApiEnv }>): Promis
       );
     }
   } else {
-    // Anonymous demo path: enforce Cloudflare Turnstile (when configured) + daily per-IP quota in D1.
+    const salt = env.BETTER_AUTH_SECRET || "mumb-dev-salt";
+    ipHash = await hashIp(ip, salt);
+    const cookieToken = parseCookie(c.req.header("cookie"), DEMO_PASS_COOKIE);
+    const hasValidDemoPass = await verifyDemoPassToken(cookieToken, ipHash, salt);
+
+    // Anonymous demo path: enforce Turnstile once (then issue a signed 12h HttpOnly demo cookie)
+    // + daily per-IP quota in D1.
     if (env.TURNSTILE_SECRET_KEY) {
-      const check = await verifyTurnstileToken({
-        secretKey: env.TURNSTILE_SECRET_KEY,
-        token: turnstileToken,
-        remoteIp: ip,
-      });
-      if (!check.ok) {
-        return c.json(
-          {
-            code: turnstileToken ? "turnstile_failed" : "turnstile_required",
-            error: "Please complete the human verification challenge or sign in to continue.",
-            errorCodes: check.errorCodes,
-          },
-          403,
-        );
+      if (hasValidDemoPass) {
+        demoVerified = true;
+      } else {
+        const check = await verifyTurnstileToken({
+          secretKey: env.TURNSTILE_SECRET_KEY,
+          token: turnstileToken,
+          remoteIp: ip,
+        });
+        if (!check.ok) {
+          return c.json(
+            {
+              code: turnstileToken ? "turnstile_failed" : "turnstile_required",
+              error: "Please complete the human verification challenge or sign in to continue.",
+              errorCodes: check.errorCodes,
+            },
+            403,
+          );
+        }
+        demoVerified = true;
+        const passToken = await createDemoPassToken(ipHash, salt);
+        const isProdMumb = (env.BETTER_AUTH_URL || "https://api.mumb.sh").includes("mumb.sh");
+        demoPassCookieHeader = buildDemoPassCookie(passToken, { isProdMumb });
       }
     }
 
@@ -195,7 +253,6 @@ export async function handleTranscribe(c: Context<{ Bindings: ApiEnv }>): Promis
       );
     }
 
-    ipHash = await hashIp(ip, env.BETTER_AUTH_SECRET || "mumb-dev-salt");
     preQuota = await getAnonDailyQuota(db, ipHash);
     if (preQuota.remaining <= 0) {
       return c.json(
@@ -219,41 +276,54 @@ export async function handleTranscribe(c: Context<{ Bindings: ApiEnv }>): Promis
       }
     }
     const stt = await runCloudStt(env, rawBuf, file.type || "audio/wav", language, vocabTerms);
-    let updatedQuota: QuotaSnapshot;
-    if (authSession?.user) {
-      await recordUserUsage(db, {
-        userId: authSession.user.id,
-        durationSec,
-        provider: stt.provider,
-      });
-      await recordUserActivity(db, {
-        userId: authSession.user.id,
-        event: "transcribe",
-        source: "app",
-      }).catch(() => {});
-      updatedQuota = await getUserMonthlyQuota(db, authSession.user.id, { isAdmin: userIsAdmin });
-    } else {
-      updatedQuota = await recordAnonUsage(db, {
-        ipHash: ipHash!,
-        durationSec,
-      });
+    let updatedQuota: QuotaSnapshot = preQuota;
+    // Never burn quota when STT detects no speech.
+    if (stt.text.length > 0) {
+      if (authSession?.user) {
+        await recordUserUsage(db, {
+          userId: authSession.user.id,
+          durationSec,
+          provider: stt.provider,
+        });
+        await recordUserActivity(db, {
+          userId: authSession.user.id,
+          event: "transcribe",
+          source: "app",
+        }).catch(() => {});
+        updatedQuota = await getUserMonthlyQuota(db, authSession.user.id, { isAdmin: userIsAdmin });
+      } else {
+        updatedQuota = await recordAnonUsage(db, {
+          ipHash: ipHash!,
+          durationSec,
+        });
+      }
     }
 
-    return c.json({
+    const res = c.json({
       text: stt.text,
       language: stt.language,
       durationSec,
       latencyMs: Date.now() - t0,
       provider: stt.provider,
       quota: updatedQuota,
+      demoVerified: authSession?.user ? undefined : demoVerified,
     });
+    if (demoPassCookieHeader) {
+      res.headers.append("set-cookie", demoPassCookieHeader);
+    }
+    return res;
   } catch (err) {
-    return c.json(
+    const res = c.json(
       {
         code: "stt_upstream_error",
         error: `Cloud transcription failed: ${(err as Error).message}`,
+        demoVerified: authSession?.user ? undefined : demoVerified,
       },
       502,
     );
+    if (demoPassCookieHeader) {
+      res.headers.append("set-cookie", demoPassCookieHeader);
+    }
+    return res;
   }
 }

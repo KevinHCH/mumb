@@ -11,7 +11,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
   title="Mumb · Push to whisper"
   description="Hold to whisper or double-tap for hands-free dictation. Mumb transcribes locally and pastes at your cursor."
 >
-  <div class="app" data-api-url={apiUrl} data-turnstile-site-key={turnstileSiteKey}>
+  <div class="app" data-mode="demo" data-api-url={apiUrl} data-turnstile-site-key={turnstileSiteKey}>
     <header class="bar">
       <BrandMark href="/" i18nLabel="home" ariaLabel="Mumb home" />
       <div class="bar-end">
@@ -31,9 +31,10 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
     <main class="main">
       <section class="host">
         <div class="host-text">
-          <div id="host-name" class="host-name">Connect a computer</div>
-          <div id="host-sub" class="host-sub">Start Mumb on your computer and scan the QR to send text straight to your cursor.</div>
+          <div id="host-name" class="host-name">Cloud demo</div>
+          <div id="host-sub" class="host-sub">Hold the mic and whisper to transcribe below. Install Mumb on your Mac to paste straight at your cursor.</div>
         </div>
+        <a id="install-mac-link" class="text-btn" href="/#start" data-i18n="installLink">Install on Mac</a>
         <button id="unpair-btn" class="text-btn" type="button" hidden data-i18n="unpair">Unpair</button>
       </section>
 
@@ -46,14 +47,14 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
             <button data-lang="en" type="button" aria-pressed="false">EN</button>
           </div>
         </div>
-        <div class="setting">
+        <div class="setting" data-paired-only>
           <span class="setting-label" id="output-label" data-i18n="output">Output</span>
           <div class="seg" id="output-seg" role="group" aria-labelledby="output-label">
             <button data-output="cursor" class="active" type="button" aria-pressed="true" data-i18n="outputCursor">Cursor</button>
             <button data-output="web" type="button" aria-pressed="false" data-i18n="outputWeb">Web</button>
           </div>
         </div>
-        <div class="toggles">
+        <div class="toggles" data-paired-only>
           <button id="cleanup-btn" class="toggle-btn active" type="button" aria-pressed="true">
             <span class="toggle-box" aria-hidden="true"></span>
             <span class="toggle-label" data-i18n="cleanup">AI cleanup</span>
@@ -154,7 +155,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         <div id="transcript-raw" class="transcript-raw" hidden></div>
       </section>
 
-      <section class="type">
+      <section class="type" data-paired-only>
         <label class="setting-label" for="text-input" data-i18n="typeLabel">Send typed text</label>
         <input
           id="text-input"
@@ -332,13 +333,23 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       color: var(--muted);
       overflow-wrap: anywhere;
     }
+    .app[data-mode="demo"] [data-paired-only] {
+      display: none !important;
+    }
+
     .text-btn {
       flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       min-height: 2.75rem;
       padding: 0 0.875rem;
       border: 1px solid var(--text);
       background: transparent;
+      color: var(--text);
+      text-decoration: none;
       font-size: 0.8125rem;
+      white-space: nowrap;
     }
     .text-btn:hover {
       background: var(--text);
@@ -644,6 +655,14 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       line-height: 1.4;
       color: var(--muted);
     }
+    .ptt-hint.is-error {
+      margin-top: 0.25rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--rec);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 500;
+    }
 
     .ptt-controls {
       display: flex;
@@ -884,6 +903,10 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
     }
     .transcript-box.empty {
       border-color: var(--rule);
+    }
+    .transcript-box.fresh {
+      border-color: var(--ok);
+      box-shadow: inset 0 0 0 1px var(--ok);
     }
     .transcript-box:focus {
       border-color: var(--text);

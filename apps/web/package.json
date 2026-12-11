@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && bun scripts/build-daemon-page.ts",
+    "build": "astro build && bun scripts/build-daemon-page.ts && bun scripts/build-daemon-bundle.ts",
     "preview": "astro preview",
-    "deploy": "astro build && cf deploy ./dist"
+    "deploy": "bun run build && cf deploy ./dist"
   },
   "dependencies": {
     "@mumb/protocol": "workspace:*",

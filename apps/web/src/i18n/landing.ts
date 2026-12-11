@@ -1,7 +1,7 @@
 export type Lang = "en" | "es";
 
 /** The install command shown on the landing. Change it here only. */
-export const INSTALL_COMMAND = "bunx mumb";
+export const INSTALL_COMMAND = "curl -fsSL https://mumb.sh/install.sh | bash && mumb";
 
 export const landing = {
   en: {
@@ -28,11 +28,10 @@ export const landing = {
       line1: "Whisper into your phone.",
       line2: "The text lands at your\u00a0cursor.",
       sub: "Mumb turns your phone into a private microphone for your computer. Hold the button, whisper, and the words are pasted wherever your cursor is: Claude Code, Codex, Gemini CLI, Slack, any app. Your earbuds keep playing music.",
-      commandLabel: "Paste into Claude Code, Codex, or Gemini CLI",
-      promptLabel: "Prompt for your agent",
-      promptText:
-        "Install and set up Mumb on this computer. Mumb is a local-first whisper dictation tool that turns my phone into a private near-field microphone: the phone encrypts raw audio end to end, and a background daemon on my computer runs whisper DSP and local whisper.cpp to paste the text at my active cursor. Check prerequisites (Bun, whisper.cpp), set up the background daemon, and print the pairing QR in the terminal.",
-      copy: "Copy prompt",
+      commandLabel: "Installs Bun, whisper.cpp, the quantized model, and starts Mumb with a pairing QR",
+      promptLabel: "Terminal (macOS / Linux)",
+      promptText: INSTALL_COMMAND,
+      copy: "Copy command",
       copied: "Copied",
       copyFallback: "Press Cmd+C or Ctrl+C to copy.",
       thenBefore: "Then open",
@@ -108,7 +107,7 @@ export const landing = {
           "Direct LAN, Tailscale, or blind E2EE relay",
           "5 min/month free cloud dictation with an account",
         ],
-        cta: "Get the prompt",
+        cta: "Install locally",
       },
       pro: {
         name: "Pro",
@@ -157,11 +156,10 @@ export const landing = {
       line1: "Susurra al móvil.",
       line2: "El texto aparece en tu\u00a0cursor.",
       sub: "Mumb convierte tu móvil en un micrófono privado para tu ordenador. Mantén el botón, susurra y las palabras se pegan donde esté tu cursor: Claude Code, Codex, Gemini CLI, Slack, cualquier app. Tus auriculares siguen con la música.",
-      commandLabel: "Pégalo en Claude Code, Codex o Gemini CLI",
-      promptLabel: "Prompt para tu agente",
-      promptText:
-        "Instala y configura Mumb en este ordenador. Mumb es una herramienta local de dictado por susurros que convierte mi móvil en un micrófono privado de campo cercano: el móvil cifra el audio en bruto de extremo a extremo y un servicio en segundo plano en mi ordenador aplica DSP para susurros y whisper.cpp en local para pegar el texto en mi cursor activo. Comprueba los requisitos (Bun, whisper.cpp), configura el servicio en segundo plano y muestra el QR de emparejamiento en la terminal.",
-      copy: "Copiar prompt",
+      commandLabel: "Instala Bun, whisper.cpp, el modelo cuantizado y arranca Mumb con su QR",
+      promptLabel: "Terminal (macOS / Linux)",
+      promptText: INSTALL_COMMAND,
+      copy: "Copiar comando",
       copied: "Copiado",
       copyFallback: "Pulsa Cmd+C o Ctrl+C para copiar.",
       thenBefore: "Después abre",
@@ -237,7 +235,7 @@ export const landing = {
           "Conexión directa por LAN, Tailscale o relay E2EE ciego",
           "5 min/mes gratis de dictado en la nube con cuenta",
         ],
-        cta: "Ver el prompt",
+        cta: "Instalar en local",
       },
       pro: {
         name: "Pro",

@@ -5,7 +5,15 @@ import { bytesToBase64, estimateAudioDurationSec } from "./lib/audio";
 import { canonicalizeEmail, domainHasMx, isDisposableEmail } from "./lib/email-guard";
 import { normalizePreferencesPatch, parseVocabTerms, resolveEmailLang } from "./lib/preferences";
 import { currentUtcDay, currentUtcMonth, estimateProviderCostUsd, QUOTA_LIMITS } from "./lib/quota";
-import { hashIp, verifyTurnstileToken } from "./lib/turnstile";
+import {
+  buildDemoPassCookie,
+  createDemoPassToken,
+  DEMO_PASS_COOKIE,
+  hashIp,
+  parseCookie,
+  verifyDemoPassToken,
+  verifyTurnstileToken,
+} from "./lib/turnstile";
 
 function makeWav(seconds: number, sampleRate = 16000): ArrayBuffer {
   const numSamples = Math.round(seconds * sampleRate);
@@ -86,6 +94,21 @@ describe("Mumb API Turnstile & privacy helpers", () => {
     expect(h1).not.toBe(h3);
     expect(h1).not.toContain("203.0.113.10");
     expect(h1.length).toBe(64);
+  });
+
+  test("signs, verifies, and scopes Turnstile demo pass tokens", async () => {
+    const ipHash = await hashIp("203.0.113.10", "salt-a");
+    const otherIp = await hashIp("198.51.100.2", "salt-a");
+    const token = await createDemoPassToken(ipHash, "secret-1", 600, 1000);
+
+    expect(await verifyDemoPassToken(token, ipHash, "secret-1", 1200)).toBe(true);
+    expect(await verifyDemoPassToken(token, ipHash, "secret-1", 1700)).toBe(false);
+    expect(await verifyDemoPassToken(token, otherIp, "secret-1", 1200)).toBe(false);
+    expect(await verifyDemoPassToken(token, ipHash, "wrong-secret", 1200)).toBe(false);
+    expect(await verifyDemoPassToken(`${token}x`, ipHash, "secret-1", 1200)).toBe(false);
+
+    const cookieHeader = `foo=bar; ${buildDemoPassCookie(token, { isProdMumb: true }).split(";")[0]}`;
+    expect(parseCookie(cookieHeader, DEMO_PASS_COOKIE)).toBe(token);
   });
 });
 

@@ -4,6 +4,7 @@ import { createDb } from "../db";
 import type { ApiEnv } from "../env";
 import { isAdminEmail, recordUserActivity } from "../lib/activity";
 import { bytesToBase64, estimateAudioDurationSec, MAX_AUDIO_BYTES } from "../lib/audio";
+import { cleanCloudTranscript, wantsCleanup, type CleanupStatus } from "../lib/cleanup";
 import { getUserPreferences, parseVocabTerms } from "../lib/preferences";
 import {
   getAnonDailyQuota,
@@ -93,6 +94,8 @@ function logTranscribeMetric(metric: {
   fallbackUsed?: boolean;
   fallbackReason?: "empty" | "error";
   emptySpeech?: boolean;
+  cleanupStatus?: CleanupStatus;
+  cleanupMs?: number;
   latencyMs?: number;
   errorCode?: string;
 }) {
@@ -303,14 +306,15 @@ export async function handleTranscribe(c: Context<{ Bindings: ApiEnv }>): Promis
 
   const t0 = Date.now();
   try {
-    let vocabTerms: string[] = [];
-    if (authSession?.user) {
-      const prefs = await getUserPreferences(db, authSession.user.id).catch(() => null);
-      if (prefs?.customVocab) {
-        vocabTerms = parseVocabTerms(prefs.customVocab);
-      }
-    }
+    const prefs = authSession?.user
+      ? await getUserPreferences(db, authSession.user.id).catch(() => null)
+      : null;
+    const vocabTerms = prefs?.customVocab ? parseVocabTerms(prefs.customVocab) : [];
+    const cleanupEnabled = wantsCleanup(incoming.get("cleanup"), prefs?.aiCleanup);
     const stt = await runCloudStt(env, rawBuf, file.type || "audio/wav", language, vocabTerms);
+    const cleanupStart = Date.now();
+    const cleanup = await cleanCloudTranscript(env.AI, stt.text, cleanupEnabled);
+    const cleanupMs = Date.now() - cleanupStart;
     let updatedQuota: QuotaSnapshot = preQuota;
     // Never burn quota when STT detects no speech.
     if (stt.text.length > 0) {
@@ -345,11 +349,16 @@ export async function handleTranscribe(c: Context<{ Bindings: ApiEnv }>): Promis
       fallbackUsed: stt.fallbackUsed,
       fallbackReason: stt.fallbackReason,
       emptySpeech: stt.text.length === 0,
+      cleanupStatus: cleanup.status,
+      cleanupMs,
       latencyMs,
     });
 
     const res = c.json({
-      text: stt.text,
+      text: cleanup.text,
+      rawTranscript: cleanup.status === "changed" ? stt.text : undefined,
+      cleanupStatus: cleanup.status,
+      cleanupMs,
       language: stt.language,
       durationSec,
       latencyMs,

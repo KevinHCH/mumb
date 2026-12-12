@@ -9,7 +9,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
 
 <Base
   title="Mumb · Push to whisper"
-  description="Hold to whisper or double-tap for hands-free dictation. Mumb transcribes locally and pastes at your cursor."
+  description="Try five cloud dictations a day without signing up. Whisper into your phone, or pair a computer to paste text at your cursor."
 >
   <div class="app" data-mode="demo" data-api-url={apiUrl} data-turnstile-site-key={turnstileSiteKey}>
     <header class="bar">
@@ -71,7 +71,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       <section id="host-section" class="host">
         <div class="host-text">
           <div id="host-name" class="host-name">Cloud demo</div>
-          <div id="host-sub" class="host-sub">Hold the mic and whisper to transcribe below. Install Mumb on your Mac to paste straight at your cursor.</div>
+        <div id="host-sub" class="host-sub">Hold the button and whisper close to the mic. Release to see the text here. Try 5 cloud dictations a day, up to 30 seconds each.</div>
         </div>
         <button id="pair-open-btn" class="text-btn" type="button" data-i18n="installLink">Pair computer</button>
         <button id="unpair-btn" class="text-btn" type="button" hidden data-i18n="unpair">Unpair</button>
@@ -107,13 +107,13 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
             <button data-output="web" type="button" aria-pressed="false" data-i18n="outputWeb">Web</button>
           </div>
         </div>
-        <div class="toggles" data-paired-only>
+        <div class="toggles">
           <button id="cleanup-btn" class="toggle-btn active" type="button" aria-pressed="true">
             <span class="toggle-box" aria-hidden="true"></span>
             <span class="toggle-label" data-i18n="cleanup">AI cleanup</span>
             <span class="toggle-state">On</span>
           </button>
-          <button id="auto-enter-btn" class="toggle-btn" type="button" aria-pressed="false">
+          <button id="auto-enter-btn" class="toggle-btn" type="button" aria-pressed="false" data-paired-only>
             <span class="toggle-box" aria-hidden="true"></span>
             <span class="toggle-label" data-i18n="autoEnter">Auto Enter</span>
             <span class="toggle-state">Off</span>
@@ -206,6 +206,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
           placeholder="Speak to transcribe with Whisper right here. Pair your computer for 100% local private dictation and cursor paste."
         ></textarea>
         <div id="transcript-raw" class="transcript-raw" hidden></div>
+        <a id="pro-offer" class="pro-offer" href="/account?plan=pro" hidden data-i18n="proOffer">Get 10 hours a month with Pro · $7/month</a>
       </section>
 
       <section id="history-section" class="history" hidden>
@@ -611,6 +612,14 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
     .app[data-mode="demo"] [data-paired-only] {
       display: none !important;
     }
+    .pro-offer:not([hidden]) {
+      display: flex;
+      align-items: center;
+      min-height: 2.75rem;
+      font-size: 0.8125rem;
+      color: var(--text);
+      text-underline-offset: 0.22em;
+    }
 
     .text-btn {
       flex: none;
@@ -679,6 +688,9 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0.625rem;
+    }
+    .app[data-mode="demo"] .toggles {
+      grid-template-columns: 1fr;
     }
     .toggle-btn {
       display: grid;

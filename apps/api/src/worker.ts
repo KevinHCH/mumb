@@ -6,6 +6,7 @@ import { createAuth, isAllowedOrigin } from "./auth";
 import { createDb, schema } from "./db";
 import type { ApiEnv } from "./env";
 import { isAdminEmail, recordUserActivity } from "./lib/activity";
+import { billingEnabled } from "./lib/billing";
 import {
   canonicalizeEmail,
   checkSignupGuards,
@@ -20,7 +21,7 @@ import {
   normalizePreferencesPatch,
   upsertUserPreferences,
 } from "./lib/preferences";
-import { getAnonDailyQuota, getUserMonthlyQuota } from "./lib/quota";
+import { getAnonDailyQuota, getUserMonthlyQuota, getUserPlan } from "./lib/quota";
 import {
   DEMO_PASS_COOKIE,
   hashIp,
@@ -56,10 +57,12 @@ app.get("/api/me", async (c) => {
   const auth = createAuth(env);
   const session = await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
 
+  const proCheckout = billingEnabled(env);
   const features = {
     github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
     google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
-    polar: Boolean(env.POLAR_ACCESS_TOKEN && env.POLAR_PRO_PRODUCT_ID),
+    polar: proCheckout,
+    proCheckout,
     turnstile: Boolean(env.TURNSTILE_SECRET_KEY),
   };
 
@@ -347,6 +350,9 @@ app.post("/api/auth/sign-up/email", async (c) => {
 
 app.on(["GET", "POST"], "/api/auth/*", async (c) => {
   const env = c.env;
+  if (c.req.path === "/api/auth/checkout" && !billingEnabled(env)) {
+    return c.json({ code: "checkout_unavailable", message: "Pro checkout is currently unavailable." }, 503);
+  }
   if (c.req.method === "POST" && env.AUTH_LIMITER && !c.req.path.endsWith("/polar/webhooks")) {
     const ip = c.req.header("cf-connecting-ip") ?? "unknown";
     const { success } = await env.AUTH_LIMITER.limit({ key: `auth:${ip}` });
@@ -355,6 +361,27 @@ app.on(["GET", "POST"], "/api/auth/*", async (c) => {
     }
   }
   const auth = createAuth(env);
+  if (c.req.method === "POST" && c.req.path === "/api/auth/checkout") {
+    const session = await auth.api.getSession({ headers: c.req.raw.headers });
+    if (!session?.user) return c.json({ code: "unauthorized", message: "Sign in required." }, 401);
+    const plan = await getUserPlan(
+      createDb(env.DB),
+      session.user.id,
+      isAdminEmail(session.user.email, env.ADMIN_EMAILS),
+    );
+    if (plan !== "free") {
+      return c.json({ code: "already_subscribed", message: "Your account already has Pro access." }, 409);
+    }
+    // Let Polar resolve the configured Pro price. Keep the product and return URL server-side.
+    const headers = new Headers(c.req.raw.headers);
+    headers.delete("content-length");
+    headers.set("content-type", "application/json");
+    return auth.handler(new Request(c.req.url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ slug: "pro", allowTrial: false }),
+    }));
+  }
   return auth.handler(c.req.raw);
 });
 

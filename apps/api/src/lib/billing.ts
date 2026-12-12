@@ -1,5 +1,17 @@
 import { eq } from "drizzle-orm";
 import { subscription, user, type AppDb } from "../db";
+import type { ApiEnv } from "../env";
+
+// A sandbox checkout must never be shown as a real purchase on mumb.sh.
+export function billingEnabled(env: ApiEnv): env is ApiEnv & {
+  POLAR_ACCESS_TOKEN: string;
+  POLAR_PRO_PRODUCT_ID: string;
+  POLAR_WEBHOOK_SECRET: string;
+} {
+  if (!env.POLAR_ACCESS_TOKEN || !env.POLAR_PRO_PRODUCT_ID || !env.POLAR_WEBHOOK_SECRET) return false;
+  return env.POLAR_SERVER === "production" ||
+    (env.POLAR_SERVER === "sandbox" && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(env.BETTER_AUTH_URL ?? ""));
+}
 
 export interface PolarSubscriptionEventData {
   id: string;
@@ -11,7 +23,6 @@ export interface PolarSubscriptionEventData {
     externalId?: string | null;
     email?: string | null;
   } | null;
-  metadata?: Record<string, unknown> | null;
 }
 
 type SubStatus = "active" | "trialing" | "past_due" | "canceled" | "revoked";
@@ -38,12 +49,11 @@ function parseDate(value: Date | string | null | undefined): Date | null {
 export async function syncPolarSubscription(
   db: AppDb,
   data: PolarSubscriptionEventData,
+  proProductId: string,
   now = new Date(),
 ): Promise<{ synced: boolean; userId?: string; plan?: "free" | "pro" }> {
-  let userId =
-    (typeof data.customer?.externalId === "string" && data.customer.externalId.trim()) ||
-    (typeof data.metadata?.referenceId === "string" && data.metadata.referenceId.trim()) ||
-    undefined;
+  if (!proProductId || data.productId !== proProductId) return { synced: false };
+  let userId = data.customer?.externalId?.trim() || undefined;
 
   if (!userId && data.customer?.email) {
     const found = await db.query.user.findFirst({
@@ -67,6 +77,10 @@ export async function syncPolarSubscription(
 
   const status = normalizeStatus(data.status);
   const plan: "free" | "pro" = status === "active" || status === "trialing" ? "pro" : "free";
+  if (existing?.polarSubscriptionId && existing.polarSubscriptionId !== data.id && plan === "free") {
+    // A delayed cancellation of an earlier subscription must not cancel a newer one.
+    return { synced: false };
+  }
   const currentPeriodEnd = parseDate(data.currentPeriodEnd);
 
   await db

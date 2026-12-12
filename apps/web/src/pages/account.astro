@@ -169,9 +169,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
 
       <!-- Signed-in Account & Settings -->
       <section id="account-view" class="panel wide" hidden>
-        <p id="upgraded-banner" class="banner" hidden data-acct-i18n="upgradedBanner">
-          Subscription updated. Your Pro cloud quota is active.
-        </p>
+        <p id="upgraded-banner" class="banner" role="status" hidden></p>
 
         <!-- 1. Identity -->
         <div class="card">
@@ -207,7 +205,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         </div>
 
         <!-- 2. Plan & Billing -->
-        <div class="card">
+        <div id="billing-card" class="card">
           <div class="card-head">
             <span class="field-label" data-acct-i18n="billingSection">Plan & cloud usage</span>
             <span id="sub-renewal" class="muted small tabular" hidden></span>
@@ -415,6 +413,11 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         passwordChanged: "Password updated and other sessions signed out.",
         orContinue: "Or continue with",
         upgradedBanner: "Subscription updated. Your Pro cloud quota is active.",
+        proLogin: "Sign in or create an account to continue to Pro. You’ll review the $7 monthly subscription before paying.",
+        proSummary: "Pro includes 10 hours of cloud dictation a month and clips up to 2 minutes. Manage or cancel your subscription here.",
+        proPending: "Checking your subscription with Polar. You can keep dictating while we wait.",
+        proDelayed: "Pro hasn’t been confirmed yet. Reload this page to check again before starting another checkout.",
+        proUnavailable: "Pro checkout is currently unavailable. You can still try 5 dictations a day without signing in.",
         billingSection: "Plan & cloud usage",
         cloudUsage: "Cloud dictation this month",
         localUnlimited: "Local daemon dictation with whisper.cpp is always unlimited and private.",
@@ -502,6 +505,11 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         passwordChanged: "Contraseña actualizada y sesiones en otros dispositivos cerradas.",
         orContinue: "O continúa con",
         upgradedBanner: "Suscripción actualizada. Tu cuota Pro en la nube ya está activa.",
+        proLogin: "Inicia sesión o crea una cuenta para pasar a Pro. Podrás revisar la suscripción de 7 $ al mes antes de pagar.",
+        proSummary: "Pro incluye 10 horas de dictado en la nube al mes y grabaciones de hasta 2 minutos. Puedes gestionar o cancelar tu suscripción aquí.",
+        proPending: "Estamos comprobando tu suscripción con Polar. Puedes seguir dictando mientras tanto.",
+        proDelayed: "Pro aún no se ha confirmado. Recarga la página para volver a comprobarlo antes de intentar otro pago.",
+        proUnavailable: "El pago de Pro no está disponible en este momento. Puedes probar 5 dictados al día sin iniciar sesión.",
         billingSection: "Plan y uso en la nube",
         cloudUsage: "Dictado en la nube este mes",
         localUnlimited: "El dictado local con whisper.cpp es siempre ilimitado y privado.",
@@ -766,7 +774,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       subscription?: { status: string; currentPeriodEnd: string | null } | null;
       preferences?: PreferencesDto | null;
       quota: { used: number; limit: number; remaining: number; unlimited?: boolean };
-      features: { github: boolean; google: boolean; polar: boolean; turnstile: boolean };
+      features: { github: boolean; google: boolean; proCheckout?: boolean; turnstile: boolean };
     }
 
     let mode: "signin" | "signup" = "signin";
@@ -776,6 +784,10 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
     const urlParams = new URLSearchParams(location.search);
     const reasonParam = urlParams.get("reason");
     const errorParam = urlParams.get("error");
+    const wantsPro = urlParams.get("plan") === "pro";
+    const returningFromCheckout = urlParams.get("upgraded") === "1";
+    let checkoutAvailable = false;
+    let confirmationTimer: number | undefined;
 
     let prefsDraft: PreferencesDto = {
       uiLang: "auto",
@@ -825,6 +837,9 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         reasonBanner.hidden = false;
       } else if (errorParam === "INVALID_TOKEN") {
         reasonBanner.textContent = tr("invalidResetToken");
+        reasonBanner.hidden = false;
+      } else if (wantsPro) {
+        reasonBanner.textContent = tr(checkoutAvailable ? "proLogin" : "proUnavailable");
         reasonBanner.hidden = false;
       } else if (reasonParam === "demo_limit") {
         reasonBanner.textContent = tr("reasonDemoLimit");
@@ -1078,7 +1093,37 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       }
     }
 
+    function showBillingMessage(key?: Key) {
+      upgradedBanner.hidden = !key;
+      if (!key) return;
+      upgradedBanner.dataset.acctI18n = key;
+      upgradedBanner.textContent = tr(key);
+    }
+
+    // A redirect may arrive before the signed subscription webhook.
+    // Only the server's current plan can confirm the upgrade.
+    function waitForPro(userId: string, attempts = 6) {
+      confirmationTimer = window.setTimeout(async () => {
+        try {
+          const res = await fetch(`${apiUrl}/api/me?source=account`, { credentials: "include", cache: "no-store" });
+          if (res.ok) {
+            const current = (await res.json()) as MeResponse;
+            if (current.user?.id !== userId || current.plan === "pro") {
+              await loadMe();
+              return;
+            }
+          }
+        } catch {
+          // A temporary connection failure shouldn't prompt a second payment.
+        }
+        if (accountView.hidden || !currentUserEmail) return;
+        if (attempts > 1) waitForPro(userId, attempts - 1);
+        else showBillingMessage("proDelayed");
+      }, 2500);
+    }
+
     async function loadMe() {
+      window.clearTimeout(confirmationTimer);
       if (resetToken) {
         showOnly(resetView);
         return;
@@ -1089,6 +1134,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = (await res.json()) as MeResponse;
 
+        checkoutAvailable = data.features.proCheckout === true;
         adminLink.hidden = !data.isAdmin;
         if (!data.authenticated || !data.user) {
           showOnly(authView);
@@ -1159,9 +1205,22 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
           usageFill.style.width = `${pct.toFixed(1)}%`;
         }
 
-        upgradeBtn.hidden = isPro || isComp || !data.features.polar;
-        portalBtn.hidden = !isPro || !data.features.polar;
-        upgradedBanner.hidden = !new URLSearchParams(location.search).has("upgraded");
+        const confirming = returningFromCheckout && !isPro && !isComp && checkoutAvailable;
+        upgradeBtn.hidden = isPro || isComp || !checkoutAvailable || confirming;
+        portalBtn.hidden = !isPro || !checkoutAvailable;
+        if (wantsPro || returningFromCheckout) {
+          upgradedBanner.after(document.getElementById("billing-card")!);
+        }
+        if (returningFromCheckout && isPro) {
+          showBillingMessage("upgradedBanner");
+        } else if (confirming) {
+          showBillingMessage("proPending");
+          waitForPro(data.user.id);
+        } else if ((wantsPro || returningFromCheckout) && !isPro && !isComp) {
+          showBillingMessage(checkoutAvailable ? "proSummary" : "proUnavailable");
+        } else {
+          showBillingMessage();
+        }
 
         // Preferences
         if (data.preferences) {
@@ -1270,7 +1329,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             email: currentUserEmail,
-            callbackURL: `${location.origin}/account`,
+            callbackURL: `${location.origin}/account${wantsPro ? "?plan=pro" : returningFromCheckout ? "?upgraded=1" : ""}`,
           }),
         });
         profileStatus.textContent = tr("verifySent");
@@ -1504,7 +1563,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       }
     });
 
-    if (reasonParam === "demo_limit" && !getLastLoginMethod()) {
+    if ((wantsPro || reasonParam === "demo_limit") && !getLastLoginMethod()) {
       setMode("signup");
     }
     applyLang();

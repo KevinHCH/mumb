@@ -80,6 +80,7 @@ const quotaGateTitleEl = document.getElementById("quota-gate-title") as HTMLElem
 const quotaGateBodyEl = document.getElementById("quota-gate-body") as HTMLElement | null;
 const quotaGateCtaEl = document.getElementById("quota-gate-cta") as HTMLAnchorElement | null;
 const quotaGateLocalEl = document.getElementById("quota-gate-local") as HTMLAnchorElement | null;
+const proOfferEl = document.getElementById("pro-offer") as HTMLAnchorElement | null;
 const pttArea = document.getElementById("ptt-area") as HTMLElement | null;
 const pttStage = document.getElementById("ptt-stage") as HTMLElement | null;
 const pttBtn = $<HTMLButtonElement>("ptt-btn");
@@ -267,6 +268,7 @@ interface CloudUser {
 }
 
 interface CloudSessionState {
+  proCheckout?: boolean;
   authenticated: boolean;
   isAdmin: boolean;
   user: CloudUser | null;
@@ -534,22 +536,17 @@ function renderQuotaGate() {
     return;
   }
   quotaGateEl.hidden = false;
-  if (reason === "demo_limit") {
-    if (quotaGateBadgeEl) quotaGateBadgeEl.textContent = t("quotaGateDemoBadge");
-    if (quotaGateTitleEl) quotaGateTitleEl.textContent = t("quotaGateDemoTitle");
-    if (quotaGateBodyEl) quotaGateBodyEl.textContent = t("quotaGateDemoBody");
-    if (quotaGateCtaEl) {
-      quotaGateCtaEl.textContent = t("quotaGateDemoCta");
-      quotaGateCtaEl.href = "/account?reason=demo_limit";
-    }
-  } else {
-    if (quotaGateBadgeEl) quotaGateBadgeEl.textContent = t("quotaGateFreeBadge");
-    if (quotaGateTitleEl) quotaGateTitleEl.textContent = t("quotaGateFreeTitle");
-    if (quotaGateBodyEl) quotaGateBodyEl.textContent = t("quotaGateFreeBody");
-    if (quotaGateCtaEl) {
-      quotaGateCtaEl.textContent = t("quotaGateFreeCta");
-      quotaGateCtaEl.href = "/account?reason=quota_exceeded";
-    }
+  const demo = reason === "demo_limit";
+  const canUpgrade = cloudState.proCheckout && cloudState.plan !== "pro";
+  const title = demo ? "quotaGateDemoTitle" : "quotaGateMonthlyTitle";
+  const body = demo ? "quotaGateDemoBody" : "quotaGateMonthlyBody";
+  const upgradeBody = demo ? "quotaGateProDemoBody" : "quotaGateProFreeBody";
+  if (quotaGateBadgeEl) quotaGateBadgeEl.textContent = t(demo ? "quotaGateDemoBadge" : "quotaGateFreeBadge");
+  if (quotaGateTitleEl) quotaGateTitleEl.textContent = t(canUpgrade ? "quotaGateProTitle" : title);
+  if (quotaGateBodyEl) quotaGateBodyEl.textContent = t(canUpgrade ? upgradeBody : body);
+  if (quotaGateCtaEl) {
+    quotaGateCtaEl.textContent = t(canUpgrade ? "quotaGateProCta" : demo ? "quotaGateDemoCta" : "account");
+    quotaGateCtaEl.href = canUpgrade ? `/account?plan=pro&reason=${reason}` : "/account";
   }
   if (quotaGateLocalEl) quotaGateLocalEl.textContent = t("quotaGateLocalCta");
 }
@@ -646,7 +643,7 @@ function fetchCloudSession(): Promise<void> {
       } | null;
       quota?: CloudQuota;
       demoVerified?: boolean;
-      features?: { turnstile?: boolean };
+      features?: { turnstile?: boolean; proCheckout?: boolean };
     };
     if (data.authenticated && data.authProvider) {
       try {
@@ -666,6 +663,7 @@ function fetchCloudSession(): Promise<void> {
           }
         : null,
       plan: data.plan ?? "anon",
+      proCheckout: data.features?.proCheckout === true,
       quota: data.quota ?? null,
       turnstileRequired: Boolean(data.features?.turnstile && TURNSTILE_SITE_KEY),
       demoVerified: Boolean(data.demoVerified),
@@ -759,6 +757,9 @@ function renderTranscriptUi() {
   if (transcriptClearBtn) {
     transcriptClearBtn.hidden = !hasText;
     transcriptClearBtn.textContent = t("clear");
+  }
+  if (proOfferEl) {
+    proOfferEl.hidden = paired || isPro || !cloudState.proCheckout || !hasText || Boolean(getBlockedCloudReason());
   }
   renderQuotaGate();
 }
@@ -901,6 +902,7 @@ historyListEl?.addEventListener("click", async (e) => {
       }, 1500);
     } catch {
       transcriptBox.value = entry.text;
+      renderRawTranscript();
       renderTranscriptUi();
       transcriptBox.focus();
       transcriptBox.select();
@@ -921,6 +923,7 @@ historyListEl?.addEventListener("click", async (e) => {
     const entry = localHistory.find((h) => h.id === loadBtn.dataset.historyLoad);
     if (!entry) return;
     transcriptBox.value = entry.text;
+    renderRawTranscript();
     renderTranscriptUi();
     transcriptBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
     transcriptBox.focus();
@@ -932,6 +935,13 @@ historyClearBtn?.addEventListener("click", () => {
   saveLocalHistory();
   renderLocalHistory();
 });
+
+function renderRawTranscript(raw?: string) {
+  if (!transcriptRawEl) return;
+  const text = raw?.trim();
+  transcriptRawEl.hidden = !text;
+  transcriptRawEl.textContent = text ? `${t("raw")}: ${text}` : "";
+}
 
 function appendOrSetTranscript(
   text: string,
@@ -949,15 +959,7 @@ function appendOrSetTranscript(
     transcriptBox.value = clean;
   }
 
-  if (transcriptRawEl) {
-    if (raw && raw.trim() && raw.trim() !== clean) {
-      transcriptRawEl.hidden = false;
-      transcriptRawEl.textContent = `${t("raw")}: ${raw.trim()}`;
-    } else {
-      transcriptRawEl.hidden = true;
-      transcriptRawEl.textContent = "";
-    }
-  }
+  renderRawTranscript(raw?.trim() !== clean ? raw : undefined);
   renderTranscriptUi();
   transcriptBox.classList.remove("fresh");
   void transcriptBox.offsetWidth;
@@ -1535,6 +1537,7 @@ async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number)
   const form = new FormData();
   form.append("file", wavBlob, "whisper.wav");
   form.append("language", selectedLang);
+  form.append("cleanup", String(cleanupEnabled));
   if (turnstileToken && !cloudState.demoVerified) {
     form.append("turnstileToken", turnstileToken);
   }
@@ -1553,6 +1556,7 @@ async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number)
     });
     const data = (await res.json().catch(() => ({}))) as {
       text?: string;
+      rawTranscript?: string;
       code?: string;
       error?: string;
       latencyMs?: number;
@@ -1621,7 +1625,7 @@ async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number)
       return;
     }
 
-    appendOrSetTranscript(text, undefined, true, "cloud");
+    appendOrSetTranscript(text, data.rawTranscript, true, "cloud");
     log(t("logCloudDone", { ms: data.latencyMs ?? 0 }));
   } catch (err) {
     if (!cloudState.demoVerified) shouldResetTurnstile = true;
@@ -1837,6 +1841,7 @@ pttStopBtn?.addEventListener("click", () => void stopRecording());
 pttCancelBtn?.addEventListener("click", () => void abortRecording(false));
 
 transcriptBox.addEventListener("input", () => {
+  if (!transcriptBox.value.trim()) renderRawTranscript();
   renderTranscriptUi();
   transcriptBox.classList.remove("fresh");
   void transcriptBox.offsetWidth;
@@ -1866,10 +1871,7 @@ transcriptCopyBtn?.addEventListener("click", async () => {
 
 transcriptClearBtn?.addEventListener("click", () => {
   transcriptBox.value = "";
-  if (transcriptRawEl) {
-    transcriptRawEl.hidden = true;
-    transcriptRawEl.textContent = "";
-  }
+  renderRawTranscript();
   renderTranscriptUi();
   transcriptBox.classList.remove("fresh");
   void transcriptBox.offsetWidth;

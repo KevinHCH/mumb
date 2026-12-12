@@ -6,7 +6,7 @@ export const INSTALL_COMMAND = "curl -fsSL https://mumb.sh/install.sh | bash && 
 export const landing = {
   en: {
     meta: {
-      title: "Mumb · Whisper into your phone, the text lands at your cursor",
+      title: "Mumb · Speak without being heard",
       description:
         "Mumb turns your phone into a private whisper microphone for your computer. Audio is encrypted on the phone, transcribed locally with whisper.cpp and pasted at your cursor.",
     },
@@ -25,17 +25,18 @@ export const landing = {
     },
     cue: { stby: "Stby", go: "Go" },
     hero: {
-      line1: "Whisper into your phone.",
-      line2: "The text lands at your\u00a0cursor.",
-      sub: "Mumb turns your phone into a private microphone for your computer. Hold the button, whisper, and the words are pasted wherever your cursor is: Claude Code, Codex, Gemini CLI, Slack, any app. Your earbuds keep playing music.",
+      line1: "Speak without",
+      line2: "being\u00a0heard.",
+      sub: "Hold your phone close and whisper into the mic. See your words in the browser, or pair your computer to paste them straight into Codex, Slack or any other app. Your earbuds keep playing music.",
+      tryDemo: "Try a whisper",
+      demoLimit: "5 free dictations a day. No sign-up.",
       commandLabel: "Installs Bun, whisper.cpp, the quantized model, and prints a pairing QR",
       promptLabel: "Terminal (macOS / Linux)",
       promptText: INSTALL_COMMAND,
       copy: "Copy command",
       copied: "Copied",
       copyFallback: "Press Cmd+C or Ctrl+C to copy.",
-      thenBefore: "Scan it with your phone camera, or try the cloud demo at",
-      thenAfter: ".",
+      then: "Scan the QR code with your phone to pair it.",
       exampleLabel: "Example, at the cursor",
       examples: [
         "hey, running five minutes late, grabbing a coffee on the way",
@@ -74,7 +75,7 @@ export const landing = {
       ],
     },
     privacy: {
-      title: ["Your audio is only readable on your own\u00a0computer."],
+      title: ["In local mode, your audio stays on your\u00a0devices."],
       rows: [
         {
           term: "Phone",
@@ -113,14 +114,15 @@ export const landing = {
         name: "Pro",
         price: "$7",
         period: "/ mo",
-        status: "Available now",
+        status: "Cloud",
+        available: "Available now",
         items: [
-          "10 hours/month of fast cloud dictation in any browser",
+          "10 hours of cloud dictation per month, up to 2 minutes per clip",
           "No local models needed: works on older laptops and any phone",
-          "Smart formatting, punctuation, and multilingual ES/EN",
+          "Optional AI cleanup for filler words and punctuation in English and Spanish",
           "Private by default: we never store your audio or transcripts",
         ],
-        planned: "Planned next: multi-computer switching and native iOS/Android app.",
+        demo: "Try 5 dictations a day in your browser. Each clip can be up to 30 seconds.",
         cta: "Start Pro",
       },
     },
@@ -134,7 +136,7 @@ export const landing = {
   },
   es: {
     meta: {
-      title: "Mumb · Susurra al móvil, el texto aparece en tu cursor",
+      title: "Mumb · Habla sin que te oigan",
       description:
         "Mumb convierte tu móvil en un micrófono privado para susurrar a tu ordenador. El audio se cifra en el móvil, se transcribe en local con whisper.cpp y se pega en tu cursor.",
     },
@@ -153,17 +155,18 @@ export const landing = {
     },
     cue: { stby: "Prev", go: "Va" },
     hero: {
-      line1: "Susurra al móvil.",
-      line2: "El texto aparece en tu\u00a0cursor.",
-      sub: "Mumb convierte tu móvil en un micrófono privado para tu ordenador. Mantén el botón, susurra y las palabras se pegan donde esté tu cursor: Claude Code, Codex, Gemini CLI, Slack, cualquier app. Tus auriculares siguen con la música.",
+      line1: "Habla sin que",
+      line2: "te\u00a0oigan.",
+      sub: "Acerca el móvil a la boca y susurra al micrófono. Lee el texto en el navegador o empareja tu ordenador para pegarlo en Codex, Slack o cualquier otra app. La música sigue sonando en tus auriculares.",
+      tryDemo: "Prueba a susurrar",
+      demoLimit: "5 dictados gratis al día. Sin registro.",
       commandLabel: "Instala Bun, whisper.cpp, el modelo cuantizado y muestra un QR",
       promptLabel: "Terminal (macOS / Linux)",
       promptText: INSTALL_COMMAND,
       copy: "Copiar comando",
       copied: "Copiado",
       copyFallback: "Pulsa Cmd+C o Ctrl+C para copiar.",
-      thenBefore: "Escanéalo con la cámara del móvil, o prueba la demo en",
-      thenAfter: ".",
+      then: "Escanea el código QR con el móvil para emparejarlo.",
       exampleLabel: "Ejemplo, en el cursor",
       examples: [
         "oye, llego cinco minutos tarde, voy pillando un café de camino",
@@ -202,7 +205,7 @@ export const landing = {
       ],
     },
     privacy: {
-      title: ["Tu audio solo se puede leer en tu propio\u00a0ordenador."],
+      title: ["En modo local, el audio se queda en tus\u00a0dispositivos."],
       rows: [
         {
           term: "Móvil",
@@ -241,14 +244,15 @@ export const landing = {
         name: "Pro",
         price: "7 $",
         period: "/ mes",
-        status: "Disponible",
+        status: "Nube",
+        available: "Disponible",
         items: [
-          "10 horas/mes de dictado rápido en la nube desde cualquier navegador",
+          "10 horas de dictado en la nube al mes, hasta 2 minutos por grabación",
           "Sin instalar modelos locales: funciona en portátiles antiguos y cualquier móvil",
-          "Puntuación automática y soporte multilingüe ES/EN",
+          "Limpieza opcional con IA para quitar muletillas y puntuar en inglés y español",
           "Privado por defecto: nunca guardamos tu audio ni tus transcripciones",
         ],
-        planned: "Previsto: cambio entre varios ordenadores y app nativa iOS/Android.",
+        demo: "Prueba 5 dictados al día en el navegador. Cada grabación puede durar hasta 30 segundos.",
         cta: "Pasar a Pro",
       },
     },

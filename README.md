@@ -1,6 +1,6 @@
 # Mumb
 
-**Whisper into your phone. Text lands at your cursor.**
+**Speak without being heard.** Whisper into your phone and the text lands at your cursor.
 
 Mumb is a local-first, end-to-end encrypted whisper dictation bridge that turns your phone into a private near-field microphone for your computer. Your Bluetooth earbuds stay in stereo music mode (never dropping to call mode or triggering ENC noise gates), while a lightweight background daemon decrypts your whisper, runs a whisper-tuned DSP chain + local `whisper.cpp` (Metal), and pastes the text straight at your active cursor.
 
@@ -116,9 +116,13 @@ Runtime options:
 You can also try Mumb directly in any mobile or desktop browser at [mumb.sh/app](https://mumb.sh/app) without installing the daemon:
 
 - **Local daemon:** Free & unlimited forever (runs on your own machine).
-- **Anonymous cloud demo:** 5 dictations/day right in the browser (same whisper DSP + Cloud STT).
+- **Anonymous cloud demo:** 5 dictations per IP per UTC day in the browser, up to 30 seconds each. Silence costs no quota.
 - **Free account:** 5 min/month of cloud dictation, synced preferences, and custom vocabulary.
-- **Pro ($7/mo):** 10 hours/month of cloud dictation across devices.
+- **Pro ($7/mo):** 10 hours/month of cloud dictation across devices, up to 2 minutes per recording.
+
+Cloud dictation uses Deepgram Nova-3 on Cloudflare Workers AI, with Whisper Large v3 Turbo as a fallback. With **AI cleanup** enabled, Gemma 4 edits the transcript for punctuation, capitalization, accents and filler sounds. The app shows the original below any changed text. If cleanup times out, fails or changes the words beyond those edits, the original is returned. Each clip counts once.
+
+For `POST /api/transcribe`, send the multipart field `cleanup` as `true` or `false` to override the saved preference for that clip. Cleanup defaults to on. The response includes `cleanupStatus`, `cleanupMs` and, when changed, `rawTranscript`. Paired local dictation keeps using the optional local Qwen model.
 
 ---
 
@@ -144,6 +148,8 @@ bun test           # run E2EE, DSP, daemon, and API tests
 bun run daemon     # run local daemon from source
 bun run web:dev    # run Astro site locally
 ```
+
+For the cloud API, sign in with `cf auth login` and run `bun run api:dev`. The [Workers AI binding](https://developers.cloudflare.com/workers-ai/configuration/bindings/) runs inference on Cloudflare even during development. Test clips and enabled cleanup requests use the account's Workers AI quota. The automated tests use simulated responses.
 
 ---
 
@@ -188,3 +194,10 @@ cd apps/api && bunx cf build && bunx cf deploy --prebuilt
    - Optional Polar.sh billing: `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`, `POLAR_PRO_PRODUCT_ID` (webhook URL: `https://api.mumb.sh/api/auth/polar/webhooks`)
    - Optional OAuth: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
 4. Optional public variable for `apps/web`: `PUBLIC_TURNSTILE_SITE_KEY`.
+
+### Enable Pro subscriptions
+
+1. In Polar production, check that the active Pro product is a recurring USD 7 monthly subscription. Use the product ID, not a price ID. [Polar keeps production and sandbox data separate](https://polar.sh/docs/integrate/sandbox).
+2. Register `https://api.mumb.sh/api/auth/polar/webhooks` for `subscription.created`, `subscription.active`, `subscription.updated`, `subscription.canceled` and `subscription.revoked`. Set the production values of `POLAR_ACCESS_TOKEN`, `POLAR_PRO_PRODUCT_ID` and `POLAR_WEBHOOK_SECRET` on the API Worker.
+3. Set the GitHub Actions repository variable `POLAR_SERVER` to `production` for the API build. For a manual build use `POLAR_SERVER=production bun run api:build`. The default is sandbox. The public app hides checkout in sandbox. A local sandbox needs a loopback `BETTER_AUTH_URL` and the three corresponding sandbox values.
+4. After deploying the API and web app, check that `/api/me` reports `features.proCheckout` and that the checkout shows the expected price. Verify a subscription event changes the account plan to Pro. Returning to `/account?upgraded=1` alone cannot grant access.

@@ -111,6 +111,10 @@ const scenes = [
           </div>
 
           <p class="lede">{c.hero.sub}</p>
+          <div class="demo-actions">
+            <a class="btn btn-primary" href="/app">{c.hero.tryDemo}</a>
+            <span>{c.hero.demoLimit}</span>
+          </div>
 
           <div class="cue-row go-row">
             <span class="cue-aside" aria-hidden="true">
@@ -137,7 +141,7 @@ const scenes = [
             </div>
           </div>
           <p class="then">
-            {c.hero.commandLabel}. {c.hero.thenBefore}{" "}<a href="/app">mumb.sh/app</a>{c.hero.thenAfter}
+            {c.hero.commandLabel}. {c.hero.then}
           </p>
           <span class="visually-hidden" aria-live="polite" data-copy-status></span>
 
@@ -264,7 +268,7 @@ const scenes = [
             <article class="plan">
               <header class="plan-head">
                 <h3>{c.plans.pro.name}</h3>
-                <span class="plan-status go">{c.plans.pro.status}</span>
+                <span class="plan-status" data-pro-status data-available={c.plans.pro.available}>{c.plans.pro.status}</span>
               </header>
               <p class="plan-price tabular">
                 {c.plans.pro.price} <span class="plan-period">{c.plans.pro.period}</span>
@@ -272,8 +276,8 @@ const scenes = [
               <ul class="plan-list">
                 {c.plans.pro.items.map((item) => <li>{item}</li>)}
               </ul>
-              <p class="plan-roadmap">{c.plans.pro.planned}</p>
-              <a class="btn btn-primary" href="/account">{c.plans.pro.cta}</a>
+              <p class="plan-roadmap">{c.plans.pro.demo}</p>
+              <a class="btn btn-primary" data-pro-link data-cta={c.plans.pro.cta} href="/app">{c.hero.tryDemo}</a>
             </article>
           </div>
         </div>
@@ -435,10 +439,18 @@ const scenes = [
       const apiBase = (navAccountEl.dataset.apiUrl || "https://api.mumb.sh").replace(/\/$/, "");
       fetch(`${apiBase}/api/me?source=landing`, { credentials: "include" })
         .then((res) => (res.ok ? res.json() : null))
-        .then((data: { authenticated?: boolean } | null) => {
+        .then((data: { authenticated?: boolean; plan?: string; features?: { proCheckout?: boolean } } | null) => {
           if (data?.authenticated && navAccountEl.dataset.account) {
             navAccountEl.textContent = navAccountEl.dataset.account;
           }
+          const link = document.querySelector<HTMLAnchorElement>("[data-pro-link]");
+          const status = document.querySelector<HTMLElement>("[data-pro-status]");
+          if (!data?.features?.proCheckout || !link || !status) return;
+          const subscribed = data.plan === "pro" || data.plan === "comp";
+          status.textContent = status.dataset.available!;
+          status.classList.add("go");
+          link.href = subscribed ? "/account" : "/account?plan=pro";
+          link.textContent = subscribed ? navAccountEl.dataset.account! : link.dataset.cta!;
         })
         .catch(() => {});
     }
@@ -723,6 +735,16 @@ const scenes = [
       color: var(--text-2);
     }
 
+    .demo-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.125rem;
+      margin-top: 1.5rem;
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
     .go-row {
       margin-top: 2.5rem;
       max-width: 48rem;

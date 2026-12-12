@@ -48,11 +48,11 @@ jobs:
               - 'bun.lock'
               - '.github/workflows/deploy.yml'
             relay:
+              # Workflow-only edits must not disconnect paired phones.
               - 'apps/relay/**'
               - 'packages/protocol/**'
               - 'package.json'
               - 'bun.lock'
-              - '.github/workflows/deploy.yml'
             api:
               - 'apps/api/**'
               - 'package.json'
@@ -144,6 +144,8 @@ jobs:
 
   api:
     name: API (api.mumb.sh)
+    env:
+      POLAR_SERVER: ${{ vars.POLAR_SERVER }}
     needs: [changes, test]
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest

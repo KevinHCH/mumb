@@ -5,7 +5,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createDb, schema } from "./db";
 import type { ApiEnv } from "./env";
 import { recordUserActivity } from "./lib/activity";
-import { syncPolarSubscription } from "./lib/billing";
+import { billingEnabled, syncPolarSubscription, type PolarSubscriptionEventData } from "./lib/billing";
 import { sendResetPasswordEmail, sendVerificationEmail } from "./lib/email";
 import { getUserPreferences, resolveEmailLang } from "./lib/preferences";
 
@@ -38,53 +38,37 @@ export function createAuth(env: ApiEnv) {
   }
 
   const plugins = [];
-  if (env.POLAR_ACCESS_TOKEN) {
+  if (billingEnabled(env)) {
     const polarClient = new Polar({
       accessToken: env.POLAR_ACCESS_TOKEN,
       server: env.POLAR_SERVER === "production" ? "production" : "sandbox",
     });
 
     const checkoutPlugin = checkout({
-      products: env.POLAR_PRO_PRODUCT_ID
-        ? [{ productId: env.POLAR_PRO_PRODUCT_ID, slug: "pro" }]
-        : [],
+      products: [{ productId: env.POLAR_PRO_PRODUCT_ID, slug: "pro" }],
       successUrl: `${appOrigin}/account?upgraded=1`,
+      returnUrl: `${appOrigin}/account?plan=pro`,
       authenticatedUsersOnly: true,
     });
-    const portalPlugin = portal();
-
-    if (env.POLAR_WEBHOOK_SECRET) {
-      const webhooksPlugin = webhooks({
-        secret: env.POLAR_WEBHOOK_SECRET,
-        onSubscriptionActive: async (payload) => {
-          await syncPolarSubscription(db, payload.data);
-        },
-        onSubscriptionUpdated: async (payload) => {
-          await syncPolarSubscription(db, payload.data);
-        },
-        onSubscriptionCanceled: async (payload) => {
-          await syncPolarSubscription(db, payload.data);
-        },
-        onSubscriptionRevoked: async (payload) => {
-          await syncPolarSubscription(db, payload.data);
-        },
-      });
-      plugins.push(
-        polar({
-          client: polarClient,
-          createCustomerOnSignUp: true,
-          use: [checkoutPlugin, portalPlugin, webhooksPlugin],
-        }),
-      );
-    } else {
-      plugins.push(
-        polar({
-          client: polarClient,
-          createCustomerOnSignUp: true,
-          use: [checkoutPlugin, portalPlugin],
-        }),
-      );
-    }
+    const portalPlugin = portal({ returnUrl: `${appOrigin}/account` });
+    const sync = async ({ data }: { data: PolarSubscriptionEventData }) => {
+      await syncPolarSubscription(db, data, env.POLAR_PRO_PRODUCT_ID);
+    };
+    const webhooksPlugin = webhooks({
+      secret: env.POLAR_WEBHOOK_SECRET,
+      onSubscriptionCreated: sync,
+      onSubscriptionActive: sync,
+      onSubscriptionUpdated: sync,
+      onSubscriptionCanceled: sync,
+      onSubscriptionRevoked: sync,
+    });
+    plugins.push(
+      polar({
+        client: polarClient,
+        createCustomerOnSignUp: true,
+        use: [checkoutPlugin, portalPlugin, webhooksPlugin],
+      }),
+    );
   }
 
   return betterAuth({

@@ -5,6 +5,11 @@
 .astro/
 .dev.vars*
 .env*
+.claude/
+.impeccable/
+**/.impeccable/
+.playwright-cli/
+launch/
 node_modules/
 dist/
 .DS_Store

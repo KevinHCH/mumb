@@ -2,11 +2,69 @@
 
 **Speak without being heard.** Whisper into your phone and the text lands at your cursor.
 
-Mumb is a local-first, end-to-end encrypted whisper dictation bridge that turns your phone into a private near-field microphone for your computer. Your Bluetooth earbuds stay in stereo music mode (never dropping to call mode or triggering ENC noise gates), while a lightweight background daemon decrypts your whisper, runs a whisper-tuned DSP chain + local `whisper.cpp` (Metal), and pastes the text straight at your active cursor.
+[![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](./LICENSE)
+[![Website](https://img.shields.io/badge/Website-mumb.sh-black.svg)](https://mumb.sh)
+[![Try in Browser](https://img.shields.io/badge/App-mumb.sh%2Fapp-black.svg)](https://mumb.sh/app)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/mumb-landing-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="./docs/images/mumb-landing.png" />
+  <img alt="Mumb — Speak without being heard" src="./docs/images/mumb-landing.png" />
+</picture>
+
+Mumb is an open-source, local-first, end-to-end encrypted whisper dictation bridge that turns your phone into a private near-field microphone for your computer.
+
+Dictating to AI agents or writing messages out loud is faster than typing—but talking out loud to your laptop in an office or café is awkward and disruptive to people around you. Mumb separates **listening** from **whispering**: your Bluetooth earbuds stay untouched in stereo music mode while your phone (held 2–5 cm from your mouth like a quiet voice note) captures crisp whispers and sends them straight to your browser or to your computer's active cursor.
 
 - **Website:** [mumb.sh](https://mumb.sh)
-- **Phone App & Cloud Demo:** [mumb.sh/app](https://mumb.sh/app)
+- **Web App & Zero-Install Demo:** [mumb.sh/app](https://mumb.sh/app)
+- **Story & Mic Measurements:** [Why I Built Mumb in Two Days](https://kevinherbas.com/blog/why-i-built-mumb-whisper-dictation)
 - **LLM Reference:** [mumb.sh/llms.txt](https://mumb.sh/llms.txt)
+
+---
+
+## Why Mumb
+
+1. **Bluetooth earbuds kill whispers:** AirPods, Nothing Ear, and other TWS earbuds switch to narrowband HFP call mode (ruining music playback) and run aggressive ENC noise gates that cut quiet speech to silence.
+2. **Talking out loud at work is disruptive:** Dictating to AI agents or chat apps in an office or café is awkward and rude to coworkers sitting next to you.
+3. **Desktop dictation apps get in the way:** Heavy desktop apps clutter your Dock and `Cmd+Tab` and still rely on noisy laptop or Bluetooth microphones.
+
+### Measured Whisper Signal-to-Noise Ratio
+
+| Setup | Measured SNR |
+| --- | --- |
+| Bluetooth TWS earbuds (HFP call mode, ENC gate) | Gated (`-120 dB`) |
+| 3.5 mm inline mic | `1.4 dB` |
+| MacBook Pro built-in mic array | `17.8 dB` |
+| **Phone MEMS mic + Mumb whisper DSP** | **`29.9 dB`** (`+3.2 dB` from DSP alone) |
+
+---
+
+## How It Works
+
+Mumb works in two ways:
+- **In the browser ([mumb.sh/app](https://mumb.sh/app)):** Open the page on your phone or laptop, hold the circle, whisper, and copy the transcript—no installation needed.
+- **Paired to your computer (local-first & unlimited):** Run the lightweight local daemon, scan the terminal QR code once with your phone, and every whisper is encrypted end-to-end, transcribed on-device with `whisper.cpp` (Metal, ~0.3 s), and pasted straight at your active cursor.
+
+```text
+[Phone: mumb.sh/app]
+   │  Hold to whisper (or double-tap hands-free) at ~3 cm
+   │  Raw mic audio (browser noise-suppression & AGC disabled)
+   ▼
+[End-to-End Encrypted Transport (ECDH P-256 + AES-256-GCM)]
+   ├── Direct LAN / Hotspot / Tailscale (<20 ms)
+   └── Zero-Knowledge WebSocket Relay (wss://relay.mumb.sh/ws)
+   ▼
+[Mumb Local Daemon (no Dock icon, no Cmd+Tab)]
+   1. Decrypt audio locally
+   2. Whisper DSP: 180 Hz 4th-order HPF + 1.2–5.5 kHz presence lift + RMS lift & soft limiter
+   3. Local STT: whisper.cpp (Metal, warm whisper-large-v3-turbo in RAM, ~0.3 s)
+   4. Optional local cleanup: Qwen2.5-1.5B (Metal) with anti-hallucination guardrails
+   5. Inject at active cursor (saves & restores clipboard; optional Auto Enter)
+   ▼
+[Any Active App]
+   AI agents, terminal, docs, email, Slack, browser...
+```
 
 ---
 
@@ -32,49 +90,6 @@ curl -fsSL https://mumb.sh/install.sh | bash -s -- --with-cleanup
 ```
 
 > **macOS note:** On first paste, grant Accessibility permission to your terminal (or Bun if running via `mumb service install`) in **System Settings -> Privacy & Security -> Accessibility** so Mumb can inject `Cmd+V` at your active cursor.
-
----
-
-## Why Mumb
-
-1. **Bluetooth earbuds kill whispers:** AirPods, Nothing Ear, and other TWS earbuds switch to narrowband HFP call mode (ruining music playback) and run aggressive ENC noise gates that cut quiet speech.
-2. **Working in public is awkward:** Speaking aloud to coding agents (Claude Code, Codex, Gemini CLI) or chat apps in a café or shared office isn't private or comfortable.
-3. **Desktop dictation apps get in the way:** Full desktop apps clutter your Dock and `Cmd+Tab` and still depend on noisy laptop or Bluetooth microphones.
-
-Mumb separates **listening** from **whispering**: your earbuds keep playing stereo music while your phone's MEMS mic, held 2–5 cm from your mouth like a voice note, captures crisp whispers.
-
-### Measured Whisper Signal-to-Noise Ratio
-
-| Setup | Measured SNR |
-| --- | --- |
-| Bluetooth TWS earbuds (HFP call mode, ENC gate) | Gated (`-120 dB`) |
-| 3.5 mm inline mic | `1.4 dB` |
-| MacBook Pro built-in mic array | `17.8 dB` |
-| **Phone MEMS mic + Mumb whisper DSP** | **`29.9 dB`** (`+3.2 dB` from DSP alone) |
-
----
-
-## How It Works
-
-```text
-[Phone: mumb.sh/app]
-   │  Hold to whisper (or double-tap hands-free) at ~3 cm
-   │  Raw mic audio (browser noise-suppression & AGC disabled)
-   ▼
-[End-to-End Encrypted Transport (ECDH P-256 + AES-256-GCM)]
-   ├── Direct LAN / Hotspot / Tailscale (<20 ms)
-   └── Zero-Knowledge WebSocket Relay (wss://relay.mumb.sh/ws)
-   ▼
-[Mumb Local Daemon (no Dock icon, no Cmd+Tab)]
-   1. Decrypt audio locally
-   2. Whisper DSP: 180 Hz 4th-order HPF + 1.2–5.5 kHz presence lift + RMS lift & soft limiter
-   3. Local STT: whisper.cpp (Metal, warm whisper-large-v3-turbo in RAM, ~0.3 s)
-   4. Optional local cleanup: Qwen2.5-1.5B (Metal) with anti-hallucination guardrails
-   5. Inject at active cursor (saves & restores clipboard; optional Auto Enter)
-   ▼
-[Any Active App]
-   Terminal (Claude Code, Codex, Gemini CLI), VS Code, Slack, browser...
-```
 
 ### Everyday Flow
 
@@ -120,9 +135,7 @@ You can also try Mumb directly in any mobile or desktop browser at [mumb.sh/app]
 - **Free account:** 5 min/month of cloud dictation, synced preferences, and custom vocabulary.
 - **Pro ($7/mo):** 10 hours/month of cloud dictation across devices, up to 2 minutes per recording.
 
-Cloud dictation uses Deepgram Nova-3 on Cloudflare Workers AI, with Whisper Large v3 Turbo as a fallback. With **AI cleanup** enabled, Gemma 4 edits the transcript for punctuation, capitalization, accents and filler sounds. The app shows the original below any changed text. If cleanup times out, fails or changes the words beyond those edits, the original is returned. Each clip counts once.
-
-For `POST /api/transcribe`, send the multipart field `cleanup` as `true` or `false` to override the saved preference for that clip. Cleanup defaults to on. The response includes `cleanupStatus`, `cleanupMs` and, when changed, `rawTranscript`. Paired local dictation keeps using the optional local Qwen model.
+Cloud dictation uses Deepgram Nova-3 on Cloudflare Workers AI, with Whisper Large v3 Turbo as a fallback. With **AI cleanup** enabled, Gemma 4 edits the transcript for punctuation, capitalization, accents, and filler sounds. The app shows the original below any changed text. If cleanup times out, fails, or changes words beyond light editing, the original is returned. Zero audio and zero transcripts are stored on the server.
 
 ---
 
@@ -149,7 +162,7 @@ bun run daemon     # run local daemon from source
 bun run web:dev    # run Astro site locally
 ```
 
-For the cloud API, sign in with `cf auth login` and run `bun run api:dev`. The [Workers AI binding](https://developers.cloudflare.com/workers-ai/configuration/bindings/) runs inference on Cloudflare even during development. Test clips and enabled cleanup requests use the account's Workers AI quota. The automated tests use simulated responses.
+For the cloud API, sign in with `cf auth login` and run `bun run api:dev`. The [Workers AI binding](https://developers.cloudflare.com/workers-ai/configuration/bindings/) runs inference on Cloudflare even during development. Automated tests use simulated responses.
 
 ---
 
@@ -168,36 +181,19 @@ Path-scoped deploy jobs:
 - **Relay (`mumb-relay`, `relay.mumb.sh`):** `apps/relay/**`, `packages/protocol/**`.
 - **API (`mumb-api`, `api.mumb.sh`):** `apps/api/**`.
 
-### Manual Deploy
-
-```bash
-fnm use
-bun install
-
-# Web (builds site, regenerates apps/mobile/index.html and dist/downloads/mumb-daemon.mjs)
-cd apps/web && bun run build && bunx cf deploy ./dist
-
-# Relay
-cd apps/relay && bunx cf build && bunx cf deploy --prebuilt
-
-# API
-cd apps/api && bunx cf build && bunx cf deploy --prebuilt
-```
-
 ### Cloudflare Secrets & Setup (`mumb-api`)
 
-1. Add `CLOUDFLARE_API_TOKEN` (Edit Cloudflare Workers template scoped to your account + `mumb.sh` zone) and `CLOUDFLARE_ACCOUNT_ID` as GitHub repository secrets.
-2. Create and migrate D1 (`mumb-db`) using `apps/api/drizzle/0000_common_deathstrike.sql`.
+1. Add `CLOUDFLARE_API_TOKEN` (scoped to Workers + `mumb.sh` zone) and `CLOUDFLARE_ACCOUNT_ID` as GitHub repository secrets.
+2. Create and migrate D1 (`mumb-db`) using the SQL files in `apps/api/drizzle/`.
 3. Configure Worker secrets on `mumb-api`:
-   - `BETTER_AUTH_SECRET` (required for sessions, salted IP hashing, and signed demo pass cookies)
+   - `BETTER_AUTH_SECRET` (sessions, salted IP hashing, and signed demo pass cookies)
    - `TURNSTILE_SECRET_KEY` (protects anonymous demo & email signup)
    - Optional Polar.sh billing: `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`, `POLAR_PRO_PRODUCT_ID` (webhook URL: `https://api.mumb.sh/api/auth/polar/webhooks`)
    - Optional OAuth: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
 4. Optional public variable for `apps/web`: `PUBLIC_TURNSTILE_SITE_KEY`.
 
-### Enable Pro subscriptions
+---
 
-1. In Polar production, check that the active Pro product is a recurring USD 7 monthly subscription. Use the product ID, not a price ID. [Polar keeps production and sandbox data separate](https://polar.sh/docs/integrate/sandbox).
-2. Register `https://api.mumb.sh/api/auth/polar/webhooks` for `subscription.created`, `subscription.active`, `subscription.updated`, `subscription.canceled` and `subscription.revoked`. Set the production values of `POLAR_ACCESS_TOKEN`, `POLAR_PRO_PRODUCT_ID` and `POLAR_WEBHOOK_SECRET` on the API Worker.
-3. Set the GitHub Actions repository variable `POLAR_SERVER` to `production` for the API build. For a manual build use `POLAR_SERVER=production bun run api:build`. The default is sandbox. The public app hides checkout in sandbox. A local sandbox needs a loopback `BETTER_AUTH_URL` and the three corresponding sandbox values.
-4. After deploying the API and web app, check that `/api/me` reports `features.proCheckout` and that the checkout shows the expected price. Verify a subscription event changes the account plan to Pro. Returning to `/account?upgraded=1` alone cannot grant access.
+## License
+
+Released under the [MIT License](./LICENSE).

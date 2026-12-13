@@ -146,7 +146,7 @@ jobs:
   api:
     name: API (api.mumb.sh)
     env:
-      POLAR_SERVER: ${{ vars.POLAR_SERVER }}
+      POLAR_SERVER: ${{ vars.POLAR_SERVER || secrets.POLAR_SERVER }}
     needs: [changes, test]
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest

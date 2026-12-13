@@ -41,6 +41,7 @@ jobs:
           filters: |
             web:
               - 'apps/web/**'
+              - '!apps/web/*.md'
               - 'apps/mobile/**'
               - 'apps/daemon/**'
               - 'packages/protocol/**'

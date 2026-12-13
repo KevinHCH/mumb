@@ -1,7 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import type { AppDb } from "./db";
 import type { ApiEnv } from "./env";
-import { billingEnabled, syncPolarSubscription } from "./lib/billing";
+import {
+  billingEnabled,
+  extractPolarSubscriptionEvent,
+  syncPolarSubscription,
+  verifyPolarWebhookSignature,
+} from "./lib/billing";
 import { getUserPlan, QUOTA_LIMITS } from "./lib/quota";
 import app from "./worker";
 
@@ -68,5 +73,82 @@ describe("Pro checkout", () => {
     expect(await getUserPlan(db, id)).toBe("pro");
     await syncPolarSubscription(db, revoked, "pro-product");
     expect(await getUserPlan(db, id)).toBe("free");
+  });
+
+  test("verifies both Standard Webhooks whsec_ base64 secrets and legacy UTF-8 secrets", async () => {
+    const rawKeyBytes = new Uint8Array(32);
+    for (let i = 0; i < 32; i++) rawKeyBytes[i] = i + 1;
+    const keyB64 = Buffer.from(rawKeyBytes).toString("base64");
+    const whsecSecret = `whsec_${keyB64}`;
+    const legacySecret = "polar_whs_legacy_secret_value";
+
+    const sign = async (keyBytes: Uint8Array, id: string, ts: string, body: string) => {
+      const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+      const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${id}.${ts}.${body}`));
+      return `v1,${Buffer.from(sig).toString("base64")}`;
+    };
+
+    const nowSec = 1797180000;
+    const rawBody = JSON.stringify({
+      type: "subscription.active",
+      data: {
+        id: "sub-2",
+        status: "active",
+        product_id: "pro-product",
+        current_period_end: "2027-01-13T00:00:00Z",
+        customer: { id: "cust-1", external_id: "demo-user", email: "qa@example.com" },
+      },
+    });
+
+    const whsecSig = await sign(rawKeyBytes, "msg_1", String(nowSec), rawBody);
+    expect(
+      (
+        await verifyPolarWebhookSignature({
+          rawBody,
+          headers: { webhookId: "msg_1", webhookTimestamp: String(nowSec), webhookSignature: whsecSig },
+          secret: whsecSecret,
+          nowSec,
+        })
+      ).ok,
+    ).toBe(true);
+
+    const legacySig = await sign(new TextEncoder().encode(legacySecret), "msg_2", String(nowSec), rawBody);
+    expect(
+      (
+        await verifyPolarWebhookSignature({
+          rawBody,
+          headers: { webhookId: "msg_2", webhookTimestamp: String(nowSec), webhookSignature: legacySig },
+          secret: legacySecret,
+          nowSec,
+        })
+      ).ok,
+    ).toBe(true);
+
+    expect(
+      (
+        await verifyPolarWebhookSignature({
+          rawBody,
+          headers: { webhookId: "msg_1", webhookTimestamp: String(nowSec), webhookSignature: whsecSig },
+          secret: "whsec_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          nowSec,
+        })
+      ).ok,
+    ).toBe(false);
+
+    expect(
+      (
+        await verifyPolarWebhookSignature({
+          rawBody,
+          headers: { webhookId: "msg_1", webhookTimestamp: String(nowSec - 1000), webhookSignature: whsecSig },
+          secret: whsecSecret,
+          nowSec,
+        })
+      ).ok,
+    ).toBe(false);
+
+    const extracted = extractPolarSubscriptionEvent(JSON.parse(rawBody));
+    expect(extracted.type).toBe("subscription.active");
+    expect(extracted.data?.productId).toBe("pro-product");
+    expect(extracted.data?.customer?.externalId).toBe("demo-user");
   });
 });

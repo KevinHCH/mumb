@@ -6,7 +6,12 @@ import { createAuth, isAllowedOrigin } from "./auth";
 import { createDb, schema } from "./db";
 import type { ApiEnv } from "./env";
 import { isAdminEmail, recordUserActivity } from "./lib/activity";
-import { billingEnabled } from "./lib/billing";
+import {
+  billingEnabled,
+  extractPolarSubscriptionEvent,
+  syncPolarSubscription,
+  verifyPolarWebhookSignature,
+} from "./lib/billing";
 import {
   canonicalizeEmail,
   checkSignupGuards,
@@ -346,6 +351,37 @@ app.post("/api/auth/sign-up/email", async (c) => {
   }
 
   return res;
+});
+
+app.post("/api/auth/polar/webhooks", async (c) => {
+  const env = c.env;
+  if (!billingEnabled(env)) {
+    return c.json({ code: "billing_disabled", message: "Polar billing is not enabled." }, 503);
+  }
+  const rawBody = await c.req.text();
+  const check = await verifyPolarWebhookSignature({
+    rawBody,
+    headers: {
+      webhookId: c.req.header("webhook-id") ?? null,
+      webhookTimestamp: c.req.header("webhook-timestamp") ?? null,
+      webhookSignature: c.req.header("webhook-signature") ?? null,
+    },
+    secret: env.POLAR_WEBHOOK_SECRET,
+  });
+  if (!check.ok) {
+    return c.json({ message: `Webhook Error: ${check.error}` }, 400);
+  }
+  let payload: unknown;
+  try {
+    payload = JSON.parse(rawBody);
+  } catch {
+    return c.json({ message: "Invalid webhook JSON payload" }, 400);
+  }
+  const { data } = extractPolarSubscriptionEvent(payload);
+  if (data) {
+    await syncPolarSubscription(createDb(env.DB), data, env.POLAR_PRO_PRODUCT_ID);
+  }
+  return c.json({ received: true });
 });
 
 app.on(["GET", "POST"], "/api/auth/*", async (c) => {

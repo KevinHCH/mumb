@@ -48,6 +48,19 @@ const server = Bun.serve<SocketMeta>({
         ws.data.hostId = msg.hostId;
         hosts.set(msg.hostId, ws);
         notifyClients(msg.hostId, true);
+        const room = clients.get(msg.hostId);
+        if (room) {
+          for (const deviceId of room.keys()) {
+            ws.send(
+              JSON.stringify({
+                type: "client_status",
+                hostId: msg.hostId,
+                deviceId,
+                online: true,
+              } satisfies WireMessage),
+            );
+          }
+        }
         console.log(`[relay] host online: ${msg.hostId}`);
         return;
       }
@@ -69,6 +82,17 @@ const server = Bun.serve<SocketMeta>({
             hostOnline: hosts.has(msg.hostId),
           } satisfies WireMessage),
         );
+        const hostWs = hosts.get(msg.hostId);
+        if (hostWs) {
+          hostWs.send(
+            JSON.stringify({
+              type: "client_status",
+              hostId: msg.hostId,
+              deviceId: msg.deviceId,
+              online: true,
+            } satisfies WireMessage),
+          );
+        }
         return;
       }
 
@@ -110,6 +134,17 @@ const server = Bun.serve<SocketMeta>({
         if (room?.get(deviceId) === ws) {
           room.delete(deviceId);
           if (room.size === 0) clients.delete(hostId);
+          const hostWs = hosts.get(hostId);
+          if (hostWs) {
+            hostWs.send(
+              JSON.stringify({
+                type: "client_status",
+                hostId,
+                deviceId,
+                online: false,
+              } satisfies WireMessage),
+            );
+          }
         }
       }
     },

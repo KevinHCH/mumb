@@ -189,6 +189,40 @@ describe("Mumb E2EE protocol & daemon pairing", () => {
         if (inner.kind === "ack") expect(inner.status).toBe("ok");
       }
 
+      // 4. Send encrypted chunked audio (2 chunks)
+      const chunkBytes = new Uint8Array(pcm.buffer);
+      const half = Math.floor(chunkBytes.byteLength / 2);
+      const chunkAckPromise = nextMsg();
+      for (const [index, slice] of [chunkBytes.subarray(0, half), chunkBytes.subarray(half)].entries()) {
+        const chunkPayload = await encryptJson(phoneKey, {
+          kind: "audio_chunk",
+          id: "a2",
+          index,
+          total: 2,
+          sampleRate: 16000,
+          pcm16Base64: toBase64Url(slice),
+        } satisfies ClientToHostMessage);
+        ws.send(
+          JSON.stringify({
+            type: "encrypted",
+            hostId: qrData.hostId,
+            deviceId: "dev_test_phone",
+            from: "client",
+            payload: chunkPayload,
+          } satisfies WireMessage),
+        );
+      }
+      const chunkAckWire = await chunkAckPromise;
+      expect(chunkAckWire.type).toBe("encrypted");
+      if (chunkAckWire.type === "encrypted") {
+        const inner = await decryptJson<HostToClientMessage>(phoneKey, chunkAckWire.payload);
+        expect(inner.kind).toBe("ack");
+        if (inner.kind === "ack") {
+          expect(inner.id).toBe("a2");
+          expect(inner.status).toBe("ok");
+        }
+      }
+
       ws.close();
     } finally {
       srv.stop(true);

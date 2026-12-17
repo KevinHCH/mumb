@@ -41,6 +41,10 @@
       "version": "0.1.0",
       "dependencies": {
         "@mumb/protocol": "workspace:*",
+        "qrcode": "^1.5.4",
+      },
+      "devDependencies": {
+        "@types/qrcode": "^1.5.5",
       },
     },
     "apps/relay": {
@@ -63,6 +67,7 @@
       "dependencies": {
         "@mumb/protocol": "workspace:*",
         "astro": "^7.5.0",
+        "qrcode": "^1.5.4",
       },
       "devDependencies": {
         "cf": "^1.0.0",

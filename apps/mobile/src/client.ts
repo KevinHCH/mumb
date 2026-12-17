@@ -9,12 +9,15 @@ import {
   randomToken,
   toBase64Url,
   type ClientToHostMessage,
+  type HostKind,
   type HostToClientMessage,
   type QrPairingData,
   type SerializedKeyPair,
   type WireMessage,
 } from "@mumb/protocol";
+import { AudioChunkAssembler, buildAudioMessages } from "./audio-chunks";
 import { applyStaticText, setUiLang, t, type MsgKey, type UiLang } from "./i18n";
+import { renderQrSvg } from "./qr";
 import { wireThemeToggle } from "./theme";
 
 interface StoredIdentity {
@@ -29,17 +32,35 @@ interface StoredHost {
   hostPubKey: JsonWebKey;
   lanUrl: string;
   relayUrl?: string;
+  hostKind?: HostKind;
   paired: boolean;
+}
+
+interface StoredWebPairedDevice {
+  deviceId: string;
+  deviceName: string;
+  publicKeyJwk: JsonWebKey;
+  pairedAt: string;
+}
+
+interface StoredWebHost {
+  hostId: string;
+  hostName: string;
+  keyPair: SerializedKeyPair;
+  pairedDevices: Record<string, StoredWebPairedDevice>;
+  active: boolean;
 }
 
 const IDENTITY_KEY = "mumb_identity_v1";
 const HOST_KEY = "mumb_host_v1";
+const WEB_HOST_KEY = "mumb_web_host_v1";
 const PREFS_KEY = "mumb_prefs_v1";
 const HISTORY_KEY = "mumb_history_v1";
 const MAX_HISTORY_ITEMS = 20;
 
 const appRootEl = document.querySelector<HTMLElement>(".app");
 const API_BASE_URL = (appRootEl?.dataset.apiUrl || "https://api.mumb.sh").replace(/\/$/, "");
+const RELAY_BASE_URL = (appRootEl?.dataset.relayUrl || "wss://relay.mumb.sh/ws").trim();
 const TURNSTILE_SITE_KEY = appRootEl?.dataset.turnstileSiteKey || "";
 const CLOUD_TRANSCRIBE_URL = `${API_BASE_URL}/api/transcribe`;
 
@@ -52,6 +73,15 @@ const hostSubEl = $<HTMLDivElement>("host-sub");
 const pairOpenBtn = document.getElementById("pair-open-btn") as HTMLButtonElement | null;
 const pairPanelEl = document.getElementById("pair-panel") as HTMLElement | null;
 const pairCloseBtn = document.getElementById("pair-close-btn") as HTMLButtonElement | null;
+const pairModeSeg = document.getElementById("pair-mode-seg") as HTMLDivElement | null;
+const pairWebPane = document.getElementById("pair-web-pane") as HTMLElement | null;
+const pairLocalPane = document.getElementById("pair-local-pane") as HTMLElement | null;
+const webPairQrEl = document.getElementById("web-pair-qr") as HTMLElement | null;
+const webPairUrlInput = document.getElementById("web-pair-url") as HTMLInputElement | null;
+const webPairCopyBtn = document.getElementById("web-pair-copy") as HTMLButtonElement | null;
+const webPairOpenLink = document.getElementById("web-pair-open") as HTMLAnchorElement | null;
+const webPairRefreshBtn = document.getElementById("web-pair-refresh") as HTMLButtonElement | null;
+const webPairStatusEl = document.getElementById("web-pair-status") as HTMLElement | null;
 const pairCopyBtn = document.getElementById("pair-copy-btn") as HTMLButtonElement | null;
 const pairCmdEl = document.getElementById("pair-cmd") as HTMLElement | null;
 const unpairBtn = $<HTMLButtonElement>("unpair-btn");
@@ -423,25 +453,86 @@ document.addEventListener("click", (e) => {
   }
 });
 
-pmPairEl?.addEventListener("click", () => {
-  setProfileMenuOpen(false);
-  if (pairPanelEl) {
-    pairPanelEl.hidden = false;
-    pairPanelEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+let selectedPairTab: "web" | "local" = "web";
+
+function setPairTab(tab: "web" | "local") {
+  selectedPairTab = tab;
+  pairModeSeg?.querySelectorAll<HTMLButtonElement>("button").forEach((btn) => {
+    const active = btn.dataset.pairTab === tab;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+  if (pairWebPane) pairWebPane.hidden = tab !== "web";
+  if (pairLocalPane) pairLocalPane.hidden = tab !== "local";
+  if (tab === "web" && pairPanelEl && !pairPanelEl.hidden) {
+    void ensureWebPairSession();
+  }
+}
+
+function openPairPanel(tab: "web" | "local" = selectedPairTab) {
+  if (!pairPanelEl) return;
+  pairPanelEl.hidden = false;
+  setPairTab(tab);
+  pairPanelEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function closePairPanel() {
+  if (!pairPanelEl) return;
+  pairPanelEl.hidden = true;
+  if (!hasWebHostPairedDevices()) {
+    disconnectWebHost(false);
+  }
+}
+
+pairModeSeg?.addEventListener("click", (e) => {
+  const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
+  const tab = btn?.dataset.pairTab;
+  if (tab === "web" || tab === "local") {
+    setPairTab(tab);
   }
 });
 
+pmPairEl?.addEventListener("click", () => {
+  setProfileMenuOpen(false);
+  openPairPanel("web");
+});
+
 pairOpenBtn?.addEventListener("click", () => {
-  if (pairPanelEl) {
-    pairPanelEl.hidden = !pairPanelEl.hidden;
-    if (!pairPanelEl.hidden) {
-      pairPanelEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
+  if (!pairPanelEl) return;
+  if (pairPanelEl.hidden) {
+    openPairPanel("web");
+  } else {
+    closePairPanel();
   }
 });
 
 pairCloseBtn?.addEventListener("click", () => {
-  if (pairPanelEl) pairPanelEl.hidden = true;
+  closePairPanel();
+});
+
+webPairCopyBtn?.addEventListener("click", async () => {
+  const url = webPairUrlInput?.value?.trim() || webHostActivePair?.url || "";
+  if (!url) return;
+  try {
+    await navigator.clipboard.writeText(url);
+    webPairCopyBtn.textContent = t("copied");
+    webPairCopyBtn.classList.add("copied");
+    window.setTimeout(() => {
+      webPairCopyBtn.classList.remove("copied");
+      webPairCopyBtn.textContent = t("copyLink");
+    }, 1600);
+  } catch {
+    webPairUrlInput?.focus();
+    webPairUrlInput?.select();
+  }
+});
+
+webPairUrlInput?.addEventListener("click", () => {
+  webPairUrlInput.select();
+});
+
+webPairRefreshBtn?.addEventListener("click", () => {
+  void createWebHostPairingSession();
 });
 
 pairCopyBtn?.addEventListener("click", async () => {
@@ -494,6 +585,15 @@ pmLogoutEl?.addEventListener("click", async () => {
 
 function syncUnpairedStatus() {
   if (currentHost) return;
+  if (hasWebHostPairedDevices()) {
+    const device = getPrimaryWebHostDeviceName();
+    if (webHostOnlineDevices.size > 0) {
+      setStatus("ok", "webHostStatusOnline", { device });
+    } else {
+      setStatus("warn", "webHostStatusWaiting", { device });
+    }
+    return;
+  }
   if (cloudState.authenticated && (cloudState.plan === "pro" || cloudState.plan === "comp")) {
     setStatus("ok", "cloudReadyPro");
   } else if (cloudState.authenticated) {
@@ -732,8 +832,12 @@ function renderTranscriptUi() {
   if (transcriptBadge) {
     transcriptBadge.hidden = false;
     if (paired) {
-      transcriptBadge.textContent =
-        selectedOutput === "web" ? t("transcriptBadgeWeb") : t("transcriptBadgeCursor");
+      if (isWebClientHost()) {
+        transcriptBadge.textContent = t("transcriptBadgeCloudLinked");
+      } else {
+        transcriptBadge.textContent =
+          selectedOutput === "web" ? t("transcriptBadgeWeb") : t("transcriptBadgeCursor");
+      }
     } else if (cloudState.plan === "pro" || cloudState.plan === "comp") {
       transcriptBadge.textContent = t("transcriptBadgePro");
     } else if (cloudState.plan === "free" && cloudState.quota) {
@@ -983,10 +1087,11 @@ function renderPttUi() {
   const recording = isRecording;
   const locked = recording && recordMode === "locked";
   const desktop = isDesktopPointer();
+  const busy = isTranscribingCloud || isTranscribingRemote || Boolean(webHostTranscribingDevice);
 
   pttBtn.classList.toggle("recording", recording);
   pttBtn.classList.toggle("locked", locked);
-  pttBtn.classList.toggle("busy", isTranscribingCloud);
+  pttBtn.classList.toggle("busy", busy);
   pttArea?.classList.toggle("is-recording", recording);
   pttArea?.classList.toggle("is-locked", locked);
   pttBtn.setAttribute("aria-pressed", String(recording));
@@ -999,9 +1104,12 @@ function renderPttUi() {
     pttBtn.setAttribute("aria-label", t("releaseToSend"));
     pttLabel.textContent = t("recording");
     if (pttHint) pttHint.textContent = t("releaseToSend");
-  } else if (isTranscribingCloud) {
-    pttBtn.setAttribute("aria-label", t("transcribing"));
-    pttLabel.textContent = t("transcribing");
+  } else if (busy) {
+    const label = webHostTranscribingDevice
+      ? t("webHostTranscribing", { device: webHostTranscribingDevice })
+      : t("transcribing");
+    pttBtn.setAttribute("aria-label", label);
+    pttLabel.textContent = label;
     if (pttHint) pttHint.textContent = "";
   } else {
     pttBtn.setAttribute("aria-label", t("holdToWhisper"));
@@ -1016,7 +1124,7 @@ function renderPttUi() {
           : t("doubleTapHint");
     }
   }
-  if ((locked || recording || isTranscribingCloud) && pttHint) {
+  if ((locked || recording || busy) && pttHint) {
     pttHint.classList.remove("is-error");
   }
 
@@ -1035,6 +1143,7 @@ function renderAll() {
   renderStatus();
   renderAccountLink();
   updateHostCard();
+  renderWebPairStatus();
   renderPttUi();
   renderTranscriptUi();
   renderLocalHistory();
@@ -1058,15 +1167,20 @@ document.querySelectorAll<HTMLButtonElement>("[data-ui-lang]").forEach((btn) => 
   });
 });
 
+function isWebClientHost(host: StoredHost | null = currentHost): boolean {
+  return host?.hostKind === "web";
+}
+
 function syncModeAttribute() {
   if (!appRootEl) return;
   appRootEl.dataset.mode = isPairedConnected() || Boolean(currentHost) ? "paired" : "demo";
+  appRootEl.dataset.hostKind = isWebClientHost() ? "web" : "daemon";
 }
 
 function setControlsEnabled(enabled: boolean) {
   hostConnected = enabled;
   syncModeAttribute();
-  // Voice circle always works: paired uses local E2EE Whisper + AI cleanup; unpaired uses api.mumb.sh Cloud AI.
+  // Voice circle always works: paired uses E2EE transport to host; unpaired uses api.mumb.sh Cloud AI directly.
   pttBtn.disabled = false;
   sendPasteBtn.disabled = !enabled;
   sendEnterBtn.disabled = !enabled;
@@ -1075,11 +1189,9 @@ function setControlsEnabled(enabled: boolean) {
   updateTurnstileVisibility();
 }
 
-async function getOrCreateIdentity(): Promise<StoredIdentity> {
-  const raw = localStorage.getItem(IDENTITY_KEY);
-  if (raw) return JSON.parse(raw) as StoredIdentity;
+function detectDeviceName(): string {
   const ua = navigator.userAgent;
-  const deviceName = /iPhone/.test(ua)
+  return /iPhone/.test(ua)
     ? "iPhone"
     : /iPad/.test(ua)
       ? "iPad"
@@ -1090,13 +1202,26 @@ async function getOrCreateIdentity(): Promise<StoredIdentity> {
           : /Windows/.test(ua)
             ? "Windows Browser"
             : "Browser";
-  const identity: StoredIdentity = {
+}
+
+async function getOrCreateIdentity(storage: Storage = localStorage): Promise<StoredIdentity> {
+  try {
+    const raw = storage.getItem(IDENTITY_KEY);
+    if (raw) return JSON.parse(raw) as StoredIdentity;
+  } catch {
+    // ignore storage errors
+  }
+  const next: StoredIdentity = {
     deviceId: `dev_${randomToken(8)}`,
-    deviceName,
+    deviceName: detectDeviceName(),
     keyPair: await generateIdentityKeyPair(),
   };
-  localStorage.setItem(IDENTITY_KEY, JSON.stringify(identity));
-  return identity;
+  try {
+    storage.setItem(IDENTITY_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage errors
+  }
+  return next;
 }
 
 function parsePairingHash(): QrPairingData | null {
@@ -1117,7 +1242,427 @@ let ws: WebSocket | null = null;
 let sharedKey: CryptoKey | null = null;
 let identity: StoredIdentity;
 let currentHost: StoredHost | null = null;
+let hostStorage: Storage = localStorage;
 let pendingPairToken: string | null = null;
+
+// --- Cloud Browser Host (receives E2EE whispers from paired phone via relay) ---
+let webHost: StoredWebHost | null = null;
+let webHostWs: WebSocket | null = null;
+let webHostReconnectTimer: number | null = null;
+const webHostSharedKeys = new Map<string, CryptoKey>();
+const webHostOnlineDevices = new Set<string>();
+let webHostActivePair: { token: string; expiresAt: number; url: string } | null = null;
+const webHostAudioAssembler = new AudioChunkAssembler();
+let webHostRelayState: "idle" | "connecting" | "connected" | "error" = "idle";
+let webHostTranscribingDevice: string | null = null;
+
+function loadStoredWebHost(): StoredWebHost | null {
+  try {
+    const raw = localStorage.getItem(WEB_HOST_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredWebHost;
+    if (!parsed?.hostId || !parsed?.keyPair) return null;
+    if (!parsed.pairedDevices || typeof parsed.pairedDevices !== "object") {
+      parsed.pairedDevices = {};
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredWebHost(host: StoredWebHost) {
+  try {
+    localStorage.setItem(WEB_HOST_KEY, JSON.stringify(host));
+  } catch {
+    // ignore
+  }
+}
+
+async function getOrCreateWebHost(): Promise<StoredWebHost> {
+  if (webHost) return webHost;
+  const existing = loadStoredWebHost();
+  if (existing) {
+    webHost = existing;
+    return webHost;
+  }
+  webHost = {
+    hostId: `web_${randomToken(8)}`,
+    hostName: detectDeviceName(),
+    keyPair: await generateIdentityKeyPair(),
+    pairedDevices: {},
+    active: false,
+  };
+  saveStoredWebHost(webHost);
+  return webHost;
+}
+
+function hasWebHostPairedDevices(): boolean {
+  return Boolean(webHost && webHost.active && Object.keys(webHost.pairedDevices).length > 0);
+}
+
+function getPrimaryWebHostDeviceName(): string {
+  if (!webHost) return "Phone";
+  for (const id of webHostOnlineDevices) {
+    const dev = webHost.pairedDevices[id];
+    if (dev) return dev.deviceName;
+  }
+  const all = Object.values(webHost.pairedDevices);
+  all.sort((a, b) => (b.pairedAt || "").localeCompare(a.pairedAt || ""));
+  return all[0]?.deviceName || "Phone";
+}
+
+function renderWebPairStatus() {
+  if (!webPairStatusEl) return;
+  if (webHostRelayState === "error") {
+    webPairStatusEl.textContent = t("pairWebRelayError");
+  } else if (webHostRelayState === "connected") {
+    webPairStatusEl.textContent = t("pairWebWaiting");
+  } else if (webHostRelayState === "connecting") {
+    webPairStatusEl.textContent = t("pairWebConnecting");
+  } else {
+    webPairStatusEl.textContent = "";
+  }
+}
+
+async function ensureWebPairSession(): Promise<void> {
+  if (!window.crypto?.subtle) return;
+  if (webHostActivePair && Date.now() < webHostActivePair.expiresAt - 30_000) {
+    if (webPairQrEl && webPairQrEl.childElementCount === 0) {
+      renderQrSvg(webPairQrEl, webHostActivePair.url);
+    }
+    if (webPairUrlInput) webPairUrlInput.value = webHostActivePair.url;
+    if (webPairOpenLink) webPairOpenLink.href = webHostActivePair.url;
+    connectWebHostRelay();
+    renderWebPairStatus();
+    return;
+  }
+  await createWebHostPairingSession();
+}
+
+async function createWebHostPairingSession(ttlMs = 10 * 60 * 1000): Promise<void> {
+  if (!window.crypto?.subtle) return;
+  const host = await getOrCreateWebHost();
+  const token = randomToken(16);
+  const pub = host.keyPair.publicKeyJwk;
+  const compactPubKey: JsonWebKey = {
+    kty: pub.kty,
+    crv: pub.crv,
+    x: pub.x,
+    y: pub.y,
+  };
+  const qrData: QrPairingData = {
+    v: 1,
+    hostId: host.hostId,
+    hostName: host.hostName,
+    hostPubKey: compactPubKey,
+    pairToken: token,
+    lanUrl: "",
+    relayUrl: RELAY_BASE_URL,
+    hostKind: "web",
+  };
+  const encoded = toBase64Url(new TextEncoder().encode(JSON.stringify(qrData)));
+  const baseUrl = `${location.origin}${location.pathname}`;
+  const url = `${baseUrl}#pair=${encoded}`;
+  webHostActivePair = { token, expiresAt: Date.now() + ttlMs, url };
+
+  if (webPairQrEl) renderQrSvg(webPairQrEl, url);
+  if (webPairUrlInput) webPairUrlInput.value = url;
+  if (webPairOpenLink) webPairOpenLink.href = url;
+
+  connectWebHostRelay();
+  renderWebPairStatus();
+}
+
+async function initWebHostKeys(): Promise<void> {
+  if (!webHost) return;
+  for (const dev of Object.values(webHost.pairedDevices)) {
+    if (webHostSharedKeys.has(dev.deviceId)) continue;
+    const key = await deriveSharedAesKey(webHost.keyPair.privateKeyJwk, dev.publicKeyJwk);
+    webHostSharedKeys.set(dev.deviceId, key);
+  }
+}
+
+function disconnectWebHost(clearDevices: boolean) {
+  if (webHostReconnectTimer !== null) {
+    window.clearTimeout(webHostReconnectTimer);
+    webHostReconnectTimer = null;
+  }
+  const existing = webHostWs;
+  webHostWs = null;
+  if (existing) {
+    try {
+      existing.close();
+    } catch {
+      // ignore
+    }
+  }
+  webHostRelayState = "idle";
+  webHostOnlineDevices.clear();
+  webHostActivePair = null;
+  webHostTranscribingDevice = null;
+
+  if (clearDevices && webHost) {
+    webHost.pairedDevices = {};
+    webHost.active = false;
+    webHostSharedKeys.clear();
+    saveStoredWebHost(webHost);
+    log(t("logWebHostUnpaired"));
+  }
+
+  renderWebPairStatus();
+  updateHostCard();
+  syncUnpairedStatus();
+  renderPttUi();
+  renderTranscriptUi();
+}
+
+function connectWebHostRelay() {
+  if (!webHost || !RELAY_BASE_URL) return;
+  if (
+    webHostWs &&
+    (webHostWs.readyState === WebSocket.OPEN || webHostWs.readyState === WebSocket.CONNECTING)
+  ) {
+    return;
+  }
+  if (webHostReconnectTimer !== null) {
+    window.clearTimeout(webHostReconnectTimer);
+    webHostReconnectTimer = null;
+  }
+
+  const wsUrl = new URL(RELAY_BASE_URL);
+  wsUrl.searchParams.set("hostId", webHost.hostId);
+  wsUrl.searchParams.set("role", "host");
+
+  webHostRelayState = "connecting";
+  renderWebPairStatus();
+
+  const socket = new WebSocket(wsUrl.toString());
+  webHostWs = socket;
+
+  socket.addEventListener("open", () => {
+    if (webHostWs !== socket || !webHost) return;
+    webHostRelayState = "connected";
+    renderWebPairStatus();
+    socket.send(
+      JSON.stringify({
+        type: "host_hello",
+        hostId: webHost.hostId,
+      } satisfies WireMessage),
+    );
+    syncUnpairedStatus();
+  });
+
+  socket.addEventListener("message", async (ev) => {
+    if (!webHost) return;
+    let msg: WireMessage;
+    try {
+      msg = JSON.parse(String(ev.data));
+    } catch {
+      return;
+    }
+
+    if (msg.type === "client_status") {
+      if (webHost.pairedDevices[msg.deviceId]) {
+        if (msg.online) {
+          webHostOnlineDevices.add(msg.deviceId);
+        } else {
+          webHostOnlineDevices.delete(msg.deviceId);
+        }
+        updateHostCard();
+        syncUnpairedStatus();
+      }
+      return;
+    }
+
+    if (msg.type === "pair_request") {
+      if (msg.hostId !== webHost.hostId) {
+        socket.send(
+          JSON.stringify({
+            type: "pair_ack",
+            hostId: webHost.hostId,
+            deviceId: msg.deviceId,
+            ok: false,
+            error: "Wrong hostId",
+          } satisfies WireMessage),
+        );
+        return;
+      }
+
+      const valid =
+        webHostActivePair &&
+        webHostActivePair.token === msg.pairToken &&
+        Date.now() < webHostActivePair.expiresAt;
+
+      if (!valid) {
+        socket.send(
+          JSON.stringify({
+            type: "pair_ack",
+            hostId: webHost.hostId,
+            deviceId: msg.deviceId,
+            ok: false,
+            error: "Pairing token invalid or expired. Generate a fresh QR in your browser.",
+          } satisfies WireMessage),
+        );
+        return;
+      }
+
+      const derived = await deriveSharedAesKey(webHost.keyPair.privateKeyJwk, msg.devicePubKey);
+      webHostSharedKeys.set(msg.deviceId, derived);
+      webHost.pairedDevices[msg.deviceId] = {
+        deviceId: msg.deviceId,
+        deviceName: msg.deviceName,
+        publicKeyJwk: msg.devicePubKey,
+        pairedAt: new Date().toISOString(),
+      };
+      webHost.active = true;
+      saveStoredWebHost(webHost);
+      webHostOnlineDevices.add(msg.deviceId);
+      webHostActivePair = null;
+
+      socket.send(
+        JSON.stringify({
+          type: "pair_ack",
+          hostId: webHost.hostId,
+          deviceId: msg.deviceId,
+          ok: true,
+        } satisfies WireMessage),
+      );
+
+      log(t("logWebHostPaired", { device: msg.deviceName }));
+      if (pairPanelEl) pairPanelEl.hidden = true;
+      updateHostCard();
+      syncUnpairedStatus();
+      renderTranscriptUi();
+      return;
+    }
+
+    if (msg.type === "encrypted" && msg.from === "client") {
+      const devKey = webHostSharedKeys.get(msg.deviceId);
+      const devInfo = webHost.pairedDevices[msg.deviceId];
+      if (!devKey || !devInfo) return;
+
+      if (!webHostOnlineDevices.has(msg.deviceId)) {
+        webHostOnlineDevices.add(msg.deviceId);
+        updateHostCard();
+        syncUnpairedStatus();
+      }
+
+      let inner: ClientToHostMessage;
+      try {
+        inner = await decryptJson<ClientToHostMessage>(devKey, msg.payload);
+      } catch {
+        return;
+      }
+
+      const sendHostEncrypted = async (reply: HostToClientMessage) => {
+        if (!webHost || socket.readyState !== WebSocket.OPEN) return;
+        const payload = await encryptJson(devKey, reply);
+        socket.send(
+          JSON.stringify({
+            type: "encrypted",
+            hostId: webHost.hostId,
+            deviceId: msg.deviceId,
+            from: "host",
+            payload,
+          } satisfies WireMessage),
+        );
+      };
+
+      if (inner.kind === "ping") {
+        await sendHostEncrypted({ kind: "pong", ts: inner.ts, hostName: webHost.hostName });
+        return;
+      }
+
+      if (inner.kind === "text") {
+        const clean = inner.text.trim();
+        if (clean) {
+          appendOrSetTranscript(clean, undefined, true, "cloud");
+          log(t("logWebHostText", { device: devInfo.deviceName }));
+        }
+        await sendHostEncrypted({
+          kind: "ack",
+          id: inner.id,
+          status: "ok",
+          transcript: clean,
+          latencyMs: 0,
+          detail: "Received",
+        });
+        return;
+      }
+
+      if (inner.kind === "audio" || inner.kind === "audio_chunk") {
+        const assembled = webHostAudioAssembler.ingest(msg.deviceId, inner);
+        if (!assembled) return;
+
+        const alignedLen = assembled.pcmBytes.byteLength - (assembled.pcmBytes.byteLength % 2);
+        const copy = new Uint8Array(alignedLen);
+        copy.set(assembled.pcmBytes.subarray(0, alignedLen));
+        const pcm16 = new Int16Array(copy.buffer);
+        const durationSec = (pcm16.length / assembled.sampleRate).toFixed(1);
+
+        webHostTranscribingDevice = devInfo.deviceName;
+        renderPttUi();
+        log(t("logWebHostAudio", { s: durationSec, device: devInfo.deviceName }));
+
+        const result = await runCloudTranscription(pcm16, assembled.sampleRate, {
+          language: assembled.language ?? selectedLang,
+          cleanup: assembled.cleanup ?? cleanupEnabled,
+        });
+
+        webHostTranscribingDevice = null;
+        renderPttUi();
+
+        if (result.ok) {
+          appendOrSetTranscript(result.text, result.rawTranscript, true, "cloud");
+          await sendHostEncrypted({
+            kind: "ack",
+            id: assembled.id,
+            status: "ok",
+            transcript: result.text,
+            rawTranscript: result.rawTranscript,
+            latencyMs: result.latencyMs,
+            detail: "OK",
+          });
+        } else {
+          await sendHostEncrypted({
+            kind: "ack",
+            id: assembled.id,
+            status: "error",
+            latencyMs: result.latencyMs,
+            detail: result.error,
+          });
+        }
+      }
+    }
+  });
+
+  socket.addEventListener("error", () => {
+    if (webHostWs !== socket) return;
+    webHostRelayState = "error";
+    renderWebPairStatus();
+  });
+
+  socket.addEventListener("close", () => {
+    if (webHostWs !== socket) return;
+    webHostWs = null;
+    webHostOnlineDevices.clear();
+    const shouldReconnect = Boolean(
+      hasWebHostPairedDevices() ||
+        (pairPanelEl && !pairPanelEl.hidden && selectedPairTab === "web"),
+    );
+    webHostRelayState = shouldReconnect ? "error" : "idle";
+    renderWebPairStatus();
+    updateHostCard();
+    syncUnpairedStatus();
+    if (shouldReconnect) {
+      webHostReconnectTimer = window.setTimeout(() => {
+        webHostReconnectTimer = null;
+        connectWebHostRelay();
+      }, 2500);
+    }
+  });
+}
 
 async function sendEncrypted(msg: ClientToHostMessage) {
   if (!ws || ws.readyState !== WebSocket.OPEN || !sharedKey || !currentHost) return;
@@ -1135,11 +1680,29 @@ async function sendEncrypted(msg: ClientToHostMessage) {
 function updateHostCard() {
   syncModeAttribute();
   if (!currentHost) {
+    if (hasWebHostPairedDevices() && webHost) {
+      const devices = Object.values(webHost.pairedDevices);
+      const primary = getPrimaryWebHostDeviceName();
+      const online = webHostOnlineDevices.size > 0;
+      if (hostSectionEl) hostSectionEl.hidden = false;
+      hostNameEl.textContent =
+        devices.length === 1
+          ? t("webHostTitle", { device: primary })
+          : t("webHostTitleMulti", { count: devices.length });
+      hostSubEl.textContent = online ? t("webHostSubOnline") : t("webHostSubOffline");
+      unpairBtn.hidden = false;
+      unpairBtn.style.display = "";
+      if (pairOpenBtn) {
+        pairOpenBtn.hidden = false;
+        pairOpenBtn.textContent = t("pairQrBtn");
+      }
+      if (pmPairEl) pmPairEl.hidden = false;
+      return;
+    }
+
     const isPro = cloudState.plan === "pro" || cloudState.plan === "comp";
-    // In Pro cloud mode, keep the screen clean (Pro · Ready is already in the top bar;
-    // "Pair a computer" lives in the profile menu).
     if (hostSectionEl) {
-      hostSectionEl.hidden = Boolean(cloudState.authenticated && isPro);
+      hostSectionEl.hidden = false;
     }
     if (cloudState.authenticated && isPro) {
       hostNameEl.textContent = t("proCloudTitle");
@@ -1155,7 +1718,7 @@ function updateHostCard() {
     unpairBtn.style.display = "none";
     if (pairOpenBtn) {
       pairOpenBtn.hidden = false;
-      pairOpenBtn.textContent = t("installLink");
+      pairOpenBtn.textContent = t("pairBtn");
     }
     if (pmPairEl) pmPairEl.hidden = false;
     return;
@@ -1164,7 +1727,13 @@ function updateHostCard() {
   if (pairPanelEl) pairPanelEl.hidden = true;
   if (pmPairEl) pmPairEl.hidden = true;
   hostNameEl.textContent = currentHost.hostName;
-  hostSubEl.textContent = currentHost.paired ? t("pairedSub", { id: currentHost.hostId }) : t("pairing");
+  hostSubEl.textContent = currentHost.paired
+    ? isWebClientHost()
+      ? t("pairedWebSub", { id: currentHost.hostId })
+      : t("pairedSub", { id: currentHost.hostId })
+    : t("pairing");
+  sendPasteBtn.textContent = isWebClientHost() ? t("sendTypedBtn") : t("paste");
+  textInput.placeholder = isWebClientHost() ? t("typePlaceholderWeb") : t("typePlaceholder");
   unpairBtn.hidden = false;
   unpairBtn.style.display = "";
   if (pairOpenBtn) pairOpenBtn.hidden = true;
@@ -1172,12 +1741,14 @@ function updateHostCard() {
 
 function connectSocket(useRelay = false) {
   if (!currentHost) return;
-  // When opened from a hosted HTTPS origin (e.g. Cloudflare Pages), prefer the HTTPS Relay
-  // directly if available so self-signed LAN certs don't block the WebSocket handshake.
+  // When opened from a hosted HTTPS origin (e.g. Cloudflare Pages) or paired to a Cloud Web Host,
+  // use the HTTPS Relay directly so self-signed LAN certs don't block the WebSocket handshake.
   const isHostedOrigin =
     location.hostname !== "localhost" &&
     !/^\d+\.\d+\.\d+\.\d+$/.test(location.hostname);
-  const shouldUseRelay = Boolean(currentHost.relayUrl && (useRelay || isHostedOrigin));
+  const shouldUseRelay = Boolean(
+    currentHost.relayUrl && (!currentHost.lanUrl || useRelay || isHostedOrigin),
+  );
 
   let url = shouldUseRelay ? currentHost.relayUrl! : currentHost.lanUrl;
   if (shouldUseRelay) {
@@ -1187,7 +1758,7 @@ function connectSocket(useRelay = false) {
     u.searchParams.set("deviceId", identity.deviceId);
     url = u.toString();
   }
-  const modeLabel = shouldUseRelay ? "Relay" : "LAN";
+  const modeLabel = isWebClientHost() ? "Cloud" : shouldUseRelay ? "Relay" : "LAN";
   setStatus("warn", "connecting", { mode: modeLabel });
   setControlsEnabled(false);
 
@@ -1248,12 +1819,18 @@ function connectSocket(useRelay = false) {
       if (msg.ok && currentHost) {
         pendingPairToken = null;
         currentHost.paired = true;
-        localStorage.setItem(HOST_KEY, JSON.stringify(currentHost));
+        try {
+          hostStorage.setItem(HOST_KEY, JSON.stringify(currentHost));
+        } catch {
+          // ignore
+        }
         updateHostCard();
         setStatus("ok", "connectedVia", { mode: modeLabel });
         setControlsEnabled(true);
         log(t("logPaired", { host: currentHost.hostName }));
         void sendEncrypted({ kind: "ping", ts: Date.now() });
+      } else if (msg.error === "Host offline") {
+        setStatus("warn", isWebClientHost() ? "browserOffline" : "hostOffline");
       } else {
         setStatus("err", "pairRejected");
         log(t("logPairError", { error: msg.error ?? t("unknown") }));
@@ -1263,11 +1840,24 @@ function connectSocket(useRelay = false) {
 
     if (msg.type === "peer_status") {
       if (!msg.hostOnline) {
-        setStatus("warn", "hostOffline");
+        clearRemoteTranscribeState();
+        setStatus("warn", isWebClientHost() ? "browserOffline" : "hostOffline");
         setControlsEnabled(false);
+      } else if (pendingPairToken && currentHost && !currentHost.paired) {
+        socket.send(
+          JSON.stringify({
+            type: "pair_request",
+            hostId: currentHost.hostId,
+            deviceId: identity.deviceId,
+            deviceName: identity.deviceName,
+            devicePubKey: identity.keyPair.publicKeyJwk,
+            pairToken: pendingPairToken,
+          } satisfies WireMessage),
+        );
       } else if (currentHost?.paired) {
         setStatus("ok", "connectedVia", { mode: modeLabel });
         setControlsEnabled(true);
+        void sendEncrypted({ kind: "ping", ts: Date.now() });
       }
       return;
     }
@@ -1280,8 +1870,18 @@ function connectSocket(useRelay = false) {
           setStatus("ok", "connectedVia", { mode: modeLabel }, ` · ${rtt} ms`);
           log(t("logConnected", { host: inner.hostName, ms: rtt }));
         } else if (inner.kind === "ack") {
+          clearRemoteTranscribeState();
+          if (inner.status === "error" && inner.detail) {
+            lastInlineError = inner.detail;
+            renderPttUi();
+          }
           if (inner.transcript) {
-            appendOrSetTranscript(inner.transcript, inner.rawTranscript, false, "local");
+            appendOrSetTranscript(
+              inner.transcript,
+              inner.rawTranscript,
+              isWebClientHost(),
+              isWebClientHost() ? "cloud" : "local",
+            );
           }
           log(`${inner.status === "ok" ? "OK" : "!"}  ${inner.detail ?? "OK"} (${inner.latencyMs ?? 0} ms)`);
         }
@@ -1293,13 +1893,17 @@ function connectSocket(useRelay = false) {
 
   socket.addEventListener("close", () => {
     if (ws !== socket) return;
+    clearRemoteTranscribeState();
+    if (!currentHost) return;
     setStatus("err", "disconnected");
     setControlsEnabled(false);
-    setTimeout(() => connectSocket(useRelay), 2500);
+    setTimeout(() => {
+      if (currentHost && ws === socket) connectSocket(useRelay);
+    }, 2500);
   });
 }
 
-// --- Unified Raw Mic Capture (Paired: local E2EE Whisper | Unpaired: Cloudflare Workers AI Whisper) ---
+// --- Unified Raw Mic Capture (Paired: local E2EE Whisper / Cloud Web Host | Unpaired: Cloudflare Workers AI) ---
 type RecordMode = "none" | "hold" | "locked";
 
 const DOUBLE_TAP_WINDOW_MS = 380;
@@ -1312,7 +1916,33 @@ let silentGain: GainNode | null = null;
 let pcmChunks: Float32Array[] = [];
 let isRecording = false;
 let isTranscribingCloud = false;
+let isTranscribingRemote = false;
+let remoteTranscribeTimer: number | null = null;
 let lastInlineError: string | null = null;
+
+function setRemoteTranscribing() {
+  isTranscribingRemote = true;
+  if (remoteTranscribeTimer !== null) window.clearTimeout(remoteTranscribeTimer);
+  remoteTranscribeTimer = window.setTimeout(() => {
+    remoteTranscribeTimer = null;
+    if (isTranscribingRemote) {
+      isTranscribingRemote = false;
+      renderPttUi();
+    }
+  }, 60_000);
+  renderPttUi();
+}
+
+function clearRemoteTranscribeState() {
+  if (remoteTranscribeTimer !== null) {
+    window.clearTimeout(remoteTranscribeTimer);
+    remoteTranscribeTimer = null;
+  }
+  if (isTranscribingRemote) {
+    isTranscribingRemote = false;
+    renderPttUi();
+  }
+}
 let recordMode: RecordMode = "none";
 let recordingUsingDaemon = false;
 let recordSampleRate = 48000;
@@ -1492,7 +2122,16 @@ async function abortRecording(silent: boolean) {
   }
 }
 
-async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number) {
+type CloudTranscribeResult =
+  | { ok: true; text: string; rawTranscript?: string; latencyMs: number }
+  | { ok: false; error: string; latencyMs: number };
+
+async function runCloudTranscription(
+  pcm16: Int16Array,
+  sampleRate: number,
+  opts?: { language?: "auto" | "es" | "en"; cleanup?: boolean },
+): Promise<CloudTranscribeResult> {
+  const startedAt = performance.now();
   // Detect completely silent mic capture (e.g. muted OS route or suspended audio track) before uploading.
   let maxAbs = 0;
   for (let i = 0; i < pcm16.length; i++) {
@@ -1500,10 +2139,11 @@ async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number)
     if (a > maxAbs) maxAbs = a;
   }
   if (maxAbs < 8) {
-    lastInlineError = t("cloudSilentMic");
-    log(lastInlineError);
+    const err = t("cloudSilentMic");
+    lastInlineError = err;
+    log(err);
     renderPttUi();
-    return;
+    return { ok: false, error: err, latencyMs: Math.round(performance.now() - startedAt) };
   }
 
   if (!cloudState.sessionLoaded && activeSessionPromise) {
@@ -1519,16 +2159,19 @@ async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number)
     const awaited = await waitForTurnstileToken(3000);
     isTranscribingCloud = false;
     if (!awaited) {
-      lastInlineError = t("cloudTurnstileRequired");
-      log(lastInlineError);
+      const err = t("cloudTurnstileRequired");
+      lastInlineError = err;
+      log(err);
       renderPttUi();
       turnstileSlot?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      return;
+      return { ok: false, error: err, latencyMs: Math.round(performance.now() - startedAt) };
     }
   }
 
+  const langChoice = opts?.language ?? selectedLang;
+  const cleanupChoice = opts?.cleanup ?? cleanupEnabled;
   const durationSec = (pcm16.length / sampleRate).toFixed(1);
-  const langLabel = selectedLang === "auto" ? t("auto") : selectedLang.toUpperCase();
+  const langLabel = langChoice === "auto" ? t("auto") : langChoice.toUpperCase();
   // Apply the exact same Whisper DSP chain (180 Hz HPF + 1.2-5.5 kHz presence lift + RMS lift)
   // that the local daemon uses so raw/whispered phone audio arrives loud and crisp at Cloud STT.
   const rawBytes = new Uint8Array(pcm16.buffer, pcm16.byteOffset, pcm16.byteLength);
@@ -1536,8 +2179,8 @@ async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number)
   const wavBlob = encodeWav16(enhancedBytes, sampleRate);
   const form = new FormData();
   form.append("file", wavBlob, "whisper.wav");
-  form.append("language", selectedLang);
-  form.append("cleanup", String(cleanupEnabled));
+  form.append("language", langChoice);
+  form.append("cleanup", String(cleanupChoice));
   if (turnstileToken && !cloudState.demoVerified) {
     form.append("turnstileToken", turnstileToken);
   }
@@ -1563,6 +2206,7 @@ async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number)
       quota?: CloudQuota;
       demoVerified?: boolean;
     };
+    const elapsed = data.latencyMs ?? Math.round(performance.now() - startedAt);
 
     if (data.demoVerified) {
       cloudState.demoVerified = true;
@@ -1580,63 +2224,78 @@ async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number)
       cloudState.sessionLoaded = true;
       cloudState.turnstileRequired = Boolean(TURNSTILE_SITE_KEY);
       shouldResetTurnstile = true;
-      lastInlineError = t("cloudTurnstileRequired");
-      log(lastInlineError);
+      const err = t("cloudTurnstileRequired");
+      lastInlineError = err;
+      log(err);
       updateTurnstileVisibility();
       turnstileSlot?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      return;
+      return { ok: false, error: err, latencyMs: elapsed };
     }
     if (data.code === "demo_limit_reached") {
       if (!data.quota) {
         cloudState.quota = { tier: "anon", used: 5, limit: 5, remaining: 0, unit: "requests", maxClipSec: 30 };
       }
-      lastInlineError = t("cloudDemoLimit");
-      log(lastInlineError);
+      const err = t("cloudDemoLimit");
+      lastInlineError = err;
+      log(err);
       renderQuotaGate();
       updateTurnstileVisibility();
-      return;
+      return { ok: false, error: err, latencyMs: elapsed };
     }
     if (data.code === "quota_exceeded" || res.status === 402) {
       if (!data.quota && cloudState.quota) {
         cloudState.quota = { ...cloudState.quota, remaining: 0 };
       }
-      lastInlineError = t("cloudQuotaExceeded");
-      log(lastInlineError);
+      const err = t("cloudQuotaExceeded");
+      lastInlineError = err;
+      log(err);
       renderQuotaGate();
       updateTurnstileVisibility();
-      return;
+      return { ok: false, error: err, latencyMs: elapsed };
     }
     if (res.status === 429) {
-      lastInlineError = t("cloudRateLimit");
-      log(lastInlineError);
-      return;
+      const err = t("cloudRateLimit");
+      lastInlineError = err;
+      log(err);
+      return { ok: false, error: err, latencyMs: elapsed };
     }
     if (!res.ok) {
       if (!cloudState.demoVerified) shouldResetTurnstile = true;
-      lastInlineError = t("cloudError", { error: data.error ?? `HTTP ${res.status}` });
-      log(lastInlineError);
-      return;
+      const err = t("cloudError", { error: data.error ?? `HTTP ${res.status}` });
+      lastInlineError = err;
+      log(err);
+      return { ok: false, error: err, latencyMs: elapsed };
     }
 
     const text = (data.text ?? "").trim();
     if (!text) {
-      lastInlineError = t("cloudNoSpeech");
-      log(lastInlineError);
-      return;
+      const err = t("cloudNoSpeech");
+      lastInlineError = err;
+      log(err);
+      return { ok: false, error: err, latencyMs: elapsed };
     }
 
-    appendOrSetTranscript(text, data.rawTranscript, true, "cloud");
-    log(t("logCloudDone", { ms: data.latencyMs ?? 0 }));
+    log(t("logCloudDone", { ms: elapsed }));
+    return { ok: true, text, rawTranscript: data.rawTranscript, latencyMs: elapsed };
   } catch (err) {
     if (!cloudState.demoVerified) shouldResetTurnstile = true;
-    lastInlineError = t("cloudError", { error: (err as Error).message });
-    log(lastInlineError);
+    const msgErr = t("cloudError", { error: (err as Error).message });
+    lastInlineError = msgErr;
+    log(msgErr);
+    return { ok: false, error: msgErr, latencyMs: Math.round(performance.now() - startedAt) };
   } finally {
     if (shouldResetTurnstile) {
       resetTurnstileWidget();
     }
     isTranscribingCloud = false;
     renderPttUi();
+  }
+}
+
+async function transcribeWithCloudWhisper(pcm16: Int16Array, sampleRate: number) {
+  const result = await runCloudTranscription(pcm16, sampleRate);
+  if (result.ok) {
+    appendOrSetTranscript(result.text, result.rawTranscript, true, "cloud");
   }
 }
 
@@ -1681,23 +2340,27 @@ async function stopRecording() {
   window.setTimeout(() => pttBtn.classList.remove("sent"), 1200);
 
   const bytes = new Uint8Array(pcm16.buffer);
-  const pasteAtCursor = selectedOutput === "cursor";
+  const pasteAtCursor = !isWebClientHost() && selectedOutput === "cursor";
   log(
     t("logTranscribing", {
       s: (outLen / targetSr).toFixed(1),
       lang: selectedLang === "auto" ? t("auto") : selectedLang.toUpperCase(),
     }),
   );
-  await sendEncrypted({
-    kind: "audio",
+  if (isWebClientHost()) {
+    setRemoteTranscribing();
+  }
+  const frames = buildAudioMessages(bytes, {
     id: randomToken(6),
     sampleRate: targetSr,
-    pcm16Base64: toBase64Url(bytes),
     language: selectedLang,
     autoEnter: pasteAtCursor && autoEnterEnabled,
     cleanup: cleanupEnabled,
     paste: pasteAtCursor,
   });
+  for (const frame of frames) {
+    await sendEncrypted(frame);
+  }
 }
 
 pttBtn.addEventListener("pointerdown", (e) => {
@@ -1902,14 +2565,27 @@ textInput.addEventListener("keydown", (e) => {
 });
 
 unpairBtn.addEventListener("click", () => {
-  localStorage.removeItem(HOST_KEY);
-  currentHost = null;
-  sharedKey = null;
-  ws?.close();
-  updateHostCard();
-  setControlsEnabled(false);
-  syncUnpairedStatus();
-  log(t("logUnpaired"));
+  if (currentHost) {
+    try {
+      hostStorage.removeItem(HOST_KEY);
+    } catch {
+      // ignore
+    }
+    const existing = ws;
+    currentHost = null;
+    sharedKey = null;
+    ws = null;
+    clearRemoteTranscribeState();
+    existing?.close();
+    updateHostCard();
+    setControlsEnabled(false);
+    syncUnpairedStatus();
+    log(t("logUnpaired"));
+    return;
+  }
+  if (hasWebHostPairedDevices()) {
+    disconnectWebHost(true);
+  }
 });
 
 async function boot() {
@@ -1924,9 +2600,15 @@ async function boot() {
     return;
   }
 
-  identity = await getOrCreateIdentity();
   const qr = parsePairingHash();
+  const storedLocalWebHost = loadStoredWebHost();
+  let useSessionStorage = false;
+
   if (qr) {
+    useSessionStorage = Boolean(
+      qr.hostKind === "web" && storedLocalWebHost && storedLocalWebHost.hostId === qr.hostId,
+    );
+    hostStorage = useSessionStorage ? sessionStorage : localStorage;
     pendingPairToken = qr.pairToken;
     currentHost = {
       hostId: qr.hostId,
@@ -1934,11 +2616,30 @@ async function boot() {
       hostPubKey: qr.hostPubKey,
       lanUrl: qr.lanUrl,
       relayUrl: qr.relayUrl,
+      hostKind: qr.hostKind,
       paired: false,
     };
   } else {
-    const saved = localStorage.getItem(HOST_KEY);
-    if (saved) currentHost = JSON.parse(saved) as StoredHost;
+    const savedSession = sessionStorage.getItem(HOST_KEY);
+    if (savedSession) {
+      useSessionStorage = true;
+      hostStorage = sessionStorage;
+      currentHost = JSON.parse(savedSession) as StoredHost;
+    } else {
+      const savedLocal = localStorage.getItem(HOST_KEY);
+      if (savedLocal) {
+        hostStorage = localStorage;
+        currentHost = JSON.parse(savedLocal) as StoredHost;
+      }
+    }
+  }
+
+  identity = await getOrCreateIdentity(useSessionStorage ? sessionStorage : localStorage);
+
+  if (!currentHost && storedLocalWebHost?.active && Object.keys(storedLocalWebHost.pairedDevices).length > 0) {
+    webHost = storedLocalWebHost;
+    await initWebHostKeys();
+    connectWebHostRelay();
   }
 
   updateHostCard();

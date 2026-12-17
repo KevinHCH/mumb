@@ -38,11 +38,24 @@ export interface DaemonOptions {
   cleanup?: CleanupEngine;
 }
 
+interface PendingAudioAssembly {
+  total: number;
+  received: number;
+  chunks: Array<Uint8Array | undefined>;
+  sampleRate: number;
+  language?: "auto" | "es" | "en";
+  autoEnter?: boolean;
+  cleanup?: boolean;
+  paste?: boolean;
+  createdAt: number;
+}
+
 export class MumbDaemon {
   private config: DaemonConfig;
   private opts: DaemonOptions;
   private lanIp: string;
   private sharedKeys = new Map<string, CryptoKey>();
+  private pendingAudio = new Map<string, PendingAudioAssembly>();
   private activePair: ActivePairSession | null = null;
   private relayWs: WebSocket | null = null;
   private clientBundleJs = "";
@@ -354,22 +367,78 @@ export class MumbDaemon {
         return;
       }
 
-      if (inner.kind === "audio") {
+      if (inner.kind === "audio" || inner.kind === "audio_chunk") {
+        let pcmBytes: Uint8Array;
+        let audioId = inner.id;
+        let sampleRate = inner.sampleRate;
+        let language = inner.language;
+        let autoEnter = inner.autoEnter;
+        let cleanupOpt = inner.cleanup;
+        let pasteOpt = inner.paste;
+
+        if (inner.kind === "audio_chunk") {
+          const now = Date.now();
+          for (const [k, v] of this.pendingAudio) {
+            if (now - v.createdAt > 60_000) this.pendingAudio.delete(k);
+          }
+          if (inner.total < 1 || inner.total > 64 || inner.index < 0 || inner.index >= inner.total) {
+            return;
+          }
+          const key = `${msg.deviceId}:${inner.id}`;
+          let entry = this.pendingAudio.get(key);
+          if (!entry || entry.total !== inner.total) {
+            entry = {
+              total: inner.total,
+              received: 0,
+              chunks: new Array(inner.total),
+              sampleRate: inner.sampleRate,
+              language: inner.language,
+              autoEnter: inner.autoEnter,
+              cleanup: inner.cleanup,
+              paste: inner.paste,
+              createdAt: now,
+            };
+            this.pendingAudio.set(key, entry);
+          }
+          if (!entry.chunks[inner.index]) {
+            entry.chunks[inner.index] = fromBase64Url(inner.pcm16Base64);
+            entry.received++;
+          }
+          if (entry.received < entry.total) {
+            return;
+          }
+          this.pendingAudio.delete(key);
+          const totalBytes = entry.chunks.reduce((acc, c) => acc + (c?.byteLength ?? 0), 0);
+          pcmBytes = new Uint8Array(totalBytes);
+          let offset = 0;
+          for (const c of entry.chunks) {
+            if (!c) return;
+            pcmBytes.set(c, offset);
+            offset += c.byteLength;
+          }
+          sampleRate = entry.sampleRate;
+          language = entry.language;
+          autoEnter = entry.autoEnter;
+          cleanupOpt = entry.cleanup;
+          pasteOpt = entry.paste;
+        } else {
+          pcmBytes = fromBase64Url(inner.pcm16Base64);
+        }
+
         const t0 = performance.now();
-        const pcmBytes = fromBase64Url(inner.pcm16Base64);
         const persist = this.opts.persistConfig !== false;
-        const stats = saveAndAnalyzePcm16(pcmBytes, inner.sampleRate, persist);
+        const stats = saveAndAnalyzePcm16(pcmBytes, sampleRate, persist);
 
         // Apply pure-TS Whisper DSP chain
-        const enhancedPcm = enhanceWhisperPcm16(pcmBytes, inner.sampleRate);
-        const dspWav = encodeWav16(enhancedPcm, inner.sampleRate);
+        const enhancedPcm = enhanceWhisperPcm16(pcmBytes, sampleRate);
+        const dspWav = encodeWav16(enhancedPcm, sampleRate);
         if (persist) {
           writeFileSync(join(MUMB_DIR, "last_phone_dsp.wav"), dspWav);
         }
 
-        const lang = inner.language ?? "auto";
+        const lang = language ?? "auto";
         console.log(
-          `🎙️  [${via}] Audio E2EE (${stats.durationSec.toFixed(1)}s @ ${inner.sampleRate} Hz | ` +
+          `🎙️  [${via}] Audio E2EE (${stats.durationSec.toFixed(1)}s @ ${sampleRate} Hz | ` +
             `SNR ${stats.snrDb.toFixed(1)} dB | lang=${lang})`,
         );
 
@@ -382,7 +451,7 @@ export class MumbDaemon {
             let usedCleanup = false;
             let cleanupGuarded = false;
 
-            const wantsCleanup = inner.cleanup !== false;
+            const wantsCleanup = cleanupOpt !== false;
             const cleanup = this.opts.cleanup;
             if (finalText && wantsCleanup && cleanup?.isReady) {
               try {
@@ -412,7 +481,7 @@ export class MumbDaemon {
                 cleanupGuarded,
                 whisperMs: tr.latencyMs,
                 cleanupMs,
-                autoEnter: Boolean(inner.autoEnter),
+                autoEnter: Boolean(autoEnter),
               });
             }
 
@@ -420,7 +489,7 @@ export class MumbDaemon {
               console.log(`   ↳ (sin texto útil tras filtro, raw=${JSON.stringify(tr.rawText)}, ${tr.latencyMs} ms)`);
               await sendEncrypted({
                 kind: "ack",
-                id: inner.id,
+                id: audioId,
                 status: "ok",
                 transcript: "",
                 rawTranscript: tr.rawText,
@@ -438,16 +507,16 @@ export class MumbDaemon {
               console.log(`   raw: ${JSON.stringify(tr.rawText)}`);
             }
             console.log(
-              `✍️  [${timingLabel}]${inner.autoEnter ? " (+Enter)" : ""}: ${JSON.stringify(finalText)}`,
+              `✍️  [${timingLabel}]${autoEnter ? " (+Enter)" : ""}: ${JSON.stringify(finalText)}`,
             );
 
             let detail = `Transcrito (${timingLabel})`;
             let status: "ok" | "error" = "ok";
-            const shouldPaste = this.opts.enablePaste && inner.paste !== false;
+            const shouldPaste = this.opts.enablePaste && pasteOpt !== false;
             if (shouldPaste) {
-              const res = await pasteAtCursor(finalText, { autoEnter: inner.autoEnter });
+              const res = await pasteAtCursor(finalText, { autoEnter });
               if (res.ok) {
-                detail = inner.autoEnter
+                detail = autoEnter
                   ? `Pegado + Enter (${timingLabel})`
                   : `Pegado (${timingLabel})`;
               } else {
@@ -459,7 +528,7 @@ export class MumbDaemon {
 
             await sendEncrypted({
               kind: "ack",
-              id: inner.id,
+              id: audioId,
               status,
               transcript: finalText,
               rawTranscript: tr.rawText !== finalText ? tr.rawText : undefined,
@@ -475,7 +544,7 @@ export class MumbDaemon {
             console.log(`❌ Whisper error: ${msgErr}`);
             await sendEncrypted({
               kind: "ack",
-              id: inner.id,
+              id: audioId,
               status: "error",
               latencyMs: Math.round(performance.now() - t0),
               detail: `Error Whisper: ${msgErr}`,
@@ -486,7 +555,7 @@ export class MumbDaemon {
 
         await sendEncrypted({
           kind: "ack",
-          id: inner.id,
+          id: audioId,
           status: "ok",
           snrDb: Number(stats.snrDb.toFixed(1)),
           floorDb: Number(stats.floorDb.toFixed(1)),

@@ -4,6 +4,8 @@ import type { EncryptedPayload } from "./crypto";
  * Payload encoded into the QR code URL fragment (#pair=<base64url>).
  * Never sent over HTTP; read solely by the mobile client.
  */
+export type HostKind = "daemon" | "web";
+
 export interface QrPairingData {
   v: 1;
   hostId: string;
@@ -12,6 +14,7 @@ export interface QrPairingData {
   pairToken: string;
   lanUrl: string;
   relayUrl?: string;
+  hostKind?: HostKind;
 }
 
 /**
@@ -54,6 +57,12 @@ export type WireMessage =
       type: "peer_status";
       hostId: string;
       hostOnline: boolean;
+    }
+  | {
+      type: "client_status";
+      hostId: string;
+      deviceId: string;
+      online: boolean;
     };
 
 /**
@@ -75,6 +84,18 @@ export type ClientToHostMessage =
       id: string;
       sampleRate: number;
       pcm16Base64: string; // Mono signed 16-bit PCM
+      language?: "auto" | "es" | "en";
+      autoEnter?: boolean;
+      cleanup?: boolean;
+      paste?: boolean;
+    }
+  | {
+      kind: "audio_chunk";
+      id: string;
+      index: number;
+      total: number;
+      sampleRate: number;
+      pcm16Base64: string; // Slice of mono signed 16-bit PCM
       language?: "auto" | "es" | "en";
       autoEnter?: boolean;
       cleanup?: boolean;

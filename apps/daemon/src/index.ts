@@ -223,7 +223,7 @@ function handleLogs() {
 async function printQrFromUrl(pairUrl: string, sttMode?: string) {
   const qr = await QRCode.toString(pairUrl, { type: "terminal", small: true });
   const modeLabel = sttMode === "cloud" ? "Cloud STT + Cursor paste" : "Local Whisper + Cursor paste";
-  console.log(`\n📱 Scan this QR with your phone to pair (${modeLabel}, E2EE, valid 5 min):\n`);
+  console.log(`\n📱 Scan this QR with your phone to pair (${modeLabel}, E2EE, valid 15 min):\n`);
   console.log(qr);
   console.log(`🔗 Pair URL: ${pairUrl}`);
   if (!APP_URL) {

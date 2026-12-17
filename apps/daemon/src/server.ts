@@ -112,7 +112,7 @@ export class MumbDaemon {
     }
   }
 
-  createPairingSession(ttlMs = 5 * 60 * 1000): { qrData: QrPairingData; pairUrl: string } {
+  createPairingSession(ttlMs = 15 * 60 * 1000): { qrData: QrPairingData; pairUrl: string } {
     const token = randomToken(16);
     this.activePair = { token, expiresAt: Date.now() + ttlMs };
     const pub = this.config.keyPair.publicKeyJwk;

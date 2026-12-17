@@ -1808,6 +1808,7 @@ function connectSocket(useRelay = false) {
   ws = socket;
 
   let opened = false;
+  let pairRequestSent = false;
   const fallbackTimer =
     !shouldUseRelay && currentHost.relayUrl
       ? setTimeout(() => {
@@ -1831,6 +1832,7 @@ function connectSocket(useRelay = false) {
     );
 
     if (pendingPairToken) {
+      pairRequestSent = true;
       log(t("logSendingPair", { host: currentHost!.hostName }));
       socket.send(
         JSON.stringify({
@@ -1860,6 +1862,7 @@ function connectSocket(useRelay = false) {
     if (msg.type === "pair_ack") {
       if (msg.ok && currentHost) {
         pendingPairToken = null;
+        pairRequestSent = false;
         currentHost.paired = true;
         try {
           hostStorage.setItem(HOST_KEY, JSON.stringify(currentHost));
@@ -1872,8 +1875,10 @@ function connectSocket(useRelay = false) {
         log(t("logPaired", { host: currentHost.hostName }));
         void sendEncrypted({ kind: "ping", ts: Date.now() });
       } else if (msg.error === "Host offline") {
+        pairRequestSent = false;
         setStatus("warn", isWebClientHost() ? "browserOffline" : "hostOffline");
-      } else {
+      } else if (!currentHost?.paired) {
+        pairRequestSent = false;
         setStatus("err", "pairRejected");
         log(t("logPairError", { error: msg.error ?? t("unknown") }));
       }
@@ -1885,7 +1890,8 @@ function connectSocket(useRelay = false) {
         clearRemoteTranscribeState();
         setStatus("warn", isWebClientHost() ? "browserOffline" : "hostOffline");
         setControlsEnabled(false);
-      } else if (pendingPairToken && currentHost && !currentHost.paired) {
+      } else if (pendingPairToken && !pairRequestSent && currentHost && !currentHost.paired) {
+        pairRequestSent = true;
         socket.send(
           JSON.stringify({
             type: "pair_request",
@@ -2664,6 +2670,50 @@ unpairBtn.addEventListener("click", () => {
   }
 });
 
+async function applyIncomingPairing(qr: QrPairingData) {
+  const storedLocalWebHost = loadStoredWebHost();
+  const useSessionStorage = Boolean(
+    qr.hostKind === "web" && storedLocalWebHost && storedLocalWebHost.hostId === qr.hostId,
+  );
+  // Stop any previous client or web host socket cleanly before pairing the new target
+  if (ws) {
+    const prev = ws;
+    ws = null;
+    try {
+      prev.close();
+    } catch {
+      // ignore
+    }
+  }
+  if (!useSessionStorage && webHostWs) {
+    disconnectWebHost(false);
+  }
+  hostStorage = useSessionStorage ? sessionStorage : localStorage;
+  identity = await getOrCreateIdentity(hostStorage);
+  pendingPairToken = qr.pairToken;
+  currentHost = {
+    hostId: qr.hostId,
+    hostName: qr.hostName,
+    hostPubKey: qr.hostPubKey,
+    lanUrl: qr.lanUrl,
+    relayUrl: qr.relayUrl,
+    hostKind: qr.hostKind,
+    sttMode: qr.sttMode,
+    paired: false,
+  };
+  updateHostCard();
+  sharedKey = await deriveSharedAesKey(identity.keyPair.privateKeyJwk, currentHost.hostPubKey);
+  connectSocket(false);
+}
+
+window.addEventListener("hashchange", () => {
+  if (!window.crypto?.subtle) return;
+  const qr = parsePairingHash();
+  if (qr) {
+    void applyIncomingPairing(qr);
+  }
+});
+
 async function boot() {
   wireThemeToggle();
   loadPrefs();
@@ -2677,37 +2727,23 @@ async function boot() {
   }
 
   const qr = parsePairingHash();
+  if (qr) {
+    await applyIncomingPairing(qr);
+    return;
+  }
+
   const storedLocalWebHost = loadStoredWebHost();
   let useSessionStorage = false;
-
-  if (qr) {
-    useSessionStorage = Boolean(
-      qr.hostKind === "web" && storedLocalWebHost && storedLocalWebHost.hostId === qr.hostId,
-    );
-    hostStorage = useSessionStorage ? sessionStorage : localStorage;
-    pendingPairToken = qr.pairToken;
-    currentHost = {
-      hostId: qr.hostId,
-      hostName: qr.hostName,
-      hostPubKey: qr.hostPubKey,
-      lanUrl: qr.lanUrl,
-      relayUrl: qr.relayUrl,
-      hostKind: qr.hostKind,
-      sttMode: qr.sttMode,
-      paired: false,
-    };
+  const savedSession = sessionStorage.getItem(HOST_KEY);
+  if (savedSession) {
+    useSessionStorage = true;
+    hostStorage = sessionStorage;
+    currentHost = JSON.parse(savedSession) as StoredHost;
   } else {
-    const savedSession = sessionStorage.getItem(HOST_KEY);
-    if (savedSession) {
-      useSessionStorage = true;
-      hostStorage = sessionStorage;
-      currentHost = JSON.parse(savedSession) as StoredHost;
-    } else {
-      const savedLocal = localStorage.getItem(HOST_KEY);
-      if (savedLocal) {
-        hostStorage = localStorage;
-        currentHost = JSON.parse(savedLocal) as StoredHost;
-      }
+    const savedLocal = localStorage.getItem(HOST_KEY);
+    if (savedLocal) {
+      hostStorage = localStorage;
+      currentHost = JSON.parse(savedLocal) as StoredHost;
     }
   }
 

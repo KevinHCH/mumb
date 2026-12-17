@@ -5,6 +5,7 @@ import type { EncryptedPayload } from "./crypto";
  * Never sent over HTTP; read solely by the mobile client.
  */
 export type HostKind = "daemon" | "web";
+export type HostSttMode = "local" | "cloud";
 
 export interface QrPairingData {
   v: 1;
@@ -15,6 +16,7 @@ export interface QrPairingData {
   lanUrl: string;
   relayUrl?: string;
   hostKind?: HostKind;
+  sttMode?: HostSttMode;
 }
 
 /**
@@ -107,6 +109,7 @@ export type HostToClientMessage =
       kind: "pong";
       ts: number;
       hostName: string;
+      sttMode?: HostSttMode;
     }
   | {
       kind: "ack";

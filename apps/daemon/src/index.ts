@@ -35,36 +35,40 @@ const APP_URL = LAN_ONLY
     ? process.env.MUMB_APP_URL || undefined
     : DEFAULT_APP_URL;
 const ENABLE_PASTE = !hasFlag("--no-paste");
-const NO_WHISPER = hasFlag("--no-whisper");
-const NO_CLEANUP = hasFlag("--no-cleanup");
+const CLOUD_MODE = hasFlag("--cloud");
+const NO_WHISPER = CLOUD_MODE || hasFlag("--no-whisper");
+const NO_CLEANUP = CLOUD_MODE || hasFlag("--no-cleanup");
 const FORCE_PAIR = cmd === "pair" || hasFlag("--pair");
 
 function printHelp() {
   console.log(`Mumb v${VERSION} — Private whisper dictation from your phone to your cursor
 
 Usage:
-  mumb                     Start the daemon (prints QR on first run)
-  mumb start               Same as 'mumb'
-  mumb pair                Start the daemon and show a fresh pairing QR
-  mumb service install     Run Mumb silently in the background on macOS login
-  mumb service restart     Restart the macOS background service
-  mumb service status      Check background service status
-  mumb service uninstall   Stop and remove the macOS background service
-  mumb restart             Shorthand for 'mumb service restart'
-  mumb logs                Show recent daemon logs
-  mumb update              Download the latest Mumb daemon from mumb.sh
-  mumb version             Show version (-v, --version)
-  mumb help                Show this help (-h, --help)
+  mumb                            Start the daemon (prints QR on first run)
+  mumb --cloud                    Lightweight mode: Cloud STT on phone + paste at cursor (~50 MB RAM)
+  mumb start                      Same as 'mumb'
+  mumb pair                       Show a fresh pairing QR (works even while background service runs)
+  mumb service install            Run Mumb silently in the background on macOS login
+  mumb service install --cloud    Run lightweight Cloud-paste background service (no local AI models)
+  mumb service restart            Restart the macOS background service
+  mumb service status             Check background service status
+  mumb service uninstall          Stop and remove the macOS background service
+  mumb restart                    Shorthand for 'mumb service restart'
+  mumb logs                       Show recent daemon logs
+  mumb update                     Download the latest Mumb daemon from mumb.sh
+  mumb version                    Show version (-v, --version)
+  mumb help                       Show this help (-h, --help)
 
 Options:
-  --pair                   Print a fresh pairing QR immediately
-  --lan-only               LAN only (disable relay and hosted mumb.sh/app URL)
-  --no-relay               Disable E2EE relay (LAN WebSocket only)
-  --no-paste               Transcribe only (do not paste at cursor)
-  --no-whisper             Start without local whisper-server
-  --no-cleanup             Start without local llama-server AI cleanup
-  -v, -V, --version        Show version
-  -h, --help               Show this help
+  --cloud                         Cloud STT mode: skip local whisper/llama servers, paste at cursor only
+  --pair                          Print a fresh pairing QR immediately
+  --lan-only                      LAN only (disable relay and hosted mumb.sh/app URL)
+  --no-relay                      Disable E2EE relay (LAN WebSocket only)
+  --no-paste                      Transcribe only (do not paste at cursor)
+  --no-whisper                    Start without local whisper-server
+  --no-cleanup                    Start without local llama-server AI cleanup
+  -v, -V, --version               Show version
+  -h, --help                      Show this help
 `);
 }
 
@@ -85,6 +89,12 @@ function handleServiceCommand(sub: string | undefined) {
     const bundlePath = join(MUMB_DIR, "bin", "mumb-daemon.mjs");
     const entry = existsSync(bundlePath) ? bundlePath : process.argv[1]!;
     mkdirSync(join(homedir(), "Library", "LaunchAgents"), { recursive: true });
+    const forwardFlags = ["--cloud", "--lan-only", "--no-relay", "--no-paste", "--no-whisper", "--no-cleanup"].filter(
+      (f) => hasFlag(f),
+    );
+    const programArgsXml = [bunBin, entry, ...forwardFlags]
+      .map((a) => `    <string>${a}</string>`)
+      .join("\n");
     const plist = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -93,8 +103,7 @@ function handleServiceCommand(sub: string | undefined) {
   <string>${LAUNCHD_LABEL}</string>
   <key>ProgramArguments</key>
   <array>
-    <string>${bunBin}</string>
-    <string>${entry}</string>
+${programArgsXml}
   </array>
   <key>EnvironmentVariables</key>
   <dict>
@@ -119,8 +128,15 @@ function handleServiceCommand(sub: string | undefined) {
       console.error(`Failed to start launchd service: ${res.stderr.toString().trim()}`);
       process.exit(1);
     }
+    const modeNote = CLOUD_MODE
+      ? "Cloud STT + cursor paste (lightweight, no local AI models)"
+      : NO_CLEANUP
+        ? "Local Whisper (without AI cleanup)"
+        : "Local Whisper + AI cleanup";
     console.log(`✅ Mumb background service installed and started (${LAUNCHD_LABEL}).`);
+    console.log(`   Mode: ${modeNote}`);
     console.log(`   Logs: ${DAEMON_LOG_PATH}`);
+    console.log("   Run 'mumb pair' anytime to print a fresh pairing QR.");
     console.log("   Note: If cursor paste asks for Accessibility permission, allow Bun/Terminal in System Settings -> Privacy & Security -> Accessibility.");
     return;
   }
@@ -204,16 +220,39 @@ function handleLogs() {
   console.log(lines.slice(-50).join("\n"));
 }
 
-async function printPairingQr(daemon: MumbDaemon) {
-  const { pairUrl } = daemon.createPairingSession();
+async function printQrFromUrl(pairUrl: string, sttMode?: string) {
   const qr = await QRCode.toString(pairUrl, { type: "terminal", small: true });
-  console.log("\n📱 Scan this QR with your phone to pair (E2EE, valid 5 min):\n");
+  const modeLabel = sttMode === "cloud" ? "Cloud STT + Cursor paste" : "Local Whisper + Cursor paste";
+  console.log(`\n📱 Scan this QR with your phone to pair (${modeLabel}, E2EE, valid 5 min):\n`);
   console.log(qr);
   console.log(`🔗 Pair URL: ${pairUrl}`);
   if (!APP_URL) {
     console.log("   (First time on LAN: accept the local TLS cert in your phone browser)");
   }
   console.log("");
+}
+
+async function printPairingQr(daemon: MumbDaemon) {
+  const { pairUrl } = daemon.createPairingSession();
+  await printQrFromUrl(pairUrl, daemon.sttMode);
+}
+
+async function requestRunningDaemonPair(hostId: string): Promise<{ pairUrl: string; sttMode?: string } | null> {
+  try {
+    const res = await fetch(`https://127.0.0.1:${PORT}/local-pair`, {
+      method: "POST",
+      headers: { "x-mumb-host-id": hostId },
+      tls: { rejectUnauthorized: false },
+    } as RequestInit);
+    if (!res.ok) return null;
+    const data = (await res.json()) as { ok?: boolean; pairUrl?: string; sttMode?: string };
+    if (data.ok && data.pairUrl) {
+      return { pairUrl: data.pairUrl, sttMode: data.sttMode };
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 async function main() {
@@ -247,6 +286,18 @@ async function main() {
   }
 
   const config = await loadOrCreateConfig();
+
+  // If the user ran 'mumb pair' while the background service is already running,
+  // request a live pairing QR from the running daemon instead of colliding on the port.
+  if (cmd === "pair") {
+    const live = await requestRunningDaemonPair(config.hostId);
+    if (live) {
+      console.log(`🎙️  Connected to running Mumb daemon (${config.hostName})`);
+      await printQrFromUrl(live.pairUrl, live.sttMode);
+      return;
+    }
+  }
+
   const whisper = new WhisperEngine();
   const cleanup = new CleanupEngine();
 
@@ -258,7 +309,7 @@ async function main() {
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);
 
-  // Boot whisper-server and llama-server in parallel on Metal
+  // Boot whisper-server and llama-server in parallel on Metal (skipped in --cloud mode)
   await Promise.all([
     NO_WHISPER ? Promise.resolve(false) : whisper.start(),
     NO_CLEANUP ? Promise.resolve(false) : cleanup.start(),
@@ -269,6 +320,7 @@ async function main() {
     relayUrl: RELAY_URL,
     appUrl: APP_URL,
     enablePaste: ENABLE_PASTE,
+    sttMode: CLOUD_MODE ? "cloud" : undefined,
     whisper,
     cleanup,
   });
@@ -279,11 +331,12 @@ async function main() {
   const pairedCount = Object.keys(config.pairedDevices).length;
   console.log(`\n🎙️  Mumb Daemon v${VERSION} ready`);
   console.log(`   Host:      ${config.hostName} (${config.hostId})`);
+  console.log(`   Mode:      ${daemon.sttMode === "cloud" ? "Cloud STT + Cursor paste (lightweight, 0 local models)" : "Local Whisper + Cursor paste"}`);
   console.log(`   App:       ${APP_URL ?? daemon.lanBaseUrl}`);
   console.log(`   LAN:       ${daemon.lanBaseUrl}`);
   console.log(`   Relay:     ${RELAY_URL ?? "off (--lan-only)"}`);
-  console.log(`   Whisper:   ${whisper.isReady ? "ON (whisper.cpp Metal, beam=5, -sns)" : "OFF (install whisper-cpp + model)"}`);
-  console.log(`   Cleanup:   ${cleanup.isReady ? "ON (Qwen2.5-1.5B Metal)" : "OFF (optional)"}`);
+  console.log(`   Whisper:   ${whisper.isReady ? "ON (whisper.cpp Metal, beam=5, -sns)" : CLOUD_MODE ? "OFF (--cloud)" : "OFF (install whisper-cpp + model)"}`);
+  console.log(`   Cleanup:   ${cleanup.isReady ? "ON (Qwen2.5-1.5B Metal)" : CLOUD_MODE ? "OFF (--cloud)" : "OFF (optional)"}`);
   console.log(`   Paste:     ${ENABLE_PASTE ? "ON (Cmd+V at active cursor)" : "OFF (--no-paste)"}`);
   console.log(`   History:   ${HISTORY_PATH}`);
   console.log(`   Phones:    ${pairedCount} paired`);

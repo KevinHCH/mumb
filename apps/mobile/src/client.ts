@@ -10,6 +10,7 @@ import {
   toBase64Url,
   type ClientToHostMessage,
   type HostKind,
+  type HostSttMode,
   type HostToClientMessage,
   type QrPairingData,
   type SerializedKeyPair,
@@ -33,6 +34,7 @@ interface StoredHost {
   lanUrl: string;
   relayUrl?: string;
   hostKind?: HostKind;
+  sttMode?: HostSttMode;
   paired: boolean;
 }
 
@@ -84,6 +86,8 @@ const webPairRefreshBtn = document.getElementById("web-pair-refresh") as HTMLBut
 const webPairStatusEl = document.getElementById("web-pair-status") as HTMLElement | null;
 const pairCopyBtn = document.getElementById("pair-copy-btn") as HTMLButtonElement | null;
 const pairCmdEl = document.getElementById("pair-cmd") as HTMLElement | null;
+const pairCopyCloudBtn = document.getElementById("pair-copy-cloud-btn") as HTMLButtonElement | null;
+const pairCmdCloudEl = document.getElementById("pair-cmd-cloud") as HTMLElement | null;
 const unpairBtn = $<HTMLButtonElement>("unpair-btn");
 const langSeg = $<HTMLDivElement>("lang-seg");
 const outputSeg = document.getElementById("output-seg") as HTMLDivElement | null;
@@ -535,6 +539,23 @@ webPairRefreshBtn?.addEventListener("click", () => {
   void createWebHostPairingSession();
 });
 
+pairCopyCloudBtn?.addEventListener("click", async () => {
+  const cmd =
+    pairCmdCloudEl?.textContent?.trim() ||
+    "curl -fsSL https://mumb.sh/install.sh | bash -s -- --cloud && mumb --cloud";
+  try {
+    await navigator.clipboard.writeText(cmd);
+    pairCopyCloudBtn.textContent = t("copied");
+    pairCopyCloudBtn.classList.add("copied");
+    window.setTimeout(() => {
+      pairCopyCloudBtn.classList.remove("copied");
+      pairCopyCloudBtn.textContent = t("copy");
+    }, 1600);
+  } catch {
+    // ignore
+  }
+});
+
 pairCopyBtn?.addEventListener("click", async () => {
   const cmd = pairCmdEl?.textContent?.trim() || "curl -fsSL https://mumb.sh/install.sh | bash && mumb";
   try {
@@ -617,7 +638,7 @@ function renderIdleActivityLog() {
 }
 
 function getBlockedCloudReason(): "demo_limit" | "quota_exceeded" | null {
-  if (isPairedConnected()) return null;
+  if (!usesPhoneCloudStt()) return null;
   if (cloudState.quota?.unlimited || cloudState.plan === "comp") return null;
   if (!cloudState.authenticated && cloudState.quota && cloudState.quota.unit === "requests" && cloudState.quota.remaining <= 0) {
     return "demo_limit";
@@ -656,7 +677,7 @@ function updateTurnstileVisibility() {
   const shouldShow = Boolean(
     TURNSTILE_SITE_KEY &&
       cloudState.sessionLoaded &&
-      !isPairedConnected() &&
+      usesPhoneCloudStt() &&
       !cloudState.authenticated &&
       !cloudState.demoVerified &&
       cloudState.turnstileRequired &&
@@ -834,6 +855,11 @@ function renderTranscriptUi() {
     if (paired) {
       if (isWebClientHost()) {
         transcriptBadge.textContent = t("transcriptBadgeCloudLinked");
+      } else if (isCloudDaemonHost()) {
+        transcriptBadge.textContent =
+          selectedOutput === "web"
+            ? t("transcriptBadgeCloudWeb")
+            : t("transcriptBadgeCloudCursor");
       } else {
         transcriptBadge.textContent =
           selectedOutput === "web" ? t("transcriptBadgeWeb") : t("transcriptBadgeCursor");
@@ -863,7 +889,12 @@ function renderTranscriptUi() {
     transcriptClearBtn.textContent = t("clear");
   }
   if (proOfferEl) {
-    proOfferEl.hidden = paired || isPro || !cloudState.proCheckout || !hasText || Boolean(getBlockedCloudReason());
+    proOfferEl.hidden =
+      !usesPhoneCloudStt() ||
+      isPro ||
+      !cloudState.proCheckout ||
+      !hasText ||
+      Boolean(getBlockedCloudReason());
   }
   renderQuotaGate();
 }
@@ -1171,6 +1202,14 @@ function isWebClientHost(host: StoredHost | null = currentHost): boolean {
   return host?.hostKind === "web";
 }
 
+function isCloudDaemonHost(host: StoredHost | null = currentHost): boolean {
+  return Boolean(host && host.hostKind !== "web" && host.sttMode === "cloud");
+}
+
+function usesPhoneCloudStt(): boolean {
+  return !isPairedConnected() || isCloudDaemonHost();
+}
+
 function syncModeAttribute() {
   if (!appRootEl) return;
   appRootEl.dataset.mode = isPairedConnected() || Boolean(currentHost) ? "paired" : "demo";
@@ -1244,6 +1283,7 @@ let identity: StoredIdentity;
 let currentHost: StoredHost | null = null;
 let hostStorage: Storage = localStorage;
 let pendingPairToken: string | null = null;
+const cloudPastedMsgIds = new Set<string>();
 
 // --- Cloud Browser Host (receives E2EE whispers from paired phone via relay) ---
 let webHost: StoredWebHost | null = null;
@@ -1730,7 +1770,9 @@ function updateHostCard() {
   hostSubEl.textContent = currentHost.paired
     ? isWebClientHost()
       ? t("pairedWebSub", { id: currentHost.hostId })
-      : t("pairedSub", { id: currentHost.hostId })
+      : isCloudDaemonHost()
+        ? t("pairedCloudDaemonSub", { id: currentHost.hostId })
+        : t("pairedSub", { id: currentHost.hostId })
     : t("pairing");
   sendPasteBtn.textContent = isWebClientHost() ? t("sendTypedBtn") : t("paste");
   textInput.placeholder = isWebClientHost() ? t("typePlaceholderWeb") : t("typePlaceholder");
@@ -1867,15 +1909,27 @@ function connectSocket(useRelay = false) {
         const inner = await decryptJson<HostToClientMessage>(sharedKey, msg.payload);
         if (inner.kind === "pong") {
           const rtt = Date.now() - inner.ts;
+          if (inner.sttMode && currentHost && currentHost.sttMode !== inner.sttMode) {
+            currentHost.sttMode = inner.sttMode;
+            try {
+              hostStorage.setItem(HOST_KEY, JSON.stringify(currentHost));
+            } catch {
+              // ignore
+            }
+            updateHostCard();
+            renderTranscriptUi();
+            updateTurnstileVisibility();
+          }
           setStatus("ok", "connectedVia", { mode: modeLabel }, ` · ${rtt} ms`);
           log(t("logConnected", { host: inner.hostName, ms: rtt }));
         } else if (inner.kind === "ack") {
           clearRemoteTranscribeState();
+          const wasCloudPaste = cloudPastedMsgIds.delete(inner.id);
           if (inner.status === "error" && inner.detail) {
             lastInlineError = inner.detail;
             renderPttUi();
           }
-          if (inner.transcript) {
+          if (inner.transcript && !wasCloudPaste) {
             appendOrSetTranscript(
               inner.transcript,
               inner.rawTranscript,
@@ -2336,6 +2390,28 @@ async function stopRecording() {
     return;
   }
 
+  // Lightweight Cloud Daemon mode: transcribe in Cloud AI on the phone, then send only the
+  // encrypted final text to the computer daemon so it pastes straight at the active cursor (~50 MB RAM).
+  if (isCloudDaemonHost()) {
+    const result = await runCloudTranscription(pcm16, targetSr);
+    if (!result.ok) return;
+    const pasteAtCursor = selectedOutput === "cursor";
+    appendOrSetTranscript(result.text, result.rawTranscript, !pasteAtCursor, "cloud");
+    if (pasteAtCursor && isPairedConnected()) {
+      const msgId = randomToken(6);
+      cloudPastedMsgIds.add(msgId);
+      pttBtn.classList.add("sent");
+      window.setTimeout(() => pttBtn.classList.remove("sent"), 1200);
+      await sendEncrypted({
+        kind: "text",
+        id: msgId,
+        text: result.text,
+        autoEnter: autoEnterEnabled,
+      });
+    }
+    return;
+  }
+
   pttBtn.classList.add("sent");
   window.setTimeout(() => pttBtn.classList.remove("sent"), 1200);
 
@@ -2617,6 +2693,7 @@ async function boot() {
       lanUrl: qr.lanUrl,
       relayUrl: qr.relayUrl,
       hostKind: qr.hostKind,
+      sttMode: qr.sttMode,
       paired: false,
     };
   } else {

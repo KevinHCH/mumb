@@ -4,6 +4,7 @@ set -euo pipefail
 # Mumb installer — https://mumb.sh
 # Usage:
 #   curl -fsSL https://mumb.sh/install.sh | bash
+#   curl -fsSL https://mumb.sh/install.sh | bash -s -- --cloud
 #   curl -fsSL https://mumb.sh/install.sh | bash -s -- --with-cleanup
 #   curl -fsSL https://mumb.sh/install.sh | bash -s -- --no-model
 
@@ -18,13 +19,16 @@ CLEANUP_MODEL_URL="https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolv
 
 WITH_CLEANUP=0
 SKIP_MODEL=0
+CLOUD_ONLY=0
 
 for arg in "$@"; do
   case "$arg" in
+    --cloud) CLOUD_ONLY=1; SKIP_MODEL=1 ;;
     --with-cleanup) WITH_CLEANUP=1 ;;
     --no-model) SKIP_MODEL=1 ;;
     -h|--help)
       echo "Mumb installer"
+      echo "  --cloud          Lightweight cursor-paste daemon only (skips whisper.cpp & models, ~50 MB RAM)"
       echo "  --with-cleanup   Also install llama.cpp + Qwen2.5-1.5B local AI cleanup (~1 GB)"
       echo "  --no-model       Skip downloading the Whisper model"
       exit 0
@@ -60,21 +64,23 @@ BUN_BIN="$(command -v bun || echo "$HOME/.bun/bin/bun")"
 [[ -x "$BUN_BIN" ]] || fail "Bun installation succeeded but 'bun' binary was not found."
 ok "Bun ready ($($BUN_BIN --version))"
 
-# 2. Ensure whisper-server (whisper.cpp) is installed
-if ! command -v whisper-server >/dev/null 2>&1; then
-  if [[ "$OS" == "Darwin" ]]; then
-    if command -v brew >/dev/null 2>&1; then
-      info "Installing whisper-cpp via Homebrew..."
-      brew install whisper-cpp
+# 2. Ensure whisper-server (whisper.cpp) is installed (skipped in --cloud mode)
+if [[ "$CLOUD_ONLY" -eq 0 ]]; then
+  if ! command -v whisper-server >/dev/null 2>&1; then
+    if [[ "$OS" == "Darwin" ]]; then
+      if command -v brew >/dev/null 2>&1; then
+        info "Installing whisper-cpp via Homebrew..."
+        brew install whisper-cpp
+      else
+        warn "Homebrew not found. Install whisper-cpp manually (https://brew.sh -> brew install whisper-cpp) for local transcription."
+      fi
     else
-      warn "Homebrew not found. Install whisper-cpp manually (https://brew.sh -> brew install whisper-cpp) for local transcription."
+      warn "whisper-server not found in PATH. Build/install whisper.cpp so Mumb can run local transcription."
     fi
-  else
-    warn "whisper-server not found in PATH. Build/install whisper.cpp so Mumb can run local transcription."
   fi
-fi
-if command -v whisper-server >/dev/null 2>&1; then
-  ok "whisper-server ready ($(command -v whisper-server))"
+  if command -v whisper-server >/dev/null 2>&1; then
+    ok "whisper-server ready ($(command -v whisper-server))"
+  fi
 fi
 
 # 3. Download Whisper quantized model (~574 MB, resumable)
@@ -150,10 +156,19 @@ else
 fi
 echo ""
 echo "Next steps:"
-echo "  1. Run:  mumb"
-echo "  2. Scan the QR code with your phone (opens https://mumb.sh/app)"
+if [[ "$CLOUD_ONLY" -eq 1 ]]; then
+  echo "  1. Run:  mumb --cloud   (or 'mumb service install --cloud' for background mode)"
+  echo "  2. Scan the QR code with your phone (opens https://mumb.sh/app)"
+else
+  echo "  1. Run:  mumb           (or 'mumb --cloud' for zero-RAM Cloud STT + cursor paste)"
+  echo "  2. Scan the QR code with your phone (opens https://mumb.sh/app)"
+fi
 if [[ "$OS" == "Darwin" ]]; then
   echo "  3. On macOS, grant Accessibility access to your Terminal when prompted so Mumb can paste at your cursor."
-  echo "  4. Optional: run 'mumb service install' to keep Mumb running silently in the background."
+  if [[ "$CLOUD_ONLY" -eq 1 ]]; then
+    echo "  4. Background service: 'mumb service install --cloud' (and 'mumb pair' anytime for a fresh QR)."
+  else
+    echo "  4. Optional: run 'mumb service install' to keep Mumb running silently in the background."
+  fi
 fi
 echo ""

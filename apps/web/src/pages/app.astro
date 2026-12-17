@@ -113,9 +113,19 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
           <p class="pair-panel-sub" data-i18n="pairPanelSub">
             Run this in your Mac or Linux terminal, then scan the QR code with your phone camera to paste straight at your cursor.
           </p>
-          <div class="pair-cmd-row">
-            <code id="pair-cmd" class="pair-cmd">curl -fsSL https://mumb.sh/install.sh | bash &amp;&amp; mumb</code>
-            <button id="pair-copy-btn" class="copy-mini" type="button" data-i18n="copy">Copy</button>
+          <div class="pair-cmd-group">
+            <span class="setting-label" data-i18n="pairCloudDaemonLabel">Lightweight (Cloud AI + cursor paste, ~50 MB RAM)</span>
+            <div class="pair-cmd-row">
+              <code id="pair-cmd-cloud" class="pair-cmd">curl -fsSL https://mumb.sh/install.sh | bash -s -- --cloud &amp;&amp; mumb --cloud</code>
+              <button id="pair-copy-cloud-btn" class="copy-mini" type="button" data-i18n="copy">Copy</button>
+            </div>
+          </div>
+          <div class="pair-cmd-group">
+            <span class="setting-label" data-i18n="pairLocalDaemonLabel">100% local (whisper.cpp on your computer, unlimited)</span>
+            <div class="pair-cmd-row">
+              <code id="pair-cmd" class="pair-cmd">curl -fsSL https://mumb.sh/install.sh | bash &amp;&amp; mumb</code>
+              <button id="pair-copy-btn" class="copy-mini" type="button" data-i18n="copy">Copy</button>
+            </div>
           </div>
         </div>
       </section>
@@ -692,6 +702,11 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAA
       font-size: 0.75rem;
       line-height: 1.45;
       color: var(--muted);
+    }
+    .pair-cmd-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
     }
     .pair-cmd-row {
       display: flex;

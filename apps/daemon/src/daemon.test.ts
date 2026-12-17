@@ -97,8 +97,30 @@ describe("Mumb E2EE protocol & daemon pairing", () => {
 
     try {
       const { qrData } = daemon.createPairingSession();
+      expect(qrData.sttMode).toBe("cloud"); // no whisper engine attached in test
       const phoneKeys = await generateIdentityKeyPair();
       const phoneKey = await deriveSharedAesKey(phoneKeys.privateKeyJwk, qrData.hostPubKey);
+
+      // Verify /local-pair rejects unauthorized callers and accepts matching hostId on loopback
+      const denied = await fetch("https://127.0.0.1:18765/local-pair", {
+        method: "POST",
+        tls: { rejectUnauthorized: false },
+      } as RequestInit);
+      expect(denied.status).toBe(403);
+
+      const allowed = await fetch("https://127.0.0.1:18765/local-pair", {
+        method: "POST",
+        headers: { "x-mumb-host-id": hostConfig.hostId },
+        tls: { rejectUnauthorized: false },
+      } as RequestInit);
+      expect(allowed.status).toBe(200);
+      const allowedJson = (await allowed.json()) as { ok: boolean; pairUrl: string; sttMode: string };
+      expect(allowedJson.ok).toBe(true);
+      expect(allowedJson.sttMode).toBe("cloud");
+      expect(allowedJson.pairUrl).toContain("#pair=");
+      // Refresh active pair token back to qrData for the rest of the test
+      const fresh = daemon.createPairingSession();
+      qrData.pairToken = fresh.qrData.pairToken;
 
       // Connect over local WSS (allow self-signed cert in test)
       const ws = new WebSocket(`wss://127.0.0.1:18765/ws`, {
@@ -132,6 +154,31 @@ describe("Mumb E2EE protocol & daemon pairing", () => {
       const pairAck = await ackPromise;
       expect(pairAck.type).toBe("pair_ack");
       if (pairAck.type === "pair_ack") expect(pairAck.ok).toBe(true);
+
+      // 1b. Ping returns pong with sttMode
+      const pongPromise = nextMsg();
+      const pingPayload = await encryptJson(phoneKey, {
+        kind: "ping",
+        ts: 12345,
+      } satisfies ClientToHostMessage);
+      ws.send(
+        JSON.stringify({
+          type: "encrypted",
+          hostId: qrData.hostId,
+          deviceId: "dev_test_phone",
+          from: "client",
+          payload: pingPayload,
+        } satisfies WireMessage),
+      );
+      const pongWire = await pongPromise;
+      expect(pongWire.type).toBe("encrypted");
+      if (pongWire.type === "encrypted") {
+        const inner = await decryptJson<HostToClientMessage>(phoneKey, pongWire.payload);
+        expect(inner.kind).toBe("pong");
+        if (inner.kind === "pong") {
+          expect(inner.sttMode).toBe("cloud");
+        }
+      }
 
       // 2. Send encrypted text
       const textAckPromise = nextMsg();

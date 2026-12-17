@@ -11,6 +11,7 @@ import {
   fromBase64Url,
   randomToken,
   type ClientToHostMessage,
+  type HostSttMode,
   type HostToClientMessage,
   type QrPairingData,
   type WireMessage,
@@ -33,6 +34,7 @@ export interface DaemonOptions {
   relayUrl?: string;
   appUrl?: string; // e.g. https://mumb.sh/app (uses real Cloudflare HTTPS instead of self-signed LAN URL)
   enablePaste: boolean;
+  sttMode?: HostSttMode;
   persistConfig?: boolean;
   whisper?: WhisperEngine;
   cleanup?: CleanupEngine;
@@ -69,6 +71,11 @@ export class MumbDaemon {
 
   get lanBaseUrl(): string {
     return `https://${this.lanIp}:${this.opts.port}`;
+  }
+
+  get sttMode(): HostSttMode {
+    if (this.opts.sttMode) return this.opts.sttMode;
+    return this.opts.whisper?.isReady ? "local" : "cloud";
   }
 
   async init(): Promise<void> {
@@ -108,14 +115,17 @@ export class MumbDaemon {
   createPairingSession(ttlMs = 5 * 60 * 1000): { qrData: QrPairingData; pairUrl: string } {
     const token = randomToken(16);
     this.activePair = { token, expiresAt: Date.now() + ttlMs };
+    const pub = this.config.keyPair.publicKeyJwk;
     const qrData: QrPairingData = {
       v: 1,
       hostId: this.config.hostId,
       hostName: this.config.hostName,
-      hostPubKey: this.config.keyPair.publicKeyJwk,
+      hostPubKey: { kty: pub.kty, crv: pub.crv, x: pub.x, y: pub.y },
       pairToken: token,
       lanUrl: `wss://${this.lanIp}:${this.opts.port}/ws`,
       relayUrl: this.opts.relayUrl,
+      hostKind: "daemon",
+      sttMode: this.sttMode,
     };
     const encoded = Buffer.from(JSON.stringify(qrData)).toString("base64url");
     const base = (this.opts.appUrl || this.lanBaseUrl).replace(/\/$/, "");
@@ -172,11 +182,22 @@ export class MumbDaemon {
             },
           });
         }
+        if (url.pathname === "/local-pair" && req.method === "POST") {
+          const ip = srv.requestIP(req)?.address ?? "";
+          const isLoopback = ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127.0.0.1";
+          const authHostId = req.headers.get("x-mumb-host-id");
+          if (!isLoopback || authHostId !== self.config.hostId) {
+            return new Response("Forbidden", { status: 403 });
+          }
+          const { pairUrl } = self.createPairingSession();
+          return Response.json({ ok: true, pairUrl, sttMode: self.sttMode });
+        }
         if (url.pathname === "/health") {
           return Response.json({
             ok: true,
             hostId: self.config.hostId,
             hostName: self.config.hostName,
+            sttMode: self.sttMode,
             pairedCount: Object.keys(self.config.pairedDevices).length,
           });
         }
@@ -333,7 +354,12 @@ export class MumbDaemon {
       };
 
       if (inner.kind === "ping") {
-        await sendEncrypted({ kind: "pong", ts: inner.ts, hostName: this.config.hostName });
+        await sendEncrypted({
+          kind: "pong",
+          ts: inner.ts,
+          hostName: this.config.hostName,
+          sttMode: this.sttMode,
+        });
         return;
       }
 
